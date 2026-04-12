@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 開發星球 🤖</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+    :root {
+      --pink: #ff6eb4;
+      --purple: #a78bfa;
+      --blue: #60a5fa;
+      --cyan: #34d399;
+      --yellow: #fbbf24;
+      --dark: #0f0c29;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: var(--dark);
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* ===== STARS BG ===== */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      animation: twinkle var(--d) ease-in-out infinite alternate;
+    }
+    @keyframes twinkle {
+      from { opacity: 0.1; transform: scale(1); }
+      to   { opacity: 1;   transform: scale(1.4); }
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 0%, #2d1b69 0%, transparent 70%);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      border-radius: 999px;
+      padding: 0.4rem 1.2rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      margin-bottom: 1.5rem;
+      animation: floatY 3s ease-in-out infinite;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--purple) 40%, var(--pink) 70%, var(--yellow) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+    }
+
+    .hero p {
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      color: #c4b5fd;
+      max-width: 600px;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 0.85rem 2rem;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+    }
+    .btn:hover { transform: translateY(-3px) scale(1.04); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      box-shadow: 0 0 25px #a78bfa88;
+    }
+    .btn-outline {
+      background: transparent;
+      color: #fff;
+      border: 2px solid var(--purple);
+      box-shadow: 0 0 15px #a78bfa44;
+    }
+
+    /* ===== ROBOT MASCOT ===== */
+    .mascot {
+      font-size: 6rem;
+      animation: floatY 3s ease-in-out infinite, spin360 8s linear infinite;
+      display: block;
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 0 30px var(--purple));
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-18px); }
+    }
+    @keyframes spin360 {
+      0%   { filter: drop-shadow(0 0 30px var(--purple)); }
+      25%  { filter: drop-shadow(0 0 30px var(--pink)); }
+      50%  { filter: drop-shadow(0 0 30px var(--cyan)); }
+      75%  { filter: drop-shadow(0 0 30px var(--yellow)); }
+      100% { filter: drop-shadow(0 0 30px var(--purple)); }
+    }
+
+    /* ===== SCROLL HINT ===== */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: #a78bfa;
+      font-size: 0.8rem;
+      animation: floatY 2s ease-in-out infinite;
+    }
+    .scroll-hint .arrow { font-size: 1.5rem; }
+
+    /* ===== SECTION ===== */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 5rem 2rem;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      margin-bottom: 0.5rem;
+    }
+    .section-sub {
+      text-align: center;
+      color: #a78bfa;
+      margin-bottom: 3rem;
+      font-size: 1rem;
+    }
+
+    /* ===== FEATURES GRID ===== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.5rem;
+      padding: 2rem;
+      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+      cursor: default;
+    }
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 20px 60px rgba(167,139,250,0.3);
+      border-color: var(--purple);
+    }
+
+    .card-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #fff, var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .card p {
+      color: #c4b5fd;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    /* ===== PIPELINE ===== */
+    .pipeline-bg {
+      background: radial-gradient(ellipse at 50% 50%, #1a0a3e 0%, transparent 80%);
+    }
+
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .pipe-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .pipe-bubble {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 700;
+      cursor: default;
+      transition: transform 0.3s;
+      animation: floatY calc(2s + var(--i) * 0.3s) ease-in-out infinite;
+    }
+    .pipe-bubble:hover { transform: scale(1.2); }
+
+    .pipe-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #e0d7ff;
+      text-align: center;
+      max-width: 90px;
+    }
+
+    .pipe-arrow {
+      font-size: 1.5rem;
+      color: var(--purple);
+      opacity: 0.6;
+      align-self: center;
+    }
+
+    /* ===== STATS ===== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 1.5rem;
+      padding: 2rem 1rem;
+      text-align: center;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .stat-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 15px 40px rgba(96,165,250,0.25);
+    }
+
+    .stat-num {
+      font-size: 3rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      display: block;
+    }
+    .stat-label {
+      color: #a78bfa;
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ===== TOOLS MARQUEE ===== */
+    .marquee-wrapper {
+      overflow: hidden;
+      width: 100%;
+      max-width: 100%;
+      padding: 1rem 0;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 1.5rem;
+      animation: marquee 20s linear infinite;
+      width: max-content;
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    .tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 0.5rem 1.2rem;
+      white-space: nowrap;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e0d7ff;
+      transition: background 0.2s;
+    }
+    .tool-chip:hover {
+      background: rgba(167,139,250,0.25);
+    }
+
+    /* ===== CTA ===== */
+    .cta-section {
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 50%, #2d1b69 0%, transparent 70%);
+    }
+
+    .cta-section h2 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--yellow), var(--pink), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .cta-section p {
+      color: #c4b5fd;
+      font-size: 1.1rem;
+      margin-bottom: 2.5rem;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.7;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      color: #6b7280;
+      font-size: 0.85rem;
+    }
+    footer span { color: var(--pink); }
+
+    /* ===== GRADIENT DIVIDER ===== */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--purple), transparent);
+      margin: 0 auto;
+      max-width: 600px;
+    }
+
+    /* ===== ANIMATED BUBBLE BG ===== */
+    .bubbles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bubble {
+      position: absolute;
+      bottom: -150px;
+      border-radius: 50%;
+      opacity: 0.08;
+      animation: rise var(--r) ease-in infinite;
+    }
+    @keyframes rise {
+      0%   { transform: translateY(0) scale(1); opacity: 0.08; }
+      100% { transform: translateY(-110vh) scale(1.5); opacity: 0; }
+    }
+
+    /* ===== CHAT DEMO ===== */
+    .chat-demo {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .chat-msg {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.75rem;
+      animation: fadeSlideUp 0.5s ease both;
+    }
+    .chat-msg.user { flex-direction: row-reverse; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .chat-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .chat-avatar.ai   { background: linear-gradient(135deg, var(--purple), var(--pink)); }
+    .chat-avatar.user { background: linear-gradient(135deg, var(--blue), var(--cyan)); }
+
+    .chat-bubble {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.2rem;
+      padding: 0.75rem 1.1rem;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #e0d7ff;
+      max-width: 75%;
+    }
+    .chat-msg.user .chat-bubble {
+      background: linear-gradient(135deg, rgba(96,165,250,0.25), rgba(52,211,153,0.15));
+      border-color: rgba(96,165,250,0.3);
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      height: 1.2rem;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: var(--purple);
+      border-radius: 50%;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; }
+      40%            { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Starfield -->
+<div class="stars" id="stars"></div>
+
+<!-- Floating bubbles -->
+<div class="bubbles" id="bubbles"></div>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <span class="mascot">🤖</span>
+  <div class="hero-badge">✨ 歡迎來到 AI 開發星球</div>
+  <h1>用 AI<br>打造未來</h1>
+  <p>從零到上線，探索機器學習、大型語言模型、智慧應用開發的奇妙旅程，和我們一起讓想像力成真！</p>
+  <div class="hero-btns">
+    <a class="btn btn-primary" href="#features">開始探索 🚀</a>
+    <a class="btn btn-outline" href="#demo">看看示範 👀</a>
+  </div>
+  <div class="scroll-hint">
+    <span class="arrow">↓</span>
+    <span>繼續滾動</span>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== FEATURES ===== -->
+<section id="features">
+  <p class="section-title">🌟 核心能力</p>
+  <p class="section-sub">AI 開發的四大超能力，一次全掌握</p>
+  <div class="features-grid">
+    <div class="card">
+      <span class="card-icon">🧠</span>
+      <h3>大型語言模型</h3>
+      <p>整合 GPT、Claude、Gemini 等頂尖 LLM，用自然語言驅動你的應用程式，讓對話成為介面。</p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🎨</span>
+      <h3>生成式 AI</h3>
+      <p>文字、圖像、音樂、程式碼一次搞定。讓 AI 成為你最得力的創意夥伴，加速從靈感到成品。</p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🔍</span>
+      <h3>RAG 智慧檢索</h3>
+      <p>Retrieval-Augmented Generation 技術，讓 AI 精準讀懂你的私有知識庫，告別幻覺輸出。</p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🤝</span>
+      <h3>AI 代理人</h3>
+      <p>打造能自主規劃、呼叫工具、完成複雜任務的 AI Agent，讓機器人替你工作！</p>
+    </div>
+    <div class="card">
+      <span class="card-icon">📊</span>
+      <h3>MLOps 流水線</h3>
+      <p>從資料清洗、模型訓練到自動部署，建立穩健的機器學習工程流程，快速迭代不慌亂。</p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🛡️</span>
+      <h3>安全 &amp; 倫理 AI</h3>
+      <p>負責任地部署 AI：偏見偵測、可解釋性、隱私保護，讓技術進步與人類價值並行不悖。</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== PIPELINE ===== -->
+<section class="pipeline-bg">
+  <p class="section-title">⚡ 開發流程</p>
+  <p class="section-sub">從想法到產品，只需六步</p>
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#f472b6,#a78bfa);--i:0">💡</div>
+      <span class="pipe-label">定義問題</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#60a5fa,#34d399);--i:1">📦</div>
+      <span class="pipe-label">資料蒐集</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#fbbf24,#f472b6);--i:2">🔬</div>
+      <span class="pipe-label">模型實驗</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#a78bfa,#60a5fa);--i:3">🏋️</div>
+      <span class="pipe-label">訓練微調</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#34d399,#fbbf24);--i:4">🧪</div>
+      <span class="pipe-label">評估測試</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" style="background:linear-gradient(135deg,#f472b6,#fbbf24);--i:5">🚀</div>
+      <span class="pipe-label">部署上線</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== DEMO CHAT ===== -->
+<section id="demo">
+  <p class="section-title">💬 AI 對話示範</p>
+  <p class="section-sub">和 AI 開發助手聊聊吧</p>
+  <div class="chat-demo">
+    <div class="chat-msg user" style="animation-delay:0.1s">
+      <div class="chat-avatar user">👩‍💻</div>
+      <div class="chat-bubble">我想做一個能回答客服問題的 AI 系統，該從哪裡開始？</div>
+    </div>
+    <div class="chat-msg" style="animation-delay:0.5s">
+      <div class="chat-avatar ai">🤖</div>
+      <div class="chat-bubble">
+        好問題！建議從以下三步開始：<br><br>
+        <strong>1. 建立知識庫</strong> — 整理 FAQ 文件<br>
+        <strong>2. 選擇 LLM</strong> — Claude 或 GPT 都很適合<br>
+        <strong>3. 串接 RAG</strong> — 讓 AI 精準查找答案 ✨
+      </div>
+    </div>
+    <div class="chat-msg user" style="animation-delay:0.9s">
+      <div class="chat-avatar user">👩‍💻</div>
+      <div class="chat-bubble">RAG 是什麼意思？</div>
+    </div>
+    <div class="chat-msg" style="animation-delay:1.3s">
+      <div class="chat-avatar ai">🤖</div>
+      <div class="chat-bubble">
+        RAG = <em>Retrieval-Augmented Generation</em>，<br>先從資料庫「撈」出相關資訊，再讓 AI 根據這些資訊生成回答。<br>
+        就像給 AI 配了一本超強的參考書 📚
+      </div>
+    </div>
+    <div class="chat-msg" style="animation-delay:1.7s">
+      <div class="chat-avatar ai">🤖</div>
+      <div class="chat-bubble">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== STATS ===== -->
+<section>
+  <p class="section-title">📈 驚人數字</p>
+  <p class="section-sub">AI 正在以光速改變世界</p>
+  <div class="stats">
+    <div class="stat-card">
+      <span class="stat-num" id="n1">0</span>
+      <span class="stat-label">全球 AI 開發者 (萬人)</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num" id="n2">0</span>
+      <span class="stat-label">開源 AI 模型 (個)</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num" id="n3">0</span>
+      <span class="stat-label">企業採用 AI 比例 (%)</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num" id="n4">0</span>
+      <span class="stat-label">年均市場成長率 (%)</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== TOOLS MARQUEE ===== -->
+<section style="padding: 3rem 0;">
+  <p class="section-title">🛠️ 熱門工具 &amp; 框架</p>
+  <p class="section-sub">AI 開發者的百寶箱</p>
+  <div class="marquee-wrapper">
+    <div class="marquee-track" id="marquee">
+      <span class="tool-chip">🐍 Python</span>
+      <span class="tool-chip">🔥 PyTorch</span>
+      <span class="tool-chip">🤗 Hugging Face</span>
+      <span class="tool-chip">⚡ LangChain</span>
+      <span class="tool-chip">🦙 LlamaIndex</span>
+      <span class="tool-chip">🧠 TensorFlow</span>
+      <span class="tool-chip">☁️ AWS SageMaker</span>
+      <span class="tool-chip">📊 Weights &amp; Biases</span>
+      <span class="tool-chip">🚀 FastAPI</span>
+      <span class="tool-chip">🐳 Docker</span>
+      <span class="tool-chip">☸️ Kubernetes</span>
+      <span class="tool-chip">🔮 OpenAI API</span>
+      <span class="tool-chip">🌟 Claude API</span>
+      <span class="tool-chip">💎 Gemini</span>
+      <span class="tool-chip">🔍 Pinecone</span>
+      <span class="tool-chip">📦 Chroma</span>
+      <!-- duplicate for seamless loop -->
+      <span class="tool-chip">🐍 Python</span>
+      <span class="tool-chip">🔥 PyTorch</span>
+      <span class="tool-chip">🤗 Hugging Face</span>
+      <span class="tool-chip">⚡ LangChain</span>
+      <span class="tool-chip">🦙 LlamaIndex</span>
+      <span class="tool-chip">🧠 TensorFlow</span>
+      <span class="tool-chip">☁️ AWS SageMaker</span>
+      <span class="tool-chip">📊 Weights &amp; Biases</span>
+      <span class="tool-chip">🚀 FastAPI</span>
+      <span class="tool-chip">🐳 Docker</span>
+      <span class="tool-chip">☸️ Kubernetes</span>
+      <span class="tool-chip">🔮 OpenAI API</span>
+      <span class="tool-chip">🌟 Claude API</span>
+      <span class="tool-chip">💎 Gemini</span>
+      <span class="tool-chip">🔍 Pinecone</span>
+      <span class="tool-chip">📦 Chroma</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== CTA ===== -->
+<section class="cta-section">
+  <h2>準備好了嗎？<br>現在就開始！</h2>
+  <p>加入數百萬 AI 開發者的行列，用程式碼改變世界，讓每一行代碼都充滿意義 ✨</p>
+  <div class="hero-btns">
+    <a class="btn btn-primary" href="#">立刻動手做 🤖</a>
+    <a class="btn btn-outline" href="#">加入社群 💜</a>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <p>Made with <span>♥</span> by AI 開發星球 &nbsp;·&nbsp; © 2026 &nbsp;·&nbsp; 讓 AI 為每個人服務</p>
+</footer>
+
+<script>
+  // === Starfield ===
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --d:${(Math.random()*3+1).toFixed(1)}s;
+      animation-delay:${(Math.random()*3).toFixed(1)}s;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  // === Floating Bubbles ===
+  const bubblesEl = document.getElementById('bubbles');
+  const cols = ['#a78bfa','#f472b6','#60a5fa','#34d399','#fbbf24'];
+  for (let i = 0; i < 12; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = Math.random() * 120 + 40;
+    b.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      background:${cols[Math.floor(Math.random()*cols.length)]};
+      --r:${(Math.random()*15+8).toFixed(1)}s;
+      animation-delay:${(Math.random()*10).toFixed(1)}s;
+    `;
+    bubblesEl.appendChild(b);
+  }
+
+  // === Count-up animation ===
+  function countUp(el, target, suffix = '') {
+    let current = 0;
+    const step = target / 80;
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = Math.round(current) + suffix;
+      if (current >= target) clearInterval(timer);
+    }, 20);
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        countUp(document.getElementById('n1'), 3000, '+');
+        countUp(document.getElementById('n2'), 850000, '+');
+        countUp(document.getElementById('n3'), 77, '%');
+        countUp(document.getElementById('n4'), 36, '%');
+        observer.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+
+  observer.observe(document.getElementById('n1'));
+
+  // === Smooth scroll ===
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+    });
+  });
+</script>
+</body>
+</html>
