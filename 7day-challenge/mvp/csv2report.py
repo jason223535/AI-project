@@ -102,6 +102,8 @@ def summarize(df: pd.DataFrame, limits: pd.DataFrame, fail: pd.DataFrame) -> pd.
 # ---------- 輸出 ----------
 def style_header(ws):
     for c in ws[1]:
+        if c.value is None:  # 只塗有內容的表頭格
+            continue
         c.fill, c.font = HEADER, Font(color="FFFFFF", bold=True)
         c.alignment = Alignment(horizontal="center")
     for i, col in enumerate(ws.columns, 1):
@@ -142,7 +144,17 @@ def write_report(df, limits, fail, summary, out: Path, id_col: str | None):
         style_header(ws)
         hdr_row = start + 1
         for c in ws[hdr_row]:
-            c.fill, c.font = HEADER, Font(color="FFFFFF", bold=True)
+            if c.value is not None:
+                c.fill, c.font = HEADER, Font(color="FFFFFF", bold=True)
+                c.alignment = Alignment(horizontal="center")
+        # 數字格式：統計值 4 位、Cp/Cpk 2 位、良率 1 位
+        fmt = {"mean": "0.0000", "std": "0.0000", "min": "0.0000", "max": "0.0000",
+               "Cp": "0.00", "Cpk": "0.00", "yield_%": "0.0"}
+        for name, f in fmt.items():
+            if name in summary:
+                ci = list(summary.columns).index(name) + 1
+                for r in range(hdr_row + 1, hdr_row + len(summary) + 1):
+                    ws.cell(row=r, column=ci).number_format = f
         cpk_col = list(summary.columns).index("Cpk") + 1 if "Cpk" in summary else None
         if cpk_col:
             L = get_column_letter(cpk_col)
@@ -150,13 +162,13 @@ def write_report(df, limits, fail, summary, out: Path, id_col: str | None):
             ws.conditional_formatting.add(rng, CellIsRule(operator="lessThan", formula=["1"], fill=RED))
             ws.conditional_formatting.add(rng, CellIsRule(operator="between", formula=["1", "1.33"], fill=YELLOW))
             ws.conditional_formatting.add(rng, CellIsRule(operator="greaterThanOrEqual", formula=["1.33"], fill=GREEN))
-        # 良率長條圖
-        if "yield_%" in summary:
-            yc = list(summary.columns).index("yield_%") + 1
+        # 各參數 Fail 數長條圖（比良率 % 更容易一眼看出問題參數）
+        if "fail" in summary:
+            fc = list(summary.columns).index("fail") + 1
             chart = BarChart()
-            chart.title, chart.y_axis.title = "各參數良率 (%)", "%"
-            chart.y_axis.scaling.min, chart.y_axis.scaling.max = 0, 100
-            chart.add_data(Reference(ws, min_col=yc, min_row=hdr_row, max_row=hdr_row + len(summary)), titles_from_data=True)
+            chart.title, chart.y_axis.title = "各參數超規數量", "pcs"
+            chart.legend = None
+            chart.add_data(Reference(ws, min_col=fc, min_row=hdr_row, max_row=hdr_row + len(summary)), titles_from_data=True)
             chart.set_categories(Reference(ws, min_col=1, min_row=hdr_row + 1, max_row=hdr_row + len(summary)))
             chart.width, chart.height = 18, 8
             ws.add_chart(chart, f"B{hdr_row + len(summary) + 3}")
@@ -187,10 +199,10 @@ def make_demo(folder: Path):
         n = 120
         pd.DataFrame({
             "SN": [f"PSU2612{d:02d}{i:04d}" for i in range(n)],
-            "Vout_V": rng.normal(12.02, 0.05, n),
-            "Ripple_mVpp": rng.gamma(9, 6, n),            # 偶爾超過 100 mV
-            "Efficiency_%": rng.normal(89.5, 0.8, n),
-            "Standby_W": rng.normal(0.075, 0.012, n),
+            "Vout_V": rng.normal(12.01, 0.02, n),          # Cpk ≈ 1.8（綠）
+            "Ripple_mVpp": rng.gamma(9, 5, n),            # Cpk ≈ 1.2（黃），偶爾超過 100 mV
+            "Efficiency_%": rng.normal(89.5, 0.8, n),       # Cpk ≈ 0.6（紅），主要問題
+            "Standby_W": rng.normal(0.07, 0.009, n),        # Cpk ≈ 1.1（黃）
         }).round(4).to_csv(folder / f"line1_day{d}.csv", index=False)
     pd.DataFrame({
         "parameter": ["Vout_V", "Ripple_mVpp", "Efficiency_%", "Standby_W"],
