@@ -1,83 +1,80 @@
-# 7 天 AI 網路創業挑戰 — 電氣安規版
+# 7 天 AI 網路創業挑戰（v2：非安規方向）
 
-> 依《零粉絲用 AI 賺第一個 1000 美金》影片方法，套用到「電氣安全認證／測試報告審查」背景。
-> 研究日期：2026-12-01。市場資料來自公開搜尋，價格與平台規則需在 Day 5 前再次查證。
+> 方法依《零粉絲用 AI 賺第一個 1000 美金》影片。研究日期 2026-12-01。
+> v1（安規文件審查）因「下班不想碰安規＋責任風險」已擱置，保存在 `archive-compliance/`。
 
-## 結論（先講）
+## 結論
 
-**優先測試方向：「Amazon / 電商 Electrical Safety Compliance Document Review」**
-幫被 Amazon 要求補 UL/CSA/IEC 62368-1 等安規文件、或文件被退件的賣家，48 小時內判讀他手上的 test report / CB report 能不能過審、缺什麼、該叫工廠補什麼。
+**優先測試：「工程量測資料 → 一鍵 Excel 報告」Python 自動化（產品化服務）**
+把儀器／產線／實驗室吐出的 CSV，變成有 Pass/Fail、Cpk、良率圖的 Excel 報告，客戶之後每次點一下就能更新。
 
-- 單價：US$99（Basic）/ US$199（Standard）/ US$399（Premium）→ 達成 US$1,000 約需 5–10 單
-- 交付物：一份 PDF Gap Report（見 `mvp-sample-report.md`）
-- 不需開發 App；你本業就是在做「測試報告審查」，交付能力 = 已具備
+- 定價：US$120（Basic）/ US$250（Standard）/ US$450（Premium）→ US$1,000 ≈ 4–8 單
+- 時間限制：每週 < 5 小時 → **只賣固定範圍**的產品化服務，不接無底洞客製
+- 作品集 MVP 已完成：`mvp/csv2report.py`（附 `demo_report.xlsx`）
 
----
+## Day 1：確認後的前提
 
-## Day 1：客群假設（依你的背景推導，需你確認）
-
-| 候選客群 | 你的理解度 | 接觸難易 | 付費意願 | 能否 7 天內交付 | 判定 |
-|---|---|---|---|---|---|
-| A. Amazon / 跨境電商賣家（電子產品被要求補安規文件） | 高（報告審查本業） | 高（Seller Forums、Reddit r/FulfillmentByAmazon 公開求助多） | 高（listing 被擋 = 每天損失營收） | ✅ 只看文件 | **保留・優先** |
-| B. 硬體新創 / Maker（送測前 IEC 62368-1 設計預審） | 高（62368-1、ESP32 都熟） | 中（Reddit、Hackaday、Kickstarter 社群） | 中高（一次 fail 重測成本數千美金） | ⚠️ 需看線路圖/PCB，2 天可做樣品 | **保留・第二** |
-| C. 台灣小量進口商（BSMI 商品檢驗） | 高（CNS 15598-1） | 中 | 中 | ⚠️ 代辦市場已成熟、價格競爭 | 淘汰 |
-| D. 醫材新創（IEC 60601-1） | 高 | 低 | 高 | ❌ 責任風險高、週期長 | 淘汰（之後再談） |
-| E. 測試實驗室同業（Python 報告自動化工具） | 高 | 中 | 低（多半自己寫或公司不買） | ❌ 付費證據弱 | 淘汰（改當內容行銷素材） |
-
-### 你仍需親自確認的 5 題（取代 15 題自我訪談，約 15 分鐘）
-
-1. **雇主規範**：勞動契約／保密協議是否禁止兼職或同業接案？是否禁止使用公司客戶資料？（⚠️ 最大風險，先確認再上架）
-2. 你審過最多的是哪類報告（CB TRF、UL、TÜV、BSMI）？→ 決定 gig 主打哪個 standard
-3. 能否不具名、以個人身分出具「意見」而非「證書」？
-4. 每週可投入幾小時？（建議 Basic 單 ≤ 2 小時完成）
-5. 英文書面溝通 OK 嗎？（海外客群佔大宗）
-
----
-
-## Day 2：真實市場與付費證據
-
-| 證據類型 | 發現 | 來源 |
+| 項目 | 你的回答 | 對策略的影響 |
 |---|---|---|
-| 痛點（附原文） | 賣家被 Amazon 要求 UL/CSA 62368-1，搞不清楚自己的產品是否適用 | [Seller Forums – Power strip 62368-1 confusion](https://sellercentral.amazon.com/seller-forums/discussions/t/03b6c82d-a108-4146-9a7e-657ff8b59f99) |
-| 痛點 | 文件被退件：「not the documents we require… submit a full test report from an ISO 17025 accredited laboratory」 | [Seller Forums](https://sellercentral.amazon.ca/seller-forums/discussions/t/341c21f7-b51a-4093-881e-66da35050fb1) |
-| 痛點 | 報告型號不符、未涵蓋全部強制標準即不被接受 | [ComplianceGate – Amazon electronics requirements](https://www.compliancegate.com/amazon-electronics-requirements/) |
-| **已存在的付費服務** | Fiverr 有賣 product safety compliance consultation、labeling review、CE DoC / GPSR 文件 | [steve_yan1011](https://fiverr.com/steve_yan1011/provide-product-quality-safety-compliance-services)、[labeling review](https://fiverr.com/steve_yan1011/conduct-product-labeling-review)、[GPSR docs](https://fiverr.com/rayawest/prepare-gpsr-technical-documentation-and-eu-compliance-product-safety-documents) |
-| 已存在的付費服務 | Upwork 有「full product compliance report」「manual compliance check」等定價服務 | [Upwork – compliance report](https://www.upwork.com/services/product/consulting-hr-what-directives-are-applicable-1823291606062095012)、[manual check](https://www.upwork.com/services/product/consulting-hr-manual-compliance-check-plus-statements-that-need-to-be-in-the-manual-1827776459209065921) |
-| 價格帶 | Upwork 產品合規顧問約 US$50–100/hr | [Upwork safety consultants](https://www.upwork.com/hire/safety-consultants/) |
-| **市場缺口** | 搜不到明確以 IEC 62368-1 **條款層級**審報告的 gig；現有 gig 多為 CE DoC 文書代寫 | 同上 Fiverr 搜尋結果 |
-| B 方向佐證 | 送測失敗重測成本高；UL 建議送測前先自評 | [Predictable Designs – certification cost](https://predictabledesigns.com/certification-costs-what-it-really-takes/)、[UL submittal FAQ](https://www.ul.com/help/product-submittal-process-faq) |
+| 雇主限制 | 無 | 可公開接案 |
+| 排除領域 | 安規（不想碰＋責任風險） | 方向改用 Python／硬體／AI 技能 |
+| 熟悉產品 | 電源供應器／充電器、IT/AV | 示範資料用電源產線測試，客戶讀得懂 |
+| 每週時數 | < 5 小時 | 只做固定範圍、非同步交付，不做需要實體硬體的案子 |
+| 英文 | AI 輔助可以 | 主攻 Fiverr/Upwork；訊息用 AI 潤稿 |
 
-**差異化定位**：別人賣「幫你寫 DoC」，你賣「真正的測試工程師幫你看報告能不能過」——這是對手做不到的信用。
+## Day 2：三個方向的市場證據
 
----
+| 方向 | 付費證據 | 競爭 | 每週 5h 可行？ | 判定 |
+|---|---|---|---|---|
+| **A. 工程資料 Excel/Python 自動化** | Fiverr 一般 Excel/Python 自動化賣家 209 則評價（Top Rated）；另一個 159 則；已有「automate your engineering data」gig（CSV → 驗證 → KPI → Excel 報告），但數量少 | 一般自動化很擠；**工程／製造利基少** | ✅ 純軟體、可非同步 | **保留・優先** |
+| B. ESP32 / IoT 接案 | 大量 gig，多數 US$50–100，評價多半只有 1–9 則，少數 136 則 | 很高、低價競爭 | ❌ 要寄硬體、除錯，範圍會膨脹 | 淘汰 |
+| C. AI 工作流程導入（Claude/ChatGPT） | 部落格稱 US$80–350／workflow，但資料多來自 SEO 文、方法不透明；搜到的同類 gig 有 4 個顯示 *On Hold* | 高、信用難建立 | ✅ | **併入 A 當加值**（用 Claude API 解析 PDF 報告 → Excel） |
 
-## Day 3–4：最小可交付版本（已完成草稿）
+痛點佐證：Minitab 客戶案例描述「花無數小時把 CMM 量測結果貼進肥大的 Excel」；常見每週流程為「抓 CSV → 重排 → 貼模板 → 更新樞紐」。
 
-- `mvp-sample-report.md` — 交付給客戶的 Gap Report 樣本（Day 5 拿去當作品集截圖）
-- `gig-listing.md` — Fiverr / Upwork 上架文案（英文）與三階定價
+**差異化**：別人賣「Excel automation」，你賣「**懂量測與 Cpk 的工程師**幫你做測試資料報告」——客戶不用解釋什麼是 LSL/USL、為何超規要追溯序號。
 
-**你要做的**：找一份公開的產品資訊（Amazon listing + 賣家貼出的報告首頁截圖，或自己的 ESP32 產品）實際跑一次樣本報告，記錄耗時。超過 2 小時就調整 Basic 範圍。
+## Day 3–4：最小可交付版本 ✅
+
+`mvp/csv2report.py`：
+- 讀單檔或整個資料夾的 CSV（自動合併、保留來源檔名）
+- `limits.csv` 設定 LSL/USL（可單邊）
+- 輸出 Summary（整體良率、各參數 mean/std/Cp/Cpk，Cpk 紅黃綠色階、良率長條圖）、Data（超規儲存格標紅）、Failures（序號＋超規值清單）
+
+```bash
+pip install pandas openpyxl
+python csv2report.py --demo
+```
+
+**你要做的**：
+1. 打開 `mvp/demo_report.xlsx` 截 3 張圖（Summary、Data 標紅、Failures）→ 作品集
+2. 用你自己的一份真實格式 CSV（去識別化）跑一次，記下改程式花多久 → 決定 Basic 範圍
 
 ## Day 5–7：找客戶
 
-- `lead-radar-prompt.md` — 給 Claude Schedule 每天 09:00 執行的雷達 prompt
-- 規則：AI 只掃描＋擬草稿，**你親自回覆**；論壇禁止廣告，先給有用答案，簽名檔/個人頁放服務連結
-- 目標漏斗：每天回 3 則 → 7 天 ~15 則有價值回覆 → 3–5 個私訊 → 1–3 單
+- `gig-listing.md`：Fiverr / Upwork 上架文案與三階方案
+- `lead-radar-prompt.md`：Claude 排程雷達（r/excel、r/manufacturing、r/QualityAssurance、Upwork job）
+- 照 Sitalyze 的做法：在 r/excel 等論壇用**截圖**分享「把 3 天測試 CSV 變一鍵報告」的作法（教學分享，不是廣告）
 
----
+## 風險
 
-## 風險與對策
+| 風險 | 對策 |
+|---|---|
+| 客製需求無止境，吃掉 5h/週 | 上架就寫死範圍：≤ 3 種 CSV 格式、≤ 20 參數、1 次修改 |
+| 資料格式一變，腳本就壞 | 交付時附欄位檢查與清楚錯誤訊息；維護另收費（US$30/次） |
+| 客戶資料保密 | 只收去識別化樣本；交付後刪除；可簽 NDA |
+| 計算錯誤責任 | 報告註明「工具輸出供參考，客戶需驗證」；附 demo 對照計算 |
+| 新帳號曝光低 | 論壇分享＋Upwork 主動投標比等 Fiverr 曝光快 |
 
-| 風險 | 影響 | 對策 |
-|---|---|---|
-| 雇主競業／保密條款 | 🔴 可能違約 | Day 1 先查契約；不使用任何公司客戶、報告、模板 |
-| 責任歸屬（客戶以為你保證過審） | 🟠 | 報告首頁明確聲明「pre-assessment opinion, not certification」；不簽名於任何認證文件 |
-| 標準版權 | 🟡 | 只引條款編號與自己的判讀，不貼標準原文 |
-| Amazon 規則變動 | 🟡 | 每月更新 checklist；把變動寫成內容行銷 |
-| Fiverr 新帳號曝光低 | 🟡 | 主攻論壇回覆導流；Upwork 主動投標「compliance」job |
+## 之後
 
-## 之後（拿到第一批付費後）
+有 3–5 個客戶後，把最常見的需求（儀器 CSV 格式、SPC 圖）做成**可下載模板 / 小工具**（US$29–49），收入不再綁時間。
 
-1. 收集 5 份實際案例 → 抽出最常見缺失 → 做成 US$29 的「Amazon Electrical Compliance Self-Check Kit」（Excel checklist + 範本信）
-2. B 方向（送測前 62368-1 設計預審，US$500+）用第一批客戶中有自有設計的升級
-3. 用 Python 把 Gap Report 半自動化（解析報告 PDF 的 model / standard edition / lab accreditation）
+## Sources
+- [Fiverr – automate engineering data with Python](https://fiverr.com/kamyarzmi/automate-your-engineering-data-with-python)
+- [Fiverr Pro – rapidtech1898v2（209 reviews）](https://pro.fiverr.com/freelancers/rapidtech1898v2)
+- [Fiverr – hamzaasif505（159 reviews）](https://fiverr.com/hamzaasif505/clean-analyze-and-visualize-your-data-by-using-python)
+- [Fiverr – ESP32 IoT firmware gig](https://fiverr.com/saleh__b/do-your-custom-esp32-iot-project)
+- [Minitab – drowning in spreadsheets](https://blog.minitab.com/en/i-was-drowning-in-spreadsheets-then-i-found-prolink)
+- [betonai – AI automation gig earnings (June 2026, 需查證)](https://betonai.net/the-10-highest-earning-ai-automation-gigs-on-fiverr-upwork-in-june-2026-what-is-actually-selling-real-earnings-data-and-the-gig-templates-that-convert/)
+- [DEV – AI freelancer guide 2026（需查證）](https://dev.to/ioneldigital/how-to-earn-3000-5000month-as-an-ai-freelancer-on-fiverr-and-upwork-2026-guide-a4p)

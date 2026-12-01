@@ -1,0 +1,5 @@
+parameter,lsl,usl,unit
+Vout_V,11.88,12.12,V
+Ripple_mVpp,,100.0,mVpp
+Efficiency_%,88.0,,%
+Standby_W,,0.1,W

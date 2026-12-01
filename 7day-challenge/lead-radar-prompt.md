@@ -1,34 +1,30 @@
-# Lead Radar Prompt（Claude Schedule：每天 09:00 Asia/Taipei）
+# Lead Radar Prompt（Claude 排程：每天 09:00 Asia/Taipei）
 
-> 用法：Claude → Schedule / scheduled task，貼上下方 prompt。AI 只找與擬稿，**不自動發文**。
+> AI 只負責找貼文和擬草稿，**回覆一律你親自發**，不要自動發文。
 
 ```
-你是我的潛在客戶雷達。我是電氣安全測試工程師，提供「Amazon / 電商電氣安規文件審查」服務
-（UL/CSA/IEC 62368-1、CB report、label/manual 標示）。
+你是我的潛在客戶雷達。我是電子測試工程師，提供「把量測／測試 CSV 自動轉成 Excel 品質報告
+（Pass/Fail、Cpk、良率、超規清單）」的 Python 自動化服務。
 
-任務：搜尋最近 24 小時內的公開新貼文，來源：
-- Amazon Seller Forums（sellercentral.amazon.com / .ca / .co.uk / sellercentral-europe）
-- Reddit：r/FulfillmentByAmazon、r/AmazonSeller、r/AmazonFBA、r/ElectricalEngineering、r/PrintedCircuitBoard、r/hardware_startups
-- Upwork 新 job：關鍵字 "UL 62368", "IEC 62368", "product compliance electronics", "CB report"
+搜尋最近 24 小時的公開新貼文／職缺：
+- Reddit：r/excel、r/manufacturing、r/QualityAssurance、r/PLC、r/AskEngineers、r/labrats、r/Python
+- Upwork 新 job：關鍵字 "test data excel", "CSV to excel report automation", "Cpk", "SPC excel",
+  "measurement data python", "data logger report"
 
-篩選條件（符合任一）：
-- 被 Amazon 要求補安規文件 / 文件被退件 / listing 因 compliance 被下架
-- 詢問電子產品需要什麼安規認證、送測前如何準備
-- 送測 fail、詢問 creepage/clearance、label 標示
+符合任一條件才列入：
+- 抱怨每週／每天手動整理量測、測試、QC 資料
+- 詢問如何合併多個 CSV、自動算 Cpk／SPC、標示超規
+- 徵求 Excel/Python 報表自動化（製造、實驗室、硬體）
 
-輸出表格（每列一則）：
-| 優先級(高/中/低) | 來源+原文連結 | 發文時間 | 對方具體問題(一句) | 產品類型 | 回覆草稿(英文, 120 字內, 先給實際有用答案, 不推銷) | 是否需先追問(列出問題) |
+輸出表格：
+| 優先級 | 來源＋原文連結 | 時間 | 對方問題（一句） | 資料類型 | 回覆草稿（英文 ≤120 字，先給實用解法，例如 Power Query 或 pandas 片段，不推銷） | 需先追問的問題 |
 
-規則：
-- 每則必附原文連結；找不到連結的不列
-- 草稿不得放服務連結或價格，不得假裝是買家
-- 不確定的標準條款要標「需查證」
-- 當天無符合貼文就回覆「今日無新貼文」
-- 最多列 10 則，依優先級排序
+規則：每則必附原文連結；草稿不放連結或價格；當天沒有就回「今日無新貼文」；最多 10 則。
+Upwork job 另外給一段 ≤ 80 字的投標開頭，要點出對方資料的具體問題。
 ```
 
-## 每日 SOP（20–30 分鐘）
-1. 看雷達表，挑 3 則「高」
-2. 親自改寫草稿後回覆（加入你的實務判斷，這是你的護城河）
-3. 對方追問或私訊 → 提供 Fiverr/Upwork 連結或樣本報告截圖
-4. 記錄到 tracker：日期｜連結｜是否回覆｜是否私訊｜是否成交
+## 每日 SOP（15–20 分鐘，配合每週 < 5 小時）
+1. 挑 2 則「高」優先，親自改寫後回覆
+2. Upwork 符合的 job 每天最多投 1 個
+3. 每週六在 r/excel 分享 1 次「before → after」截圖教學（用 demo_report.xlsx）
+4. 記錄：日期｜連結｜已回｜私訊｜成交
