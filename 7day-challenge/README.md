@@ -1,80 +1,89 @@
-# 7 天 AI 網路創業挑戰（v2：非安規方向）
+# 7 天 AI 網路創業挑戰（v3：Excel × AI 工作效率教練）
 
-> 方法依《零粉絲用 AI 賺第一個 1000 美金》影片。研究日期 2026-12-01。
-> v1（安規文件審查）因「下班不想碰安規＋責任風險」已擱置，保存在 `archive-compliance/`。
+> 方法依《零粉絲用 AI 賺第一個 1000 美金》影片。研究日期 2026-12-03。
+> 已淘汰方向：v1 安規文件審查（`archive-compliance/`，不想碰安規＋責任風險）、
+> v2 測試資料報告自動化（`archive-testdata/`，本人判斷目標客戶不會付費、查無真實求助）。
 
 ## 結論
 
-**優先測試：「工程量測資料 → 一鍵 Excel 報告」Python 自動化（產品化服務）**
-把儀器／產線／實驗室吐出的 CSV，變成有 Pass/Fail、Cpk、良率圖的 Excel 報告，客戶之後每次點一下就能更新。
+**服務：「把你每週重複做的一件工作，用 Excel + AI 變成 10 分鐘的事」**
+對象：台灣上班族（行政、業務助理、會計、採購、PM），以及 3–5 人的小團隊。
+形式：遠端 1 對 1（Google Meet 共用畫面），**用客戶自己的真實工作**當教材，結束時帶走一個做好的檔案或 AI 提示詞。
 
-- 定價：US$120（Basic）/ US$250（Standard）/ US$450（Premium）→ US$1,000 ≈ 4–8 單
-- 時間限制：每週 < 5 小時 → **只賣固定範圍**的產品化服務，不接無底洞客製
-- 作品集 MVP 已完成：`mvp/csv2report.py`（附 `demo_report.xlsx`）
-
-## Day 1：確認後的前提
-
-| 項目 | 你的回答 | 對策略的影響 |
+| 方案 | 內容 | 價格（NT$） |
 |---|---|---|
-| 雇主限制 | 無 | 可公開接案 |
-| 排除領域 | 安規（不想碰＋責任風險） | 方向改用 Python／硬體／AI 技能 |
-| 熟悉產品 | 電源供應器／充電器、IT/AV | 示範資料用電源產線測試，客戶讀得懂 |
-| 每週時數 | < 5 小時 | 只做固定範圍、非同步交付，不做需要實體硬體的案子 |
-| 英文 | AI 輔助可以 | 主攻 Fiverr/Upwork；訊息用 AI 潤稿 |
+| 單題急救 | 一個 Excel／AI 問題，48h 內改好檔案＋3 分鐘錄影說明 | 600 |
+| 1 對 1 工作流程改造 | 60 分鐘線上，當場把一件重複工作改成 Excel 自動化或 AI 流程 | 1,500 |
+| 小團隊工作坊 | 2 小時、3–5 人，盤點團隊重複工作＋實作 | 4,500 |
 
-## Day 2：三個方向的市場證據
+達成 US$1,000（≈ NT$32,000）約需 20 小時 1 對 1，或 7 場工作坊。**7 天目標改為：拿到第一筆付費＋3 則推薦語。**
 
-| 方向 | 付費證據 | 競爭 | 每週 5h 可行？ | 判定 |
-|---|---|---|---|---|
-| **A. 工程資料 Excel/Python 自動化** | Fiverr 一般 Excel/Python 自動化賣家 209 則評價（Top Rated）；另一個 159 則；已有「automate your engineering data」gig（CSV → 驗證 → KPI → Excel 報告），但數量少 | 一般自動化很擠；**工程／製造利基少** | ✅ 純軟體、可非同步 | **保留・優先** |
-| B. ESP32 / IoT 接案 | 大量 gig，多數 US$50–100，評價多半只有 1–9 則，少數 136 則 | 很高、低價競爭 | ❌ 要寄硬體、除錯，範圍會膨脹 | 淘汰 |
-| C. AI 工作流程導入（Claude/ChatGPT） | 部落格稱 US$80–350／workflow，但資料多來自 SEO 文、方法不透明；搜到的同類 gig 有 4 個顯示 *On Hold* | 高、信用難建立 | ✅ | **併入 A 當加值**（用 Claude API 解析 PDF 報告 → Excel） |
+## Day 1：為什麼是這個
 
-痛點佐證：Minitab 客戶案例描述「花無數小時把 CMM 量測結果貼進肥大的 Excel」；常見每週流程為「抓 CSV → 重排 → 貼模板 → 更新樞紐」。
+| 問題 | 回答 |
+|---|---|
+| 別人最常來問你什麼 | 電腦／3C、用電安全、**Excel／工作效率（最常被問、最樂在其中）**、DIY 硬體 |
+| 偏好形式 | 都可以 |
+| 每週時數 | < 5 小時 → 1 對 1 一週最多 2–3 場 |
 
-**差異化**：別人賣「Excel automation」，你賣「**懂量測與 Cpk 的工程師**幫你做測試資料報告」——客戶不用解釋什麼是 LSL/USL、為何超規要追溯序號。
+## Day 2：市場證據
 
-## Day 3–4：最小可交付版本 ✅
+| 證據 | 內容 | 強度 |
+|---|---|---|
+| 有人付費（AI 教學） | PRO360 ChatGPT 教學：個人 NT$1,000／小時、團體 2,000；另一位 NT$1,800／小時；有業者 4.9 分、20 則評價、14 次成交 | ✅ |
+| 有人發需求 | PRO360 ChatGPT 教學類別有公開需求案件，例：4 位行政人員、零基礎、想學基本操作與文字生成 | ✅ |
+| 有人付費（Excel 教學） | PRO360 Office 課程平均 NT$530／小時、單次 NT$740；Excel 教學時薪 500–800 | ✅（但單價低） |
+| 痛點 | Dcard 執行長：企業導入 AI 最難的是「放進日常工作流程」，員工沒看過成功案例、不敢改流程 | ✅ |
+| 熱度 | 104 學習：「ChatGPT × Excel」為職場熱門 AI 課程 | ⚠️ |
 
-`mvp/csv2report.py`：
-- 讀單檔或整個資料夾的 CSV（自動合併、保留來源檔名）
-- `limits.csv` 設定 LSL/USL（可單邊）
-- 輸出 Summary（整體良率、各參數 mean/std/Cp/Cpk，Cpk 紅黃綠色階、良率長條圖）、Data（超規儲存格標紅）、Failures（序號＋超規值清單）
+**關鍵發現**：AI 教學時薪約是 Excel 教學的 **2 倍**。所以用「AI 工作效率」當主打，Excel 當最常見的實作案例，而不是單賣 Excel。
 
-```bash
-pip install pandas openpyxl
-python csv2report.py --demo
-```
+**差異化**：一般 ChatGPT 課教「功能和提示詞技巧」；你直接拿客戶**自己的那份工作**改，一小時後他就有一個能用的成果。這正好解決 Dcard 執行長說的「沒看過成功案例、不知道怎麼放進工作」。
 
-**你要做的**：
-1. 打開 `mvp/demo_report.xlsx` 截 3 張圖（Summary、Data 標紅、Failures）→ 作品集
-2. 用你自己的一份真實格式 CSV（去識別化）跑一次，記下改程式花多久 → 決定 Basic 範圍
+## 淘汰／保留
 
-## Day 5–7：找客戶
+| 方向 | 判定 | 理由 |
+|---|---|---|
+| 單賣 Excel 教學 | 併入 | 單價只有 AI 教學一半 |
+| 泛用 ChatGPT 課程 | 不做 | 講師多，沒有差異 |
+| **Excel × AI 改造你的真實工作** | **保留** | 有付費證據、有人發需求、你身邊已有人來問 |
 
-- `gig-listing.md`：Fiverr / Upwork 上架文案與三階方案
-- `lead-radar-prompt.md`：Claude 排程雷達（r/excel、r/manufacturing、r/QualityAssurance、Upwork job）
-- 照 Sitalyze 的做法：在 r/excel 等論壇用**截圖**分享「把 3 天測試 CSV 變一鍵報告」的作法（教學分享，不是廣告）
+## Day 3–4：最小可交付版本（本資料夾）
+
+| 檔案 | 用途 |
+|---|---|
+| `service-page.md` | 服務介紹文案（PRO360、LINE、Threads 共用） |
+| `intake-form.md` | 課前問卷（Google 表單照抄即可） |
+| `case-study.md` | 「改前 → 改後」範例案例 ×3（作品集） |
+| `outreach.md` | 給朋友的 LINE 訊息、Threads 第一篇貼文、PRO360 報價回覆範本 |
+
+**你要做的**：把 `case-study.md` 的 3 個案例，換成你真的幫人解過的問題（細節去識別化）。真實案例的說服力遠高於範例。
+
+## Day 5–7：找第一批客戶
+
+1. **Day 5**：用 `outreach.md` 的訊息私訊 10 位曾來問你 Excel／電腦問題的人 → 前 3 位免費，換推薦語
+2. **Day 6**：PRO360 建立「ChatGPT 教學」與「Excel 課程」服務頁，回覆 3 個公開需求案件
+3. **Day 7**：Threads 發第一篇「改前 → 改後」貼文；開始收費
 
 ## 風險
 
 | 風險 | 對策 |
 |---|---|
-| 客製需求無止境，吃掉 5h/週 | 上架就寫死範圍：≤ 3 種 CSV 格式、≤ 20 參數、1 次修改 |
-| 資料格式一變，腳本就壞 | 交付時附欄位檢查與清楚錯誤訊息；維護另收費（US$30/次） |
-| 客戶資料保密 | 只收去識別化樣本；交付後刪除；可簽 NDA |
-| 計算錯誤責任 | 報告註明「工具輸出供參考，客戶需驗證」；附 demo 對照計算 |
-| 新帳號曝光低 | 論壇分享＋Upwork 主動投標比等 Fiverr 曝光快 |
+| 客戶貼公司機密資料給 AI | 課程第一步就教「去識別化」；示範時用假資料；建議用公司核准的 AI 工具 |
+| 一小時解不完 | 課前問卷先篩選；超出範圍改報價「單題急救」 |
+| 免費 ChatGPT 取代 | 賣的是「改好你的檔案＋教會你」，不是答案 |
+| 時間不夠（< 5h／週） | 只開固定時段（例如週六上午 2 場），預約制 |
+| 收款與報稅 | 小額先用轉帳；年收入超過門檻需申報執行業務所得（需查證） |
 
 ## 之後
 
-有 3–5 個客戶後，把最常見的需求（儀器 CSV 格式、SPC 圖）做成**可下載模板 / 小工具**（US$29–49），收入不再綁時間。
+累積 10 個案例後，把最常見的 5 種問題整理成「上班族 Excel × AI 懶人包」（PDF＋模板，NT$299–499），收入不再綁時間。
 
 ## Sources
-- [Fiverr – automate engineering data with Python](https://fiverr.com/kamyarzmi/automate-your-engineering-data-with-python)
-- [Fiverr Pro – rapidtech1898v2（209 reviews）](https://pro.fiverr.com/freelancers/rapidtech1898v2)
-- [Fiverr – hamzaasif505（159 reviews）](https://fiverr.com/hamzaasif505/clean-analyze-and-visualize-your-data-by-using-python)
-- [Fiverr – ESP32 IoT firmware gig](https://fiverr.com/saleh__b/do-your-custom-esp32-iot-project)
-- [Minitab – drowning in spreadsheets](https://blog.minitab.com/en/i-was-drowning-in-spreadsheets-then-i-found-prolink)
-- [betonai – AI automation gig earnings (June 2026, 需查證)](https://betonai.net/the-10-highest-earning-ai-automation-gigs-on-fiverr-upwork-in-june-2026-what-is-actually-selling-real-earnings-data-and-the-gig-templates-that-convert/)
-- [DEV – AI freelancer guide 2026（需查證）](https://dev.to/ioneldigital/how-to-earn-3000-5000month-as-an-ai-freelancer-on-fiverr-and-upwork-2026-guide-a4p)
+- [PRO360 – ChatGPT 教學](https://www.pro360.com.tw/category/chatgpt_course)
+- [PRO360 – ChatGPT 教學需求案件](https://www.pro360.com.tw/case/ChatGPT%20%E6%95%99%E5%AD%B8)
+- [PRO360 – ChatGPT 課程服務頁](https://www.pro360.com.tw/service/56257/chatgpt_course)
+- [PRO360 – Office 課程老師（行情）](https://www.pro360.com.tw/nearme/office_course)
+- [PRO360 – Excel 課程費用](https://www.pro360.com.tw/category/excel_courses)
+- [Dcard 執行長談導入 AI](https://www.dcard.tw/f/talk/p/261739109)
+- [104 學習 – 熱門 AI 課程](https://blog.104.com.tw/?p=152147)
