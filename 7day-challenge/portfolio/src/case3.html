@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<div class="tag">Excel × AI 改造案例 03</div>
+<div class="who">採購｜廠商報價比價</div>
+<h1>比價從 <span class="num">1.5 小時</span><br>變成 <span class="num">20 分鐘</span></h1>
+<div class="panels">
+ <div class="panel before"><h2><span class="dot"></span>改前：5 家 PDF 報價單，手動抄進 Excel</h2>
+  <div class="mono">📄 A廠商_報價.pdf   📄 B廠商_quotation.pdf
+📄 C廠商_報價單_v2.pdf   📄 D廠商.pdf   📄 E廠商_最終版.pdf</div>
+  <div class="note">每家格式不同，邊看邊打字，還要再核對一次</div></div>
+ <div class="panel after"><h2><span class="dot"></span>改後：AI 抽出欄位，Excel 自動標最低價</h2>
+  <table><tr><th>品項</th><th>A 廠商</th><th>B 廠商</th><th>C 廠商</th><th>交期</th></tr>
+  <tr><td>M3 螺絲 (千入)</td><td class="r">420</td><td class="r good">385</td><td class="r">410</td><td>7 天</td></tr>
+  <tr><td>不鏽鋼支架</td><td class="r good">1,150</td><td class="r">1,280</td><td class="r">1,200</td><td>14 天</td></tr>
+  <tr><td>包材紙箱 (百入)</td><td class="r">860</td><td class="r">890</td><td class="r good">799</td><td>5 天</td></tr></table>
+  <div class="formula">=MIN(B2:D2) ＋ 條件式格式標綠</div>
+  <div class="note">並抽查 2 筆對回原始 PDF，確認 AI 沒抄錯</div></div>
+</div>
+<div class="foot"><div><div class="brand">Excel × AI 工作效率教練</div><div class="sub">用你自己的檔案現場改，一小時帶走能用的成果</div></div><div class="ex">示意案例・資料為虛構</div></div>
+</body></html>

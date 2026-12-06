@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<div class="tag">Excel × AI 改造案例 01</div>
+<div class="who">業務助理｜每月對帳</div>
+<h1>對帳從 <span class="num">3 小時</span><br>變成 <span class="num">10 分鐘</span></h1>
+<div class="panels">
+ <div class="panel before"><h2><span class="dot"></span>改前：兩張表，Ctrl+F 一筆一筆找</h2>
+  <table><tr><th>訂單編號</th><th>客戶</th><th>出貨金額</th><th style="width:34%">請款表裡有嗎？</th></tr>
+  <tr><td>SO-1021</td><td>甲公司</td><td class="r">48,000</td><td>找一下…</td></tr>
+  <tr><td>SO-1022</td><td>乙公司</td><td class="r">12,500</td><td>找一下…</td></tr>
+  <tr><td>SO-1023</td><td>丙公司</td><td class="r">36,800</td><td>找一下…</td></tr></table>
+  <div class="note">每月 200 多筆，常常漏掉、對錯</div></div>
+ <div class="panel after"><h2><span class="dot"></span>改後：貼上新資料，差異自動標紅</h2>
+  <table><tr><th>訂單編號</th><th>出貨金額</th><th>請款金額</th><th>差異</th></tr>
+  <tr><td>SO-1021</td><td class="r">48,000</td><td class="r">48,000</td><td class="r good">0</td></tr>
+  <tr><td>SO-1022</td><td class="r">12,500</td><td class="r">11,500</td><td class="r bad">-1,000</td></tr>
+  <tr><td>SO-1023</td><td class="r">36,800</td><td class="r bad">#N/A 未請款</td><td class="r bad">待確認</td></tr></table>
+  <div class="formula">=XLOOKUP(A2, 請款!A:A, 請款!C:C, "未請款")</div></div>
+</div>
+<div class="foot"><div><div class="brand">Excel × AI 工作效率教練</div><div class="sub">用你自己的檔案現場改，一小時帶走能用的成果</div></div><div class="ex">示意案例・資料為虛構</div></div>
+</body></html>

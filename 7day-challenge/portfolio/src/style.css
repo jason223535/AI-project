@@ -1,0 +1,25 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;font-family:"WenQuanYi Zen Hei",sans-serif;background:#f4f1ea;color:#1d2a35;padding:64px 64px 56px;display:flex;flex-direction:column}
+.tag{display:inline-block;align-self:flex-start;background:#1d2a35;color:#f4f1ea;font-size:26px;padding:10px 22px;border-radius:999px;letter-spacing:1px}
+.who{margin-top:34px;font-size:32px;color:#5b6b78}
+h1{margin-top:10px;font-size:68px;line-height:1.2;font-weight:800}
+h1 .num{color:#1f7a4d}
+.panels{margin-top:40px;display:flex;flex-direction:column;gap:22px;flex:1}
+.panel{background:#fff;border-radius:22px;padding:26px 30px;box-shadow:0 6px 20px rgba(29,42,53,.08)}
+.panel h2{font-size:28px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.panel h2 .dot{width:16px;height:16px;border-radius:50%}
+.before .dot{background:#c0392b}.after .dot{background:#1f7a4d}
+.before h2{color:#c0392b}.after h2{color:#1f7a4d}
+.note{font-size:24px;color:#5b6b78;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:24px}
+th{background:#e8eef2;text-align:left;padding:10px 12px;font-weight:700;border:1px solid #d3dce3}
+td{padding:9px 12px;border:1px solid #e1e7ec}
+td.r{text-align:right;font-variant-numeric:tabular-nums}
+.bad{background:#fde2df;color:#a3281b;font-weight:700}
+.good{background:#dff3e7;color:#17663f;font-weight:700}
+.mono{font-family:"DejaVu Sans Mono",monospace;font-size:22px;color:#4a5560;line-height:1.6;white-space:pre-wrap}
+.formula{display:inline-block;margin-top:14px;background:#1d2a35;color:#9fe0bd;font-family:"DejaVu Sans Mono",monospace;font-size:22px;padding:8px 16px;border-radius:8px}
+.foot{margin-top:30px;display:flex;justify-content:space-between;align-items:flex-end;border-top:3px solid #1d2a35;padding-top:22px}
+.foot .brand{font-size:30px;font-weight:800}
+.foot .sub{font-size:22px;color:#5b6b78;margin-top:6px}
+.foot .ex{font-size:20px;color:#8a97a2}
