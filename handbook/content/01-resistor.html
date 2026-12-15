@@ -1,0 +1,216 @@
+<section class="chapter" data-title="電阻" data-en="RESISTOR">
+
+<p class="lead"><b>一句話定義:</b>電阻是阻礙電流流動、並把電能轉成熱的元件。電路中用它來<b>限制電流、分壓、設定偏壓、把電流轉成電壓</b>,也是用量最大的元件。</p>
+
+<h2 id="r-symbol">符號與外觀</h2>
+<figure>
+  <img class="w90" src="build/fig/r_symbols.svg">
+  <figcaption>圖 1-1 電阻的電路符號。台灣與歐規圖面多用 IEC 矩形,美規與部分 EDA 軟體用 ANSI 鋸齒形。</figcaption>
+</figure>
+<p>外觀分兩大類:</p>
+<ul>
+  <li><b>插件式 (THT)</b>:圓柱狀加兩條軸向引腳,本體印<b>色環</b>表示阻值。常見於電源板、大功率或維修場合。</li>
+  <li><b>晶片式 (SMD)</b>:扁平小方塊,用<b>尺寸代號</b>表示大小(如 0402、0603、0805、1206,單位為英制 0.01 吋),本體印<b>數字碼</b>,0402 以下通常不印字。</li>
+</ul>
+
+<h2 id="r-principle">工作原理</h2>
+<h3>阻值從哪裡來</h3>
+<p>導體的阻值由材料的<b>電阻率 ρ</b> 與幾何形狀決定:越長、越細、電阻率越高,阻值越大。製造時就是用控制膜層厚度、材料配方與雷射切割溝槽的長度,來做出各種阻值。</p>
+<div class="formula"><i>R</i> = <i>ρ</i> · <span class="frac"><span><i>L</i></span><span><i>A</i></span></span>
+  <span class="note">ρ:電阻率 (Ω·m)&emsp;&emsp;L:導體長度 (m)&emsp;&emsp;A:截面積 (m²)</span></div>
+
+<h3>歐姆定律與功率</h3>
+<p>電阻兩端的電壓與流過的電流成正比,這是<b>線性元件</b>的基本特性。電流流過時產生的功率全部轉成熱,這就是電阻需要標示<b>額定功率</b>的原因。</p>
+<div class="formula"><i>V</i> = <i>I</i> · <i>R</i>&emsp;&emsp;<i>P</i> = <i>V</i> · <i>I</i> = <i>I</i>² <i>R</i> = <span class="frac"><span><i>V</i>²</span><span><i>R</i></span></span></div>
+
+<h3>串聯與並聯</h3>
+<div class="formula">串聯:<i>R</i><sub>total</sub> = <i>R</i><sub>1</sub> + <i>R</i><sub>2</sub> + …&emsp;&emsp;並聯:<span class="frac"><span>1</span><span><i>R</i><sub>total</sub></span></span> = <span class="frac"><span>1</span><span><i>R</i><sub>1</sub></span></span> + <span class="frac"><span>1</span><span><i>R</i><sub>2</sub></span></span> + …
+  <span class="note">兩顆並聯可簡化為 R₁R₂ / (R₁ + R₂);並聯後的阻值一定比其中最小的那顆還小</span></div>
+
+<h3>溫度係數 (TCR)</h3>
+<p>阻值會隨溫度變化,變化率稱為<b>溫度係數 TCR</b>,單位 ppm/°C(百萬分之一每度)。例如 ±100 ppm/°C 的電阻,溫度升高 100 °C 時阻值約變化 ±1%。</p>
+<div class="formula"><i>R</i>(<i>T</i>) = <i>R</i><sub>0</sub> · [ 1 + <i>α</i> (<i>T</i> − <i>T</i><sub>0</sub>) ]
+  <span class="note">α:溫度係數 (1/°C),1 ppm/°C = 10⁻⁶ /°C;T₀ 通常取 25 °C</span></div>
+<p>一般電阻的 TCR 越小越好;<b>熱敏電阻</b>則刻意把 TCR 做得很大,用來量測溫度或保護電路:</p>
+<ul>
+  <li><b>NTC</b>(負溫度係數):溫度越高阻值越低,呈指數關係。用於溫度量測、開機湧浪電流限制。</li>
+  <li><b>PTC</b>(正溫度係數):超過某個溫度(居禮點)後阻值急遽上升。用於過電流保護(自恢復保險絲)、馬達啟動、加熱器自限溫。</li>
+</ul>
+<figure>
+  <img class="w100" src="build/fig/r_temp.svg">
+  <figcaption>圖 1-2 左:不同 TCR 的固定電阻阻值隨溫度的變化;右:熱敏電阻阻值隨溫度的變化(對數座標)。</figcaption>
+</figure>
+<div class="formula"><i>R</i><sub>NTC</sub>(<i>T</i>) = <i>R</i><sub>25</sub> · exp [ <i>B</i> ( <span class="frac"><span>1</span><span><i>T</i></span></span> − <span class="frac"><span>1</span><span>298.15</span></span> ) ]
+  <span class="note">B 值公式,T 用絕對溫度 (K)。B 常見 3380、3950、4250 K,精確量測可改用 Steinhart–Hart 方程式</span></div>
+
+<h3>熱雜訊</h3>
+<p>任何電阻都會因為內部電子的熱運動而產生雜訊電壓,與材料無關,只和阻值、溫度、頻寬有關。這在高增益放大器與高阻抗感測電路中會成為下限。</p>
+<div class="formula"><i>v</i><sub>n</sub> = √( 4 <i>k</i> <i>T</i> <i>R</i> <i>B</i> )
+  <span class="note">k = 1.38 × 10⁻²³ J/K;例:10 kΩ、25 °C、10 kHz 頻寬 ≈ 1.3 µV<sub>rms</sub></span></div>
+<p>除了熱雜訊,碳膜與厚膜電阻在有直流電流時還會多出<b>電流雜訊</b>(1/f 雜訊),金屬膜、薄膜與線繞電阻則小得多。</p>
+
+<h2 id="r-param">關鍵參數:datasheet 怎麼看</h2>
+<table>
+  <thead><tr><th style="width:22%">參數</th><th>意義</th><th style="width:30%">典型值 / 注意事項</th></tr></thead>
+  <tbody>
+    <tr><td><b>阻值 (Resistance)</b></td><td>標稱阻值,從 E 系列標準值中選</td><td>0 Ω ~ 數十 MΩ</td></tr>
+    <tr><td><b>公差 (Tolerance)</b></td><td>出廠時實際阻值與標稱值的最大偏差</td><td>±5%(J)、±1%(F)、±0.1%(B)</td></tr>
+    <tr><td><b>額定功率 (Rated Power)</b></td><td>在規定環境溫度(通常 70 °C)下可連續承受的功率</td><td>超過 70 °C 要降額,見圖 1-3</td></tr>
+    <tr><td><b>最大工作電壓<br>(Max. Working Voltage)</b></td><td>兩端可長期承受的最大電壓,與功率限制取較嚴者</td><td>高阻值時常是電壓先到上限</td></tr>
+    <tr><td><b>最大過載電壓<br>(Max. Overload Voltage)</b></td><td>短時間(如 5 秒)可承受的電壓</td><td>通常為工作電壓的 2 倍</td></tr>
+    <tr><td><b>溫度係數 (TCR)</b></td><td>阻值隨溫度的變化率</td><td>厚膜 ±100~200、薄膜 ±5~25 ppm/°C</td></tr>
+    <tr><td><b>工作溫度範圍</b></td><td>元件本體可工作的溫度範圍</td><td>常見 −55 ~ +155 °C</td></tr>
+    <tr><td><b>脈衝耐受 (Pulse Load)</b></td><td>承受短時間大功率脈衝的能力</td><td>看 datasheet 的脈衝曲線;一般膜式較弱</td></tr>
+  </tbody>
+</table>
+
+<h3>功率與電壓,哪個先到上限?</h3>
+<p>電阻的使用極限是<b>功率</b>與<b>電壓</b>兩者中較嚴的一個。由 <i>P</i> = <i>V</i>²/<i>R</i> 可算出一個<b>臨界阻值</b>:阻值低於它時受功率限制,高於它時受電壓限制。</p>
+<div class="formula"><i>R</i><sub>crit</sub> = <span class="frac"><span><i>V</i><sub>max</sub>²</span><span><i>P</i><sub>rated</sub></span></span></div>
+<table>
+  <caption>表 1-1 常見晶片電阻(厚膜、一般型)的典型額定值</caption>
+  <thead><tr><th>尺寸 (英制)</th><th>公制</th><th class="c">額定功率</th><th class="c">最大工作電壓</th><th class="c">臨界阻值</th></tr></thead>
+  <tbody>
+    <tr><td>0402</td><td>1005</td><td class="c">1/16 W</td><td class="c">50 V</td><td class="c">40 kΩ</td></tr>
+    <tr><td>0603</td><td>1608</td><td class="c">1/10 W</td><td class="c">75 V</td><td class="c">56 kΩ</td></tr>
+    <tr><td>0805</td><td>2012</td><td class="c">1/8 W</td><td class="c">150 V</td><td class="c">180 kΩ</td></tr>
+    <tr><td>1206</td><td>3216</td><td class="c">1/4 W</td><td class="c">200 V</td><td class="c">160 kΩ</td></tr>
+    <tr><td>2512</td><td>6332</td><td class="c">1 W</td><td class="c">200 V</td><td class="c">40 kΩ</td></tr>
+  </tbody>
+</table>
+<p class="small">註:各廠、各系列數值不同(另有高功率、高耐壓系列),設計時以實際選用料號的 datasheet 為準。</p>
+
+<figure>
+  <img class="w70" src="build/fig/r_derating.svg">
+  <figcaption>圖 1-3 功率降額曲線(典型)。注意:晶片電阻的散熱主要靠焊墊與 PCB 銅箔,實際溫升與佈線密切相關。</figcaption>
+</figure>
+
+<h2 id="r-marking">阻值標示與標準值</h2>
+<h3>色環</h3>
+<figure>
+  <img class="w80" src="build/fig/r_colorcode.svg">
+  <figcaption>圖 1-4 四色環讀法範例。讀的方向:金/銀色(公差環)放在右邊,或從離引腳較近的一端開始讀。</figcaption>
+</figure>
+<table>
+  <caption>表 1-2 色碼表(4 環:數字、數字、倍率、公差;5 環精密電阻:三位數字、倍率、公差)</caption>
+  <thead><tr><th>顏色</th><th class="c">數字</th><th class="c">倍率</th><th class="c">公差</th><th>顏色</th><th class="c">數字</th><th class="c">倍率</th><th class="c">公差</th></tr></thead>
+  <tbody>
+    <tr><td>黑</td><td class="c">0</td><td class="c">×1</td><td class="c">—</td><td>紫</td><td class="c">7</td><td class="c">×10M</td><td class="c">±0.1%</td></tr>
+    <tr><td>棕</td><td class="c">1</td><td class="c">×10</td><td class="c">±1%</td><td>灰</td><td class="c">8</td><td class="c">—</td><td class="c">±0.05%</td></tr>
+    <tr><td>紅</td><td class="c">2</td><td class="c">×100</td><td class="c">±2%</td><td>白</td><td class="c">9</td><td class="c">—</td><td class="c">—</td></tr>
+    <tr><td>橙</td><td class="c">3</td><td class="c">×1k</td><td class="c">—</td><td>金</td><td class="c">—</td><td class="c">×0.1</td><td class="c">±5%</td></tr>
+    <tr><td>黃</td><td class="c">4</td><td class="c">×10k</td><td class="c">—</td><td>銀</td><td class="c">—</td><td class="c">×0.01</td><td class="c">±10%</td></tr>
+    <tr><td>綠</td><td class="c">5</td><td class="c">×100k</td><td class="c">±0.5%</td><td>藍</td><td class="c">6</td><td class="c">×1M</td><td class="c">±0.25%</td></tr>
+  </tbody>
+</table>
+<div class="box tip"><span class="t">記憶口訣</span>
+<p>黑棕紅橙黃綠藍紫灰白 = 0 ~ 9,剛好接近彩虹順序,前面加上「黑棕」、後面接「灰白」。</p></div>
+
+<h3>晶片電阻數字碼</h3>
+<table>
+  <thead><tr><th style="width:24%">格式</th><th>讀法</th><th style="width:34%">範例</th></tr></thead>
+  <tbody>
+    <tr><td>3 位數(±5%)</td><td>前兩位是數字,第三位是 10 的次方</td><td><code>472</code> = 47 × 10² = 4.7 kΩ</td></tr>
+    <tr><td>4 位數(±1%)</td><td>前三位是數字,第四位是 10 的次方</td><td><code>4701</code> = 470 × 10¹ = 4.7 kΩ</td></tr>
+    <tr><td>含 R</td><td>R 代表小數點</td><td><code>4R7</code> = 4.7 Ω;<code>R010</code> = 10 mΩ</td></tr>
+    <tr><td>EIA-96(±1%)</td><td>兩位數代碼查表得三位數字,字母代表倍率</td><td><code>01C</code> = 100 × 100 = 10 kΩ</td></tr>
+    <tr><td><code>0</code> / <code>000</code></td><td>0 Ω 跳線電阻</td><td>有額定電流上限(常見 1~2 A)</td></tr>
+  </tbody>
+</table>
+
+<h3>E 系列標準值</h3>
+<p>阻值不是任意數字,而是依公差分成幾個<b>等比數列</b>,讓相鄰兩值的公差範圍剛好銜接。計算出的阻值要<b>挑最接近的標準值</b>。</p>
+<table>
+  <thead><tr><th style="width:18%">系列</th><th style="width:14%" class="c">公差</th><th>每十倍的數值</th></tr></thead>
+  <tbody>
+    <tr><td>E6</td><td class="c">±20%</td><td>10, 15, 22, 33, 47, 68</td></tr>
+    <tr><td>E12</td><td class="c">±10%</td><td>10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82</td></tr>
+    <tr><td>E24</td><td class="c">±5%</td><td>E12 再加上 11, 13, 16, 20, 24, 30, 36, 43, 51, 62, 75, 91</td></tr>
+    <tr><td>E96</td><td class="c">±1%</td><td>每十倍 96 個值(100, 102, 105, 107, 110 …)</td></tr>
+  </tbody>
+</table>
+
+<h2 id="r-types">種類比較</h2>
+<table>
+  <caption>表 1-3 常見固定電阻比較(數值為典型範圍)</caption>
+  <thead><tr><th style="width:14%">種類</th><th style="width:20%">構造</th><th class="c" style="width:9%">公差</th><th class="c" style="width:13%">TCR (ppm/°C)</th><th style="width:20%">優點</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td><b>碳膜</b></td><td>陶瓷棒上鍍碳膜</td><td class="c">±5%</td><td class="c">−250 ~ −1000</td><td>便宜</td><td>一般用途、舊設計(逐漸被取代)</td></tr>
+    <tr><td><b>金屬膜</b></td><td>陶瓷棒上鍍金屬合金膜</td><td class="c">±1%</td><td class="c">±50 ~ ±100</td><td>精度好、雜訊低</td><td>插件式電路的主流</td></tr>
+    <tr><td><b>金屬氧化膜</b></td><td>氧化錫等金屬氧化膜</td><td class="c">±5%</td><td class="c">±200 ~ ±300</td><td>耐高溫、耐突波</td><td>電源、1~5 W 中功率</td></tr>
+    <tr><td><b>厚膜晶片</b></td><td>陶瓷基板印刷釕系漿料</td><td class="c">±1% / ±5%</td><td class="c">±100 ~ ±200</td><td>便宜、尺寸小、量大</td><td>SMD 電路的絕大多數</td></tr>
+    <tr><td><b>薄膜晶片</b></td><td>濺鍍鎳鉻合金薄膜</td><td class="c">±0.1%</td><td class="c">±5 ~ ±25</td><td>精度高、穩定、低雜訊</td><td>精密分壓、ADC 參考、量測</td></tr>
+    <tr><td><b>線繞</b></td><td>合金線繞在陶瓷芯上</td><td class="c">±1% / ±5%</td><td class="c">±20 ~ ±100</td><td>大功率、耐脈衝</td><td>假負載、湧浪限制、功率電阻</td></tr>
+    <tr><td><b>水泥電阻</b></td><td>線繞或氧化膜外封陶瓷水泥</td><td class="c">±5%</td><td class="c">±300</td><td>便宜的大功率、絕緣好</td><td>電源放電、限流、加熱負載</td></tr>
+    <tr><td><b>合金分流器<br>(Shunt)</b></td><td>錳銅等低 TCR 合金片</td><td class="c">±1%</td><td class="c">±50 以下</td><td>毫歐級阻值、低 TCR</td><td>電流檢測</td></tr>
+  </tbody>
+</table>
+<div class="box tip"><span class="t">線繞電阻的寄生電感</span>
+<p>線繞電阻本質上是一個線圈,會有µH 等級的寄生電感,不適合用在高頻或快速切換的電流檢測。需要時可選「無感線繞」(雙向繞法)或改用金屬片分流器。</p></div>
+
+<h2 id="r-app">典型應用電路</h2>
+<figure>
+  <div class="two" style="align-items:flex-end">
+    <div><img style="height:52mm" src="build/fig/r_divider.svg"><div class="small">(a) 分壓器</div></div>
+    <div><img style="height:52mm" src="build/fig/r_led.svg"><div class="small">(b) LED 限流電阻</div></div>
+  </div>
+  <figcaption>圖 1-5 電阻的兩個基本應用電路。</figcaption>
+</figure>
+
+<h3>(a) 分壓器</h3>
+<div class="formula"><i>V</i><sub>out</sub> = <i>V</i><sub>in</sub> · <span class="frac"><span><i>R</i><sub>2</sub></span><span><i>R</i><sub>1</sub> + <i>R</i><sub>2</sub></span></span>
+  <span class="note">前提:後級負載阻抗遠大於 R₂(建議 10 倍以上),否則輸出會被拉低</span></div>
+<p>常見用途:把較高的電壓降到 ADC 可讀的範圍、設定穩壓 IC 的回授電壓、產生比較器的參考電壓。阻值選擇是一種取捨:<b>阻值太小耗電大;阻值太大易受雜訊與負載影響</b>,ADC 取樣電容也可能吃不飽。</p>
+
+<h3>(b) LED 限流</h3>
+<div class="box ex"><span class="t">計算範例</span>
+<p>電源 5 V,紅光 LED 的 <i>V</i><sub>F</sub> ≈ 2 V,希望電流 10 mA:</p>
+<p><i>R</i> = (5 − 2) V / 10 mA = 300 Ω → 取 E24 標準值 <b>330 Ω</b>,實際電流 ≈ 9.1 mA。<br>
+電阻功耗 <i>P</i> = (9.1 mA)² × 330 Ω ≈ 27 mW,用 0603(1/10 W)即可,裕度約 3.7 倍。</p></div>
+
+<h3>其他常見用法</h3>
+<ul>
+  <li><b>上拉 / 下拉電阻</b>:讓數位輸入腳在沒有驅動時有確定的電位(如 I²C 用 2.2~10 kΩ 上拉,按鍵用 10 kΩ)。</li>
+  <li><b>電流檢測</b>:串聯一顆低阻值分流電阻,量它兩端電壓換算電流(<i>I</i> = <i>V</i>/<i>R</i>)。</li>
+  <li><b>RC 時間常數</b>:與電容搭配決定延遲、濾波頻率(見第 2 章)。</li>
+  <li><b>洩放電阻</b>:並聯在大電容兩端,斷電後把殘留電荷放掉。</li>
+  <li><b>阻尼與阻抗匹配</b>:高速訊號線上串聯 22~33 Ω 抑制反射與振鈴。</li>
+</ul>
+
+<h2 id="r-fail">失效模式</h2>
+<table>
+  <thead><tr><th style="width:20%">失效模式</th><th>原因</th><th style="width:28%">現象 / 特徵</th></tr></thead>
+  <tbody>
+    <tr><td><b>開路(燒斷)</b></td><td>過功率、過電壓、突波脈衝</td><td>膜式電阻最常見的失效型態;表面變色、裂開</td></tr>
+    <tr><td><b>阻值漂移</b></td><td>長期高溫、過載、濕氣</td><td>通常往阻值變大的方向漂移</td></tr>
+    <tr><td><b>硫化</b></td><td>含硫環境(橡膠、工業區空氣)侵蝕厚膜電阻的銀電極</td><td>阻值慢慢變大直到開路;端電極有黑色結晶;可改用抗硫化料號</td></tr>
+    <tr><td><b>焊點 / 本體裂開</b></td><td>熱循環、PCB 彎曲應力</td><td>間歇性斷路,大尺寸晶片(2512 以上)較易發生</td></tr>
+    <tr><td><b>電弧 / 表面閃絡</b></td><td>高壓下兩端距離不足、表面髒污</td><td>本體表面碳化痕跡</td></tr>
+  </tbody>
+</table>
+
+<h2 id="r-tips">常見誤解與實務技巧</h2>
+<div class="box warn"><span class="t">誤解:「功率沒超過額定值就沒問題」</span>
+<p>額定功率是在 70 °C 環境、標準 PCB 條件下的值,而且滿載時本體溫度可能高達 100 °C 以上。實務上<b>連續工作建議只用到額定值的 50~60%</b>,環境溫度高時還要再依降額曲線打折。</p></div>
+<div class="box warn"><span class="t">誤解:「高阻值電阻承受得了高壓」</span>
+<p>高壓分壓(如 400 V 直流母線取樣)用一顆 1 MΩ 0603 電阻,功率只有 0.16 W,但電壓已遠超 75 V 的工作電壓上限。正確做法是<b>用多顆電阻串聯分攤電壓</b>,或選用高耐壓系列。</p></div>
+<ul>
+  <li><b>電流檢測要用四線式 (Kelvin) 佈線</b>:電壓取樣線直接從分流電阻焊墊內側拉出,避免把走線與焊點的電阻一起量進去。</li>
+  <li><b>晶片電阻的功率與散熱銅箔有關</b>:同一顆電阻,焊墊加大、鋪銅後溫升可明顯下降。</li>
+  <li><b>0 Ω 電阻不是 0 Ω</b>:實際約數十 mΩ,且有電流上限,當大電流跳線時要確認規格。</li>
+  <li><b>脈衝負載要另外核算</b>:開機湧浪、ESD、放電等瞬間功率可能遠超平均功率,看 datasheet 的單脈衝耐受曲線。</li>
+  <li><b>精密電路注意自熱</b>:分壓電阻若 TCR 不同、功耗不同,溫升後比值會漂;精密分壓可選同一封裝的電阻網路(TCR 追蹤性佳)。</li>
+</ul>
+
+<div class="cheat"><div class="t">速查卡:電阻</div>
+<table><tbody>
+  <tr><td>歐姆定律 / 功率</td><td>V = IR,P = I²R = V²/R</td></tr>
+  <tr><td>串聯 / 並聯</td><td>R = R₁ + R₂;R = R₁R₂ / (R₁ + R₂)</td></tr>
+  <tr><td>分壓器</td><td>V<sub>out</sub> = V<sub>in</sub> · R₂ / (R₁ + R₂)</td></tr>
+  <tr><td>溫度係數</td><td>ΔR/R = α · ΔT;100 ppm/°C × 100 °C = 1%</td></tr>
+  <tr><td>臨界阻值</td><td>R<sub>crit</sub> = V<sub>max</sub>² / P<sub>rated</sub></td></tr>
+  <tr><td>熱雜訊</td><td>v<sub>n</sub> = √(4kTRB);10 kΩ、10 kHz ≈ 1.3 µV</td></tr>
+  <tr><td>降額經驗值</td><td>連續功率 ≤ 50~60% 額定</td></tr>
+</tbody></table></div>
+
+</section>

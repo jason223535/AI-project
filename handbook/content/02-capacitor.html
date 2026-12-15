@@ -1,0 +1,226 @@
+<section class="chapter" data-title="電容" data-en="CAPACITOR">
+
+<p class="lead"><b>一句話定義:</b>電容是以電場形式<b>儲存電荷與能量</b>的元件。它的特性是「<b>擋直流、通交流</b>」,而且兩端電壓不能瞬間改變。電路中用來濾波、去耦、儲能、耦合訊號與決定時間常數。</p>
+
+<h2 id="c-symbol">符號與外觀</h2>
+<figure>
+  <img class="w80" src="build/fig/c_symbols.svg">
+  <figcaption>圖 2-1 電容的電路符號。有極性電容的 + 端標示在直線(或空心板)一側。</figcaption>
+</figure>
+<ul>
+  <li><b>積層陶瓷電容 (MLCC)</b>:米色或灰褐色小方塊,外觀和晶片電阻很像,但通常<b>不印字</b>,兩端為電極。</li>
+  <li><b>鋁電解電容</b>:圓柱狀,外皮印有<b>負極色帶</b>,頂部壓有十字或 K 字防爆紋;SMD 型為鋁殼加黑色底座。</li>
+  <li><b>鉭電容</b>:黃色或黑色模壓方塊,<b>色帶標示的是正極</b>(和鋁電解相反)。</li>
+  <li><b>薄膜電容</b>:方形塑膠殼(常見黃色、灰色、紅色)或圓柱形,體積較大。</li>
+</ul>
+
+<h2 id="c-principle">工作原理</h2>
+<h3>構造與容值</h3>
+<p>最基本的電容是兩片導體(電極)中間夾一層絕緣材料(介質)。加上電壓後,正負電荷分別聚集在兩片電極上,電場就儲存在介質中。容值由電極面積、間距與介質材料決定:</p>
+<div class="formula"><i>C</i> = <i>ε</i><sub>0</sub> <i>ε</i><sub>r</sub> · <span class="frac"><span><i>A</i></span><span><i>d</i></span></span>
+  <span class="note">ε₀ = 8.854 × 10⁻¹² F/m;ε<sub>r</sub>:介質的相對介電常數;A:電極面積;d:介質厚度</span></div>
+<p>要做出大容值,方法有三種,也對應到不同種類的電容:</p>
+<ul>
+  <li><b>提高 ε<sub>r</sub></b>:鈦酸鋇陶瓷的 ε<sub>r</sub> 可達數千,是 MLCC 能做小體積大容值的原因。</li>
+  <li><b>加大面積 A</b>:鋁電解電容把鋁箔表面蝕刻出大量微孔,有效面積放大數十倍以上;MLCC 則疊上數百層電極。</li>
+  <li><b>減小厚度 d</b>:電解電容的介質是電化學長出的極薄氧化膜(奈米級),但也因此<b>有極性</b>,反接會破壞氧化膜。</li>
+</ul>
+
+<h3>基本關係式</h3>
+<div class="formula"><i>Q</i> = <i>C</i> · <i>V</i>&emsp;&emsp;<i>i</i> = <i>C</i> · <span class="frac"><span><i>dv</i></span><span><i>dt</i></span></span>&emsp;&emsp;<i>E</i> = <span class="frac"><span>1</span><span>2</span></span> <i>C</i> <i>V</i>²
+  <span class="note">電流正比於「電壓的變化率」:電壓不變時沒有電流(擋直流);電壓瞬間跳變需要無限大電流,所以電容電壓不能突變</span></div>
+
+<h3>容抗:擋直流、通交流</h3>
+<div class="formula"><i>X</i><sub>C</sub> = <span class="frac"><span>1</span><span>2π<i>f</i><i>C</i></span></span>
+  <span class="note">頻率越高、容值越大,阻抗越小;f = 0(直流)時阻抗為無限大。電流相位領先電壓 90°</span></div>
+<p>例:100 nF 在 50 Hz 時容抗約 32 kΩ,在 10 MHz 時只剩約 0.16 Ω。這就是去耦電容能「把高頻雜訊短路到地」的原理。</p>
+
+<h3>串聯與並聯(和電阻相反)</h3>
+<div class="formula">並聯:<i>C</i><sub>total</sub> = <i>C</i><sub>1</sub> + <i>C</i><sub>2</sub> + …&emsp;&emsp;串聯:<span class="frac"><span>1</span><span><i>C</i><sub>total</sub></span></span> = <span class="frac"><span>1</span><span><i>C</i><sub>1</sub></span></span> + <span class="frac"><span>1</span><span><i>C</i><sub>2</sub></span></span> + …
+  <span class="note">串聯可提高耐壓,但各顆的漏電流不同會造成分壓不均,高壓串聯時要在每顆並聯均壓電阻</span></div>
+
+<h3>實際電容的等效電路</h3>
+<p>真實的電容不只是一個 C,還包含引腳與電極的電阻 (ESR)、電流路徑的寄生電感 (ESL),以及介質的漏電阻:</p>
+<figure>
+  <img class="w60" src="build/fig/c_model.svg">
+  <figcaption>圖 2-2 實際電容的等效模型。ESR 造成發熱與漣波,ESL 決定高頻上限,R<sub>leak</sub> 造成漏電流。</figcaption>
+</figure>
+<p>C 與 ESL 會在某個頻率發生串聯諧振,這個頻率稱為<b>自諧振頻率 (SRF)</b>。低於 SRF 時元件表現為電容;<b>高於 SRF 時其實是一個電感</b>,阻抗反而隨頻率上升。在 SRF 處阻抗最低,約等於 ESR。</p>
+<div class="formula"><i>f</i><sub>SRF</sub> = <span class="frac"><span>1</span><span>2π √( <i>ESL</i> · <i>C</i> )</span></span></div>
+<figure>
+  <img class="w90" src="build/fig/c_impedance.svg">
+  <figcaption>圖 2-3 MLCC 與鋁電解電容的阻抗頻率特性(以典型參數計算)。大容值電解電容負責低頻,小容值 MLCC 負責高頻,所以電源上常把兩者並用。</figcaption>
+</figure>
+
+<h2 id="c-rc">RC 充放電與時間常數</h2>
+<p>電容經電阻充電或放電時,電壓按指數曲線變化,變化快慢由<b>時間常數 τ = RC</b> 決定。</p>
+<div class="formula">充電:<i>v</i>(<i>t</i>) = <i>V</i> ( 1 − <i>e</i><sup>−<i>t</i>/<i>τ</i></sup> )&emsp;&emsp;放電:<i>v</i>(<i>t</i>) = <i>V</i><sub>0</sub> · <i>e</i><sup>−<i>t</i>/<i>τ</i></sup>&emsp;&emsp;<i>τ</i> = <i>R</i> · <i>C</i></div>
+<figure>
+  <img class="w90" src="build/fig/c_rc_curve.svg">
+  <figcaption>圖 2-4 RC 充放電曲線。1τ 充到 63.2%,5τ 充到 99.3%,工程上視為「充飽」。</figcaption>
+</figure>
+<p>放電到某個電壓所需時間可由放電式反推:</p>
+<div class="formula"><i>t</i> = <i>τ</i> · ln ( <span class="frac"><span><i>V</i><sub>0</sub></span><span><i>V</i></span></span> )</div>
+<div class="box ex"><span class="t">計算範例:大電容的洩放電阻</span>
+<p>電源內一顆 100 µF 電容充到 400 V,儲存能量 <i>E</i> = ½ × 100 µF × 400² = <b>8 J</b>,手碰到會被電得很痛。並聯 100 kΩ 洩放電阻時:</p>
+<p>τ = 100 kΩ × 100 µF = 10 s;放到 50 V 需 <i>t</i> = 10 × ln(400/50) ≈ <b>21 s</b>。<br>
+平時洩放電阻的功耗 = 400² / 100 kΩ = 1.6 W,而且電壓已超過一般晶片電阻的耐壓,實務上要用多顆電阻串聯(見第 1 章)。</p></div>
+
+<h2 id="c-param">關鍵參數:datasheet 怎麼看</h2>
+<table>
+  <thead><tr><th style="width:22%">參數</th><th>意義</th><th style="width:32%">注意事項</th></tr></thead>
+  <tbody>
+    <tr><td><b>容值 (Capacitance)</b></td><td>標稱容值,量測條件通常為 1 kHz 或 120 Hz</td><td>MLCC 實際容值受溫度、DC 偏壓、老化影響</td></tr>
+    <tr><td><b>公差</b></td><td>出廠容值偏差</td><td>J ±5%、K ±10%、M ±20%;電解常為 ±20%</td></tr>
+    <tr><td><b>額定電壓 (Rated Voltage)</b></td><td>可連續施加的最大直流電壓(含漣波峰值)</td><td>要保留裕度,見「實務技巧」</td></tr>
+    <tr><td><b>ESR</b></td><td>等效串聯電阻</td><td>決定漣波電流造成的發熱與輸出漣波電壓</td></tr>
+    <tr><td><b>漣波電流 (Ripple Current)</b></td><td>可承受的交流電流有效值</td><td>電解電容發熱與壽命的關鍵,有頻率與溫度修正係數</td></tr>
+    <tr><td><b>漏電流 (Leakage Current)</b></td><td>直流電壓下流過介質的電流</td><td>電解電容較大,常以 I = 0.01CV 之類的公式標示上限</td></tr>
+    <tr><td><b>損耗因數 (tan δ / DF)</b></td><td>每週期損耗能量與儲存能量的比值</td><td>tan δ = ESR × 2πfC;越小越好</td></tr>
+    <tr><td><b>溫度特性</b></td><td>容值隨溫度的變化</td><td>MLCC 看介質代碼(C0G、X7R …)</td></tr>
+    <tr><td><b>壽命 (Endurance)</b></td><td>在上限溫度與額定電壓下可運作的時數</td><td>鋁電解常見 2000 h、5000 h @ 105 °C</td></tr>
+  </tbody>
+</table>
+
+<h3>容值標示</h3>
+<p>小型電容常用 3 位數碼,單位是 <b>pF</b>:前兩位是數字,第三位是 10 的次方。</p>
+<table>
+  <thead><tr><th class="c">標示</th><th>計算</th><th class="c">容值</th><th class="c">標示</th><th>計算</th><th class="c">容值</th></tr></thead>
+  <tbody>
+    <tr><td class="c"><code>101</code></td><td>10 × 10¹ pF</td><td class="c">100 pF</td><td class="c"><code>104</code></td><td>10 × 10⁴ pF</td><td class="c">100 nF = 0.1 µF</td></tr>
+    <tr><td class="c"><code>102</code></td><td>10 × 10² pF</td><td class="c">1 nF</td><td class="c"><code>105</code></td><td>10 × 10⁵ pF</td><td class="c">1 µF</td></tr>
+    <tr><td class="c"><code>473</code></td><td>47 × 10³ pF</td><td class="c">47 nF</td><td class="c"><code>475</code></td><td>47 × 10⁵ pF</td><td class="c">4.7 µF</td></tr>
+  </tbody>
+</table>
+
+<h2 id="c-mlcc">MLCC 的介質代碼與特性</h2>
+<p>MLCC 依介質分為兩類:<b>Class 1</b>(如 C0G / NP0)非常穩定但容值小;<b>Class 2</b>(如 X7R、X5R)容值大但會隨溫度、電壓、時間變化。Class 2 代碼由三個字元組成:</p>
+<table>
+  <caption>表 2-1 EIA Class 2 介質代碼(例:X7R = −55 ~ +125 °C 內容值變化 ±15%)</caption>
+  <thead><tr><th>第 1 碼:最低溫</th><th>第 2 碼:最高溫</th><th>第 3 碼:容值變化</th></tr></thead>
+  <tbody>
+    <tr><td>X = −55 °C</td><td>5 = +85 °C</td><td>R = ±15%</td></tr>
+    <tr><td>Y = −30 °C</td><td>6 = +105 °C</td><td>S = ±22%</td></tr>
+    <tr><td>Z = +10 °C</td><td>7 = +125 °C</td><td>U = +22 / −56%</td></tr>
+    <tr><td></td><td>8 = +150 °C</td><td>V = +22 / −82%</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img class="w80" src="build/fig/c_temp.svg">
+  <figcaption>圖 2-5 MLCC 介質的溫度特性(示意)。C0G 幾乎是水平線;Y5V 在高低溫時容值可掉到只剩兩成。</figcaption>
+</figure>
+
+<h3>DC 偏壓效應:最容易被忽略的陷阱</h3>
+<p>Class 2 介質的介電常數會隨施加的直流電場下降,所以<b>加上工作電壓後,實際容值可能遠低於標稱值</b>。體積越小、額定電壓越接近工作電壓,掉得越多。datasheet 上的標稱容值是在 0 V 偏壓下量的。</p>
+<figure>
+  <img class="w80" src="build/fig/c_dcbias.svg">
+  <figcaption>圖 2-6 MLCC DC 偏壓特性(示意)。同樣標示 10 µF,小封裝在 5 V 下可能只剩約三成;實際曲線請查原廠模擬工具(如 Murata SimSurfing、TDK SEAT)。</figcaption>
+</figure>
+<p>Class 2 MLCC 還有兩個特性要知道:</p>
+<ul>
+  <li><b>老化 (Aging)</b>:容值隨時間呈對數下降,X7R 約每十倍時間掉 1~2.5%;加熱到居禮溫度(約 125 °C 以上,如回焊)後會「重置」。</li>
+  <li><b>壓電效應</b>:交流電壓會讓陶瓷微小形變,在音頻範圍內可能發出聲音(俗稱電容嘯叫),也會把機械振動轉成電壓雜訊。</li>
+</ul>
+
+<h2 id="c-types">種類比較</h2>
+<table>
+  <caption>表 2-2 常見電容比較(數值為典型範圍)</caption>
+  <thead><tr><th style="width:13%">種類</th><th style="width:13%">容值範圍</th><th style="width:11%">電壓範圍</th><th class="c" style="width:7%">極性</th><th style="width:20%">優點</th><th style="width:18%">缺點</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td><b>MLCC Class 1</b><br>(C0G)</td><td>0.1 pF ~ 0.1 µF</td><td>16 V ~ 數 kV</td><td class="c">無</td><td>極穩定、ESR 極低、無老化</td><td>容值小</td><td>振盪、RF、精密濾波、計時</td></tr>
+    <tr><td><b>MLCC Class 2</b><br>(X7R / X5R)</td><td>100 pF ~ 100 µF</td><td>4 V ~ 數 kV</td><td class="c">無</td><td>體積小、ESR/ESL 低、便宜</td><td>DC 偏壓、溫度、老化、怕板彎</td><td>去耦、一般濾波</td></tr>
+    <tr><td><b>鋁電解</b></td><td>0.1 µF ~ 1 F 以上</td><td>6.3 ~ 500 V</td><td class="c">有</td><td>容值大、耐壓高、便宜</td><td>ESR 高、壽命有限、怕高溫</td><td>整流後大容量濾波、儲能</td></tr>
+    <tr><td><b>鋁高分子</b><br>(Polymer)</td><td>1 µF ~ 數 mF</td><td>2.5 ~ 100 V</td><td class="c">有</td><td>ESR 很低、壽命長、不會乾涸</td><td>較貴、漏電流較大</td><td>切換式電源輸出、CPU 供電</td></tr>
+    <tr><td><b>鉭電容</b><br>(MnO₂)</td><td>0.1 ~ 1000 µF</td><td>2.5 ~ 50 V</td><td class="c">有</td><td>體積效率高、容值穩定、無 DC 偏壓效應</td><td>失效時易短路燃燒</td><td>空間受限的中容量濾波</td></tr>
+    <tr><td><b>薄膜</b><br>(PP / PET)</td><td>100 pF ~ 100 µF</td><td>50 V ~ 數 kV</td><td class="c">無</td><td>損耗低(PP)、穩定、可自癒、耐高壓</td><td>體積大</td><td>交流線路、緩衝電路、音響、諧振</td></tr>
+    <tr><td><b>超級電容</b></td><td>0.1 F ~ 數千 F</td><td>單顆約 2.7 V</td><td class="c">有</td><td>容量極大、充放電次數高</td><td>電壓低、ESR 較高、自放電</td><td>RTC 備援、短時間儲能</td></tr>
+  </tbody>
+</table>
+
+<h2 id="c-app">典型應用電路</h2>
+<figure>
+  <div class="two" style="align-items:flex-end">
+    <div><img style="height:42mm" src="build/fig/c_decoupling.svg"><div class="small">(a) IC 電源去耦</div></div>
+    <div><img style="height:38mm" src="build/fig/c_rc_lpf.svg"><div class="small">(b) RC 低通濾波器</div></div>
+  </div>
+  <figcaption>圖 2-7 電容的兩個基本應用電路。</figcaption>
+</figure>
+
+<h3>(a) 電源去耦 (Decoupling / Bypass)</h3>
+<p>數位 IC 切換時會瞬間抽取大電流,長走線的電感來不及供應,造成電源電壓跌落與雜訊。去耦電容就近提供這些瞬間電流:</p>
+<ul>
+  <li><b>100 nF MLCC</b>:每個電源腳一顆,<b>盡量靠近接腳</b>,並用最短路徑接地,負責 MHz 等級的高頻。</li>
+  <li><b>10 µF 級電容</b>:每個區塊一顆,負責較低頻的負載變動。</li>
+  <li>重點是<b>迴路電感要小</b>:走線與過孔每 1 mm 都會增加寄生電感,佈線比容值更重要。</li>
+</ul>
+
+<h3>(b) RC 低通濾波器</h3>
+<div class="formula"><i>f</i><sub>c</sub> = <span class="frac"><span>1</span><span>2π<i>R</i><i>C</i></span></span>
+  <span class="note">例:R = 1 kΩ、C = 100 nF → f<sub>c</sub> ≈ 1.6 kHz。高於 f<sub>c</sub> 後每十倍頻衰減 20 dB</span></div>
+<figure>
+  <img class="w70" src="build/fig/c_lpf.svg">
+  <figcaption>圖 2-8 一階 RC 低通濾波器的頻率響應。</figcaption>
+</figure>
+<p>把 R 與 C 對調就是<b>高通濾波器</b>,截止頻率公式相同。訊號<b>耦合電容</b>就是一種高通:擋掉前後級之間的直流偏壓,只讓交流訊號通過。</p>
+
+<h3>(c) 整流濾波</h3>
+<p>交流經全波整流後是脈動直流,並聯大電容後,電容在電壓峰值時充電,峰值之間放電供給負載,輸出就變得平滑,剩下的起伏稱為<b>漣波</b>。</p>
+<figure>
+  <img class="w90" src="build/fig/c_ripple.svg">
+  <figcaption>圖 2-9 全波整流加濾波電容的波形(60 Hz 市電,漣波頻率 120 Hz)。</figcaption>
+</figure>
+<div class="formula">Δ<i>V</i> ≈ <span class="frac"><span><i>I</i><sub>load</sub></span><span>2 <i>f</i> <i>C</i></span></span>
+  <span class="note">全波整流;f 為市電頻率。半波整流時分母改為 f · C</span></div>
+<div class="box ex"><span class="t">計算範例</span>
+<p>60 Hz 全波整流,負載 0.5 A,希望漣波 ≤ 2 V:<i>C</i> ≥ 0.5 / (2 × 60 × 2) ≈ 2083 µF → 取 <b>2200 µF</b>。<br>
+接著還要確認電容的<b>漣波電流額定值</b>夠大,否則 ESR 發熱會大幅縮短壽命。</p></div>
+
+<h3>其他常見用法</h3>
+<ul>
+  <li><b>計時與延遲</b>:RC 決定重置 (Reset) 延遲、按鍵消抖、555 計時器的頻率。</li>
+  <li><b>緩衝電路 (Snubber)</b>:RC 串聯並聯在開關或繼電器接點上,吸收切換時的電壓尖峰。</li>
+  <li><b>諧振電路</b>:與電感組成 LC 選頻、濾波與振盪。</li>
+  <li><b>儲能 / 保持電源</b>:斷電瞬間維持 MCU 存檔的時間。</li>
+</ul>
+
+<h2 id="c-fail">失效模式</h2>
+<table>
+  <thead><tr><th style="width:22%">失效模式</th><th>原因</th><th style="width:32%">現象 / 特徵</th></tr></thead>
+  <tbody>
+    <tr><td><b>電解液乾涸</b>(鋁電解)</td><td>長期高溫、大漣波電流,電解液逐漸蒸發</td><td>ESR 上升、容值下降、輸出漣波變大;電源老化最常見的原因</td></tr>
+    <tr><td><b>鼓包 / 漏液</b>(鋁電解)</td><td>過熱、過壓、反接造成內部產氣</td><td>頂部防爆紋鼓起或裂開,底部有褐色結晶</td></tr>
+    <tr><td><b>短路燃燒</b>(鉭電容)</td><td>突波電流、過壓、反接造成介質局部崩潰</td><td>可能冒煙起火;MnO₂ 型風險較高</td></tr>
+    <tr><td><b>彎曲裂紋</b>(MLCC)</td><td>PCB 彎曲、分板、螺絲鎖附應力、熱衝擊</td><td>內部裂紋導致漏電或短路,外觀常看不出來,可能延遲發作</td></tr>
+    <tr><td><b>介質擊穿</b></td><td>過電壓、突波</td><td>短路;MLCC 可能燒出孔洞</td></tr>
+    <tr><td><b>容值衰減</b>(薄膜)</td><td>反覆自癒、潮濕環境下電極腐蝕</td><td>容值逐漸下降,常見於長期接在交流市電上的薄膜電容</td></tr>
+  </tbody>
+</table>
+
+<h2 id="c-tips">常見誤解與實務技巧</h2>
+<div class="box warn"><span class="t">誤解:「標 10 µF 就是 10 µF」</span>
+<p>Class 2 MLCC 在工作電壓、溫度與老化的疊加下,實際容值可能只剩標稱值的一半以下。關鍵位置要用原廠工具查實際工作條件下的容值,或改用較大尺寸、較高額定電壓的料號。</p></div>
+<div class="box warn"><span class="t">誤解:「鉭電容和鋁電解的色帶意義一樣」</span>
+<p><b>鋁電解的色帶是負極,鉭電容的色帶是正極</b>,剛好相反。極性電容反接輕則漏電發熱,重則爆裂或燃燒。</p></div>
+<ul>
+  <li><b>電壓降額</b>:鋁電解一般用到額定電壓的 80% 以內;MnO₂ 鉭電容建議 50%(突波電流大的位置更要保守);高分子鉭約 80%。</li>
+  <li><b>電解電容壽命:溫度每降 10 °C,壽命約加倍</b>。例:2000 h @ 105 °C 的電容在 65 °C 下約 2000 × 2⁴ = 32,000 h(約 3.7 年連續運轉)。所以電解電容要遠離散熱片、變壓器等熱源。</li>
+  <li><b>MLCC 擺放</b>:遠離板邊、分板線與螺絲孔;方向與分板線平行可減少彎曲應力。對可靠度要求高的位置可選軟端電極 (Soft Termination) 型。</li>
+  <li><b>不同容值並聯會產生反諧振</b>:兩顆 SRF 不同的電容之間,會出現一個阻抗峰值。去耦設計要看整體阻抗曲線,而不是盲目並聯一堆電容。</li>
+  <li><b>大電容斷電後仍可能帶電</b>:維修或量測前,先用萬用電表確認電壓,再用電阻(不要直接短路)放電。</li>
+  <li><b>量測容值要注意條件</b>:LCR 錶的測試頻率與電壓會影響 Class 2 MLCC 的讀值,和 datasheet 比對時條件要一致。</li>
+</ul>
+
+<div class="cheat"><div class="t">速查卡:電容</div>
+<table><tbody>
+  <tr><td>基本式</td><td>Q = CV,i = C·dv/dt,E = ½CV²</td></tr>
+  <tr><td>容抗</td><td>X<sub>C</sub> = 1 / (2πfC)</td></tr>
+  <tr><td>並聯 / 串聯</td><td>C = C₁ + C₂;C = C₁C₂ / (C₁ + C₂)</td></tr>
+  <tr><td>時間常數</td><td>τ = RC;1τ = 63.2%,5τ = 99.3%</td></tr>
+  <tr><td>放電時間</td><td>t = τ · ln(V₀ / V)</td></tr>
+  <tr><td>RC 截止頻率</td><td>f<sub>c</sub> = 1 / (2πRC)</td></tr>
+  <tr><td>自諧振頻率</td><td>f<sub>SRF</sub> = 1 / (2π√(ESL·C))</td></tr>
+  <tr><td>全波整流漣波</td><td>ΔV ≈ I / (2fC)</td></tr>
+  <tr><td>電解電容壽命</td><td>每降 10 °C 壽命約加倍</td></tr>
+</tbody></table></div>
+
+</section>

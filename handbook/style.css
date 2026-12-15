@@ -1,0 +1,150 @@
+/* 電子元件手冊:A4 列印樣式 */
+/* 頁面邊界在 render.js 設定(封面與內文分開輸出) */
+
+:root {
+  --ink: #1d232b;
+  --muted: #5b6672;
+  --accent: #1f4e79;
+  --accent-soft: #e9f0f7;
+  --rule: #c9d3dd;
+  --warn: #9c3d1a;
+  --warn-soft: #fbf0ea;
+  --tip: #35652a;
+  --tip-soft: #eef5ea;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  font-family: "Noto Sans CJK TC", "Noto Sans", sans-serif;
+  font-size: 10pt;
+  line-height: 1.68;
+  color: var(--ink);
+  margin: 0;
+  text-align: justify;
+}
+
+/* ---------- 封面 ---------- */
+.cover {
+  height: 296.5mm;  /* 略小於 A4,避免溢出成第二頁 */
+  padding: 0 22mm;
+  display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(160deg, #10273d 0%, #1f4e79 62%, #2e6b9e 100%);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.cover .kicker { font-size: 11pt; letter-spacing: .35em; opacity: .75; margin-bottom: 6mm; }
+.cover h1 { color: #fff; font-size: 40pt; line-height: 1.2; margin: 0 0 4mm; font-weight: 900; letter-spacing: .04em; }
+.cover .sub { font-size: 15pt; opacity: .9; margin-bottom: 16mm; }
+.cover .chips span {
+  display: inline-block; border: 1px solid rgba(255,255,255,.55);
+  border-radius: 99px; padding: 1.5mm 5mm; margin: 0 2mm 2mm 0; font-size: 10pt;
+}
+.cover .meta {
+  position: absolute; left: 22mm; right: 22mm; bottom: 22mm;
+  border-top: 1px solid rgba(255,255,255,.35); padding-top: 4mm;
+  font-size: 9.5pt; opacity: .85; display: flex; justify-content: space-between;
+}
+
+/* ---------- 目錄 ---------- */
+.toc { page-break-after: always; }
+.toc h1 { border: none; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; align-items: baseline; padding: 1.2mm 0; }
+.toc li.l1 { font-weight: 700; font-size: 11.5pt; margin-top: 4mm; color: var(--accent); }
+.toc li.l2 { padding-left: 8mm; }
+.toc li a { color: inherit; text-decoration: none; }
+.toc li .dots { flex: 1; border-bottom: 1px dotted #9aa6b2; margin: 0 2mm; transform: translateY(-1mm); }
+.toc li .pg { min-width: 8mm; text-align: right; font-variant-numeric: tabular-nums; }
+.toc .howto {
+  margin-top: 10mm; padding: 4mm 5mm; background: var(--accent-soft);
+  border-radius: 2mm; font-size: 9pt; color: var(--muted);
+}
+
+/* ---------- 章節 ---------- */
+.chapter { page-break-before: always; }
+.toc + .chapter { page-break-before: auto; }
+.chapter-head {
+  display: flex; align-items: flex-end; gap: 5mm;
+  border-bottom: 2.5px solid var(--accent); padding-bottom: 2.5mm; margin-bottom: 5mm;
+}
+.chapter-head .no {
+  font-size: 34pt; font-weight: 900; line-height: 1; color: var(--accent);
+}
+.chapter-head h1 { margin: 0; font-size: 22pt; line-height: 1.15; }
+.chapter-head h1 small { display: block; font-size: 10pt; font-weight: 400; color: var(--muted); letter-spacing: .08em; }
+
+h1 { font-size: 20pt; color: var(--accent); }
+h2 {
+  font-size: 13.5pt; color: var(--accent); margin: 7mm 0 2.5mm;
+  padding-left: 3mm; border-left: 4px solid var(--accent);
+  page-break-after: avoid; break-after: avoid;
+}
+h3 { font-size: 11pt; margin: 4.5mm 0 1.5mm; page-break-after: avoid; break-after: avoid; }
+p { margin: 1.5mm 0 2.5mm; orphans: 3; widows: 3; }
+ul, ol { margin: 1mm 0 3mm; padding-left: 6mm; }
+li { margin: .6mm 0; }
+b, strong { color: #0f2236; }
+
+.lead {
+  font-size: 11.5pt; padding: 3.5mm 5mm; margin: 0 0 4mm;
+  background: var(--accent-soft); border-radius: 2mm; text-align: left;
+}
+
+/* ---------- 公式 ---------- */
+.formula {
+  font-family: "Noto Serif CJK TC", "Times New Roman", serif;
+  font-size: 12pt; text-align: center; margin: 3mm auto; padding: 2.5mm 4mm;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  page-break-inside: avoid;
+}
+.formula .note { display: block; font-family: "Noto Sans CJK TC", sans-serif; font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
+.formula i, .f i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 1mm; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 1mm; }
+.frac > span { line-height: 1.25; }
+
+/* ---------- 圖 ---------- */
+figure { margin: 3.5mm 0 4mm; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure img { max-width: 100%; }
+figure img.w60 { width: 60%; } figure img.w70 { width: 70%; } figure img.w80 { width: 80%; } figure img.w90 { width: 90%; } figure img.w100 { width: 100%; }
+figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.2mm; }
+
+/* ---------- 表格 ---------- */
+table {
+  width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.45;
+  margin: 2.5mm 0 4mm; page-break-inside: auto; text-align: left;
+}
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+th { background: var(--accent); color: #fff; font-weight: 700; padding: 1.6mm 2mm; }
+td { padding: 1.5mm 2mm; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f6f8fa; }
+td.c, th.c { text-align: center; }
+caption { caption-side: top; text-align: left; font-size: 9pt; font-weight: 700; color: var(--muted); padding-bottom: 1.2mm; }
+
+/* ---------- 提示框 ---------- */
+.box { border-radius: 2mm; padding: 3mm 4.5mm; margin: 3mm 0 4mm; page-break-inside: avoid; break-inside: avoid; }
+.box .t { font-weight: 700; display: block; margin-bottom: 1mm; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.box.tip { background: var(--tip-soft); border-left: 4px solid var(--tip); }
+.box.tip .t { color: var(--tip); }
+.box.warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+.box.warn .t { color: var(--warn); }
+.box.ex { background: #f4f2f8; border-left: 4px solid #6b4f9a; }
+.box.ex .t { color: #6b4f9a; }
+
+/* 速查卡 */
+.cheat { border: 1.5px solid var(--accent); border-radius: 2mm; margin: 5mm 0; page-break-inside: avoid; break-inside: avoid; }
+.cheat .t { background: var(--accent); color: #fff; font-weight: 700; padding: 1.5mm 4mm; }
+.cheat table { margin: 0; }
+.cheat td:first-child { width: 32%; font-weight: 700; color: var(--accent); }
+
+.two { display: flex; gap: 5mm; }
+.two > * { flex: 1; min-width: 0; }
+
+.nobreak { page-break-inside: avoid; break-inside: avoid; }
+.mk { font-size: 1px; color: #fff; }
+.small { font-size: 8.5pt; color: var(--muted); }
+code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 9pt; background: #eef1f4; padding: 0 1mm; border-radius: 1mm; }
