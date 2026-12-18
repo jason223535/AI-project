@@ -1,0 +1,195 @@
+<section class="chapter" data-title="突波保護元件" data-en="SURGE PROTECTION DEVICES">
+
+<p class="lead">突波保護元件平常幾乎不存在:正常電壓下它們的阻抗極高,只漏一點點電流。電壓一旦超過某個門檻,阻抗瞬間掉下來,把突波電流導走,讓後面的電路只看到一個被壓低的電壓。本章介紹最常用的三種:壓敏電阻 (MOV)、氣體放電管 (GDT) 和 TVS 二極體。</p>
+
+<h2 id="s-source">突波從哪裡來</h2>
+<p>電路上的過電壓大致有三種來源。第一種是雷擊,雷不必直接打中電線,附近落雷在電力線或訊號線上感應出的電壓就有數千伏。第二種是開關切換,電網上切斷馬達、變壓器這類電感性負載,或是電容組投入時,都會在線路上產生突波。第三種是靜電放電 (ESD),人體帶的靜電碰到連接器或外殼時,瞬間放電。</p>
+<p>這三種突波的能量和速度差很多,所以測試時用標準化的波形來模擬。雷擊與切換突波常用組合波:開路時是 1.2/50 µs 的電壓波,短路時是 8/20 µs 的電流波。前一個數字是波前時間,後一個是衰減到半峰值的時間。ESD 則快得多,上升時間不到 1 ns,但持續時間短、能量小。</p>
+<figure>
+  <img class="w100" src="build/fig/s_waves.svg">
+  <figcaption>圖 4-1 組合波的開路電壓與短路電流波形(IEC 61000-4-5 定義的波形,正規化)。產生器的有效內阻約 2 Ω,實際流進保護元件的電流由開路電壓、內阻與元件的箝位電壓共同決定。</figcaption>
+</figure>
+<p>比較兩者就能理解元件為什麼要分工:雷擊突波能量大、時間長,要靠能吸收大能量的元件;ESD 能量小,但上升極快,要靠反應快、寄生電感小的元件。</p>
+
+<h2 id="s-symbol">符號與外觀</h2>
+<figure>
+  <img class="w90" src="build/fig/s_symbols.svg">
+  <figcaption>圖 4-2 突波保護元件的電路符號。雙向 TVS 也常畫成兩個背對背的齊納二極體。</figcaption>
+</figure>
+<figure>
+  <img class="w80" src="build/fig/s_parts.svg">
+  <figcaption>圖 4-3 常見突波保護元件的外觀(示意,非等比例)。</figcaption>
+</figure>
+<p>壓敏電阻最好認,通常是一片藍色或黑色的圓片,兩條徑向引腳,上面印的 <code>14D471K</code> 表示直徑 14 mm、壓敏電壓 47 × 10¹ = 470 V、公差 ±10%。圓片越大,能吸收的電流和能量越大。氣體放電管是一個陶瓷或玻璃小圓筒,兩端有金屬帽,三極型多一個中間電極接地,常見於電信和網路介面。TVS 二極體外觀就是普通的二極體:SMD 封裝的 SMA、SMB、SMC 分別對應 400 W、600 W、1500 W 等級,單向型有色帶標示陰極,雙向型通常沒有。資料線用的 TVS 陣列則是 SOT-23 或更小的封裝,一顆裡面包好幾路。實物照片見照片 4-1。</p>
+
+<figure class="photos">
+  <div class="grid">
+    <div><img src="photos/s_mov.jpg"><span>壓敏電阻(S14K385)</span></div>
+    <div><img src="photos/s_movpcb.jpg"><span>電源板上的壓敏電阻</span></div>
+    <div><img src="photos/s_gdt1.jpg"><span>氣體放電管(大型)</span></div>
+    <div><img src="photos/s_gdt2.jpg"><span>氣體放電管(小型)</span></div>
+    <div><img src="photos/s_tvs.jpg"><span>軸向 TVS(Transil)</span></div>
+    <div><img src="photos/s_tvsarr.jpg"><span>板上的 TVS 陣列(LCDA05)</span></div>
+  </div>
+  <figcaption>照片 4-1 突波保護元件實物。照片來源與授權見書末附錄。</figcaption>
+</figure>
+
+<h2 id="s-principle">兩種保護方式:箝位與撬棍</h2>
+<p>突波保護元件依導通後的行為分成兩類。箝位型 (Clamping) 導通後把電壓壓在某個值附近,電流越大電壓略升,MOV 和 TVS 屬於這一類。撬棍型 (Crowbar) 導通後電壓直接崩落到很低,幾乎等於把線路短路,GDT 屬於這一類。圖 4-4 是三者的 V-I 特性。</p>
+<figure>
+  <img class="w90" src="build/fig/s_vi.svg">
+  <figcaption>圖 4-4 MOV、TVS、GDT 的 V-I 特性(正規化示意,橫軸為對數電流)。縱軸以各元件的標稱電壓為 1。</figcaption>
+</figure>
+<p>從圖上可以看出各自的個性。TVS 的轉折最銳利,電流從 µA 增加到數十 A,電壓只升高三到四成。MOV 的轉折比較緩,漏電流區和導通區之間沒有明顯的分界,同樣的電流範圍電壓升得比較多,但它能承受的電流大得多。GDT 在放電之前幾乎是開路,絕緣電阻超過 1 GΩ;一旦放電,電壓先掉到輝光區,電流再大就進入電弧區,只剩 10~30 V。</p>
+<figure>
+  <img class="w90" src="build/fig/s_response.svg">
+  <figcaption>圖 4-5 同一個 2 kV 突波(內阻 2 Ω),箝位型與撬棍型元件兩端的電壓(以簡化模型計算)。</figcaption>
+</figure>
+<p>撬棍型元件放電後壓降最低,元件本身發熱少,能處理很大的電流。代價有兩個:放電前有一段過衝,後面的電路要能撐過去;而且一旦導通,只要線路能持續供電,它就可能一直導通下去,這叫續流 (Follow Current),後面講 GDT 時再細談。箝位型元件沒有這兩個問題,但導通時元件兩端維持著不小的電壓,突波能量大部分消耗在元件自己身上。</p>
+
+<h2 id="s-mov">壓敏電阻 (MOV)</h2>
+<h3>結構與原理</h3>
+<p>MOV 的本體是氧化鋅 (ZnO) 晶粒燒結成的陶瓷,晶粒之間夾著摻雜氧化鉍等材料的晶界。每一個晶界就像一對背對背的二極體,大約 3 V 左右開始導通。整片陶瓷相當於大量晶界的串並聯網路,所以 MOV 的導通電壓由厚度(串聯的晶界數)決定,能承受的電流由面積決定。它天生是雙向的,交直流都能用。</p>
+<div class="formula"><i>I</i> = <i>k</i> · <i>V</i><sup><i>α</i></sup>
+  <span class="note">α:非線性係數,MOV 約 20~50;α 越大,轉折越銳利</span></div>
+<p>α = 30 的意思是電壓增加 10%,電流大約增加 1.1³⁰ ≈ 17 倍。這個非線性讓 MOV 在正常電壓下只漏 µA 級電流,超過壓敏電壓後電流急速上升。</p>
+
+<h3>datasheet 上的參數</h3>
+<table>
+  <caption>表 4-1 MOV 的主要參數(以 14D471K 為例,數值為典型規格)</caption>
+  <thead><tr><th style="width:26%">參數</th><th>意義</th><th style="width:24%">14D471K 典型值</th></tr></thead>
+  <tbody>
+    <tr><td>壓敏電壓 V<sub>1mA</sub></td><td>通過 1 mA 直流電流時的電壓,用來標示料號</td><td>470 V(423~517 V)</td></tr>
+    <tr><td>最大連續工作電壓</td><td>可長期施加的交流有效值或直流電壓</td><td>300 V<sub>ac</sub> / 385 V<sub>dc</sub></td></tr>
+    <tr><td>箝位電壓 V<sub>c</sub></td><td>在指定 8/20 µs 電流下的最大電壓</td><td>775 V @ 50 A</td></tr>
+    <tr><td>最大突波電流 I<sub>max</sub></td><td>8/20 µs 波形,承受一次後 V<sub>1mA</sub> 變化仍在 ±10% 內</td><td>約 6 kA</td></tr>
+    <tr><td>能量耐量</td><td>單次吸收的最大能量(通常以 2 ms 方波定義)</td><td>約 100 J 以上</td></tr>
+    <tr><td>靜電容</td><td>在 1 kHz 下量得</td><td>數百 pF</td></tr>
+  </tbody>
+</table>
+<p>注意 V<sub>1mA</sub> 只是一個標示用的參考點,不是保護電壓。真正碰到突波時,後級看到的是箝位電壓,而且是在指定電流下;突波電流越大,箝位電壓越高。470 V 的 MOV 在 50 A 時就到 775 V,電流到數百 A 時還會更高。</p>
+
+<h3>壽命與老化</h3>
+<p>MOV 每吸收一次大突波,晶界就會受到一點損傷,表現為 V<sub>1mA</sub> 下降、漏電流上升。datasheet 會給一組脈衝壽命曲線,告訴你在某個電流與脈寬下能承受幾次。I<sub>max</sub> 是「一次」的值,如果同樣的突波要承受上百次,允許的電流只剩它的幾分之一。</p>
+<p>老化本身不會馬上出事,真正的危險是熱失控:漏電流變大,MOV 在正常電壓下就開始發熱,溫度升高又讓漏電流更大,最後燒毀甚至起火。所以 MOV 前面一定要有保險絲,或改用內建溫度保險絲的熱保護型 MOV (TMOV)。</p>
+
+<h2 id="s-gdt">氣體放電管 (GDT)</h2>
+<h3>結構與原理</h3>
+<p>GDT 是一個密封的陶瓷管,裡面兩個電極之間隔著一小段距離,管內填充惰性氣體。電壓低時氣體是絕緣體;電壓夠高時,電極間的電場把氣體游離,形成導電的電漿,先是輝光放電,電流再增加就變成電弧放電。電弧狀態下管子兩端只剩 10~30 V,所以 GDT 能通過數 kA 到數十 kA 的突波電流而自己不太發熱。</p>
+
+<h3>直流放電電壓與脈衝放電電壓</h3>
+<p>GDT 的放電需要時間,氣體從開始游離到完全導通,要經過幾百 ns 到數 µs。電壓上升得慢,它會在接近標稱值時放電,這叫直流放電電壓 (DC Sparkover Voltage),例如 230 V。電壓上升得快,在它來得及放電之前電壓已經衝得更高,這叫脈衝放電電壓 (Impulse Sparkover Voltage),datasheet 通常會分別給出 100 V/µs 和 1 kV/µs 兩種上升率下的值,後者可能是直流放電電壓的兩到三倍。圖 4-5 中 GDT 那條曲線的尖峰就是這個現象。</p>
+
+<h3>續流問題</h3>
+<p>GDT 一旦進入電弧狀態,只要外部電路能持續提供足夠的電流,它就會一直導通,不會自己熄滅。接在交流電源上時,電流要等到過零點才會中斷,在那之前等於把電源短路;接在直流電源上,如果電源電壓高於電弧電壓、又能提供足夠的電流,它可能永遠不會熄滅。所以 GDT 很少單獨跨接在電源線上,常見做法是和 MOV 串聯:平常 MOV 擋住電源電壓,突波來時兩者一起導通,突波過後 MOV 把電流切斷。</p>
+<p>GDT 的優點是寄生電容極小(1~2 pF 以下)、絕緣電阻極高,幾乎不影響正常訊號,也幾乎沒有漏電流。所以它適合放在線路對保護地 (PE) 之間,或是高速訊號線、天線、電信線上。</p>
+
+<h2 id="s-tvs">TVS 二極體</h2>
+<h3>原理</h3>
+<p>TVS (Transient Voltage Suppressor) 是專為吸收突波設計的矽雪崩二極體。結構和齊納二極體類似,但接面面積做得很大,能在短時間內承受很大的電流。反向電壓超過崩潰電壓時發生雪崩導通,把電壓箝住。矽接面的反應時間在 ps 等級,實際上限制速度的是封裝與走線的寄生電感。</p>
+<p>單向 TVS 正向導通時就像一般二極體,壓降約 1 V,適合單一極性的直流電源;雙向 TVS 兩個方向都在崩潰電壓箝位,適合交流訊號或可能正負擺動的線路。</p>
+
+<h3>datasheet 上的參數</h3>
+<table>
+  <caption>表 4-2 TVS 的主要參數(以 SMBJ5.0A 為例)</caption>
+  <thead><tr><th style="width:28%">參數</th><th>意義</th><th style="width:22%">SMBJ5.0A</th></tr></thead>
+  <tbody>
+    <tr><td>反向工作電壓 V<sub>RWM</sub></td><td>保證不導通的最高工作電壓,在此電壓下只有微小漏電流</td><td>5.0 V</td></tr>
+    <tr><td>崩潰電壓 V<sub>BR</sub></td><td>在測試電流 I<sub>T</sub>(1 mA 或 10 mA)下開始崩潰的電壓</td><td>6.40~7.07 V @ 10 mA</td></tr>
+    <tr><td>箝位電壓 V<sub>C</sub></td><td>流過峰值脈衝電流 I<sub>PP</sub> 時的最大電壓</td><td>9.2 V @ 65.2 A</td></tr>
+    <tr><td>峰值脈衝功率 P<sub>PP</sub></td><td>10/1000 µs 波形下可承受的峰值功率</td><td>600 W</td></tr>
+    <tr><td>漏電流 I<sub>R</sub></td><td>在 V<sub>RWM</sub> 下的反向電流</td><td>數百 µA(低壓 TVS 較大)</td></tr>
+    <tr><td>接面電容</td><td>影響高速訊號</td><td>數 nF(功率 TVS)</td></tr>
+  </tbody>
+</table>
+<p>三個電壓的關係是 V<sub>RWM</sub> &lt; V<sub>BR</sub> &lt; V<sub>C</sub>,而且差距不小:SMBJ5.0A 的工作電壓是 5 V,突波時卻會讓後級看到 9.2 V。選 TVS 的時候,真正要對照的是後級元件的絕對最大額定電壓和 V<sub>C</sub>,不是 V<sub>RWM</sub>。</p>
+<div class="formula"><i>V</i><sub>C</sub> ≈ <i>V</i><sub>BR(max)</sub> + <i>R</i><sub>dyn</sub> · <i>I</i><sub>PP</sub>&emsp;&emsp;<i>I</i><sub>PP</sub> = <span class="frac"><span><i>P</i><sub>PP</sub></span><span><i>V</i><sub>C</sub></span></span>
+  <span class="note">R<sub>dyn</sub>:動態電阻,可由 datasheet 的 V<sub>BR</sub>、V<sub>C</sub>、I<sub>PP</sub> 反推</span></div>
+
+<h3>脈衝功率與脈寬</h3>
+<p>TVS 的 P<sub>PP</sub> 是在 10/1000 µs 這種比較長的波形下定義的。脈衝越短,接面來不及升溫,能承受的峰值功率越高。datasheet 會附一張 P<sub>PP</sub> 對脈寬的曲線,用 8/20 µs 波形估算時要先換算,不能直接拿 600 W 去比。</p>
+<figure>
+  <img class="w70" src="build/fig/s_ppp.svg">
+  <figcaption>圖 4-6 TVS 峰值脈衝功率與脈寬的關係(600 W 等級,示意)。實際曲線以 datasheet 為準。</figcaption>
+</figure>
+
+<h2 id="s-types">種類比較</h2>
+<table>
+  <caption>表 4-3 三種突波保護元件比較(數值為典型範圍)</caption>
+  <thead><tr><th style="width:14%">項目</th><th style="width:28%">MOV</th><th style="width:28%">GDT</th><th>TVS</th></tr></thead>
+  <tbody>
+    <tr><td>保護方式</td><td>箝位</td><td>撬棍</td><td>箝位</td></tr>
+    <tr><td>電壓範圍</td><td>數 V ~ 數 kV(常見 18~1000 V)</td><td>75 V ~ 數 kV</td><td>3 V ~ 約 500 V</td></tr>
+    <tr><td>突波電流</td><td>數百 A ~ 數十 kA</td><td>數 kA ~ 數十 kA</td><td>數 A ~ 數百 A</td></tr>
+    <tr><td>反應速度</td><td>ns 等級</td><td>數百 ns ~ µs(依上升率)</td><td>ps 等級(受寄生電感限制)</td></tr>
+    <tr><td>箝位特性</td><td>軟,V<sub>c</sub> 約為 V<sub>1mA</sub> 的 1.6~2 倍</td><td>先過衝,再崩落到 10~30 V</td><td>硬,V<sub>C</sub> 約為 V<sub>BR</sub> 的 1.3~1.6 倍</td></tr>
+    <tr><td>電容</td><td>數十 pF ~ 數 nF</td><td>1~2 pF 以下</td><td>功率型數 nF;陣列型可低於 1 pF</td></tr>
+    <tr><td>漏電流</td><td>µA 級,老化後上升</td><td>幾乎為零</td><td>nA ~ µA 級</td></tr>
+    <tr><td>老化</td><td>有,每次大突波都會累積</td><td>輕微,放電電壓會慢慢漂移</td><td>在額定內幾乎沒有</td></tr>
+    <tr><td>典型失效</td><td>短路或燒裂,可能起火</td><td>短路或放電電壓漂移</td><td>多為短路</td></tr>
+    <tr><td>典型用途</td><td>交流電源輸入、馬達與繼電器</td><td>L/N 對 PE、電信線、天線</td><td>直流電源、訊號與資料線、ESD</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s-app">典型應用電路</h2>
+<figure>
+  <div class="two" style="align-items:flex-end">
+    <div><img style="height:44mm" src="build/fig/s_ac.svg"><div class="small">(a) 交流輸入的 Y 型配置</div></div>
+    <div><img style="height:30mm" src="build/fig/s_dc.svg"><div class="small">(b) 兩級保護</div></div>
+  </div>
+  <figcaption>圖 4-7 突波保護的兩個基本配置。</figcaption>
+</figure>
+
+<h3>(a) 交流電源輸入</h3>
+<p>MOV1 跨在 L 和 N 之間,處理線對線的差模突波。L 和 N 各經過 MOV2、MOV3 接到中間節點,再串一顆 GDT 到 PE,處理線對地的共模突波。GDT 放在接地這一側有兩個好處:平常它幾乎不漏電,不會增加對地的漏電流;突波過後,MOV 把續流切斷,GDT 自然熄滅。保險絲 F 放在所有保護元件的前面,MOV 一旦失效短路,靠它把電源切開。</p>
+<div class="box ex"><span class="t">算一次:MOV 要吸收多少</span>
+<p>230 V 電源輸入,L-N 之間用 14D471K,受到 2 kV 組合波(內阻 2 Ω)。假設箝位電壓約 800 V:</p>
+<p>峰值電流 <i>I</i> ≈ (2000 − 800) / 2 = 600 A,遠低於 6 kA 的單次額定。<br>
+8/20 µs 電流波形的面積約等於峰值乘以 18 µs,吸收能量約 800 V × 600 A × 18 µs ≈ 8.6 J,也在額定範圍內。<br>
+再確認工作電壓:230 V +10% = 253 V<sub>ac</sub>,低於 300 V<sub>ac</sub> 的最大連續工作電壓,有餘裕。</p></div>
+
+<h3>(b) 兩級保護</h3>
+<p>單一元件很難同時做到「能吸收大能量」又「箝位電壓低」,所以常把 GDT 和 TVS 組合成兩級:GDT 在前面處理大電流,TVS 在後面把殘餘的電壓壓低。問題是 TVS 的導通電壓比 GDT 低,如果兩者直接並在一起,TVS 會先導通,把電壓壓在 GDT 的放電電壓以下,GDT 永遠沒有機會動作,所有能量都由 TVS 承擔。</p>
+<p>解決方法是在兩級之間串一個去耦元件,電感或小電阻都可以。突波電流流過去耦元件時產生壓降,TVS 兩端加上這個壓降,才能把前級電壓推到 GDT 的放電電壓。去耦元件要算到:在 TVS 撐得住的電流下,壓降就足以讓 GDT 動作。</p>
+
+<h3>(c) 直流電源與資料線</h3>
+<p>直流電源的 TVS 選擇,先看 V<sub>RWM</sub> 要高於電源的最高工作電壓,再看 V<sub>C</sub> 要低於後級的耐壓。這兩個條件常常互相衝突,電源電壓越高越難兼顧。</p>
+<div class="box ex"><span class="t">算一次:24 V 電源的 TVS</span>
+<p>24 V 工業電源,最高可能到 26.4 V。選 SMBJ28A:V<sub>RWM</sub> = 28 V,高於 26.4 V,正常時不導通。<br>
+它的 V<sub>C</sub> = 45.4 V @ 13.2 A,所以後面接的 DC-DC 轉換器,輸入耐壓至少要 50 V 以上才安全。若改選 SMBJ26A 想降低 V<sub>C</sub>,V<sub>RWM</sub> 只有 26 V,在電源偏高時就可能開始漏電發熱。</p></div>
+<p>資料線用的 TVS 陣列重點在電容。高速介面的訊號邊緣很陡,保護元件多一點電容就會讓波形變差,USB 2.0 高速通常要求數 pF 以下,更高速的介面要低於 1 pF。另外,ESD 的上升時間不到 1 ns,8 kV 接觸放電的峰值電流約 30 A,走線每 1 mm 大約 1 nH,10 nH 的寄生電感就會在上升沿多出 <i>L</i> · <i>di</i>/<i>dt</i> ≈ 10 nH × 30 A / 0.8 ns ≈ 375 V。所以 TVS 要放在連接器旁邊,接地路徑越短越好,而且訊號線要先經過 TVS 再到被保護的晶片。</p>
+
+<h2 id="s-fail">失效模式</h2>
+<table>
+  <thead><tr><th style="width:22%">失效模式</th><th>原因</th><th style="width:34%">現象 / 特徵</th></tr></thead>
+  <tbody>
+    <tr><td>MOV 熱失控</td><td>長期老化漏電流上升,或持續過電壓(如中性線斷線使電壓升高)</td><td>本體發熱、變色,最後燒裂或起火;前級保險絲可能熔斷</td></tr>
+    <tr><td>MOV 爆裂</td><td>突波遠超過 I<sub>max</sub></td><td>本體裂開或炸開,可能變成開路,失去保護而不易察覺</td></tr>
+    <tr><td>GDT 續流</td><td>放電後電源持續供電</td><td>電源短路、保險絲熔斷,或 GDT 過熱損壞</td></tr>
+    <tr><td>GDT 老化</td><td>多次大電流放電,電極材料濺鍍</td><td>放電電壓漂移、絕緣電阻下降;壽命末期可能短路</td></tr>
+    <tr><td>TVS 短路</td><td>突波能量超過額定</td><td>電源被短路、保險絲熔斷;量測時兩端電阻接近零</td></tr>
+    <tr><td>訊號劣化</td><td>保護元件電容過大</td><td>高速訊號眼圖變差、通訊錯誤率上升,功能上不一定明顯</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">只看壓敏電壓或崩潰電壓選料</span>
+<p>V<sub>1mA</sub> 和 V<sub>BR</sub> 只是導通的起點。後級電路要能承受的是箝位電壓,而且是在實際突波電流下的箝位電壓。挑元件時要從後級的耐壓往回推,而不是從工作電壓往上挑一個「剛好比較大」的料號。</p></div>
+<div class="box warn"><span class="t">MOV 前面沒有適當的保險絲</span>
+<p>MOV 的壽命末期常是低阻抗短路,如果前面的保險絲太大或沒有,它會一路燒下去。保險絲要能讓正常突波通過而不熔斷,又要在 MOV 短路時及時切斷,兩者都要對照。</p></div>
+<p>保護元件的位置和接地路徑跟元件本身一樣重要。突波電流的路徑上每一段走線都有電感,保護元件放得離連接器越遠、接地線越長,後級看到的電壓就越高。突波電流也要有一條低阻抗的路回到大地或來源,不要讓它繞過敏感電路。</p>
+<p>多個元件並聯不會自動分流。兩顆 MOV 並聯,V<sub>1mA</sub> 低一點的那顆會吃掉大部分電流;TVS 和 GDT 並聯時,TVS 會先導通把電壓壓住,GDT 根本不動作。要讓元件分工,中間要有去耦阻抗。</p>
+<p>直流系統要特別注意 GDT 的續流。電源電壓高於 GDT 電弧電壓、又能供應足夠電流時,單獨使用 GDT 會讓它在突波後持續導通。另外,MOV 的漏電流和電容雖小,接在 L/N 對 PE 之間時仍會貢獻對地的漏電流,這也是那個位置常改用 GDT 或 GDT 串 MOV 的原因。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>MOV 非線性</td><td>I = k·V<sup>α</sup>,α ≈ 20~50</td></tr>
+  <tr><td>MOV 標示</td><td>14D471K:直徑 14 mm、V<sub>1mA</sub> = 470 V、±10%</td></tr>
+  <tr><td>突波電流估算</td><td>I ≈ (V<sub>surge</sub> − V<sub>c</sub>) / Z<sub>source</sub></td></tr>
+  <tr><td>8/20 µs 吸收能量</td><td>E ≈ V<sub>c</sub> · I<sub>peak</sub> · 18 µs</td></tr>
+  <tr><td>TVS 箝位電壓</td><td>V<sub>C</sub> ≈ V<sub>BR(max)</sub> + R<sub>dyn</sub>·I<sub>PP</sub>;I<sub>PP</sub> = P<sub>PP</sub> / V<sub>C</sub></td></tr>
+  <tr><td>TVS 選型</td><td>V<sub>RWM</sub> ≥ 最高工作電壓;V<sub>C</sub> &lt; 後級耐壓</td></tr>
+  <tr><td>寄生電感壓降</td><td>V = L·di/dt;走線約 1 nH/mm</td></tr>
+</tbody></table></div>
+
+</section>

@@ -13,7 +13,7 @@ import numpy as np
 import schemdraw
 import schemdraw.elements as elm
 from matplotlib import font_manager
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 
 import parts
 
@@ -582,6 +582,201 @@ def l_parts():
     parts.l_parts(save)
 
 
+# ==================== 突波保護元件 ====================
+
+def s_symbols():
+    """壓敏電阻、氣體放電管、單向與雙向 TVS 的符號(直接用 matplotlib 畫)。"""
+    fig, axes = plt.subplots(1, 4, figsize=(7.0, 1.5))
+    k = dict(color="#1f1f1f", lw=1.4, solid_capstyle="round")
+    for a in axes:
+        a.set_xlim(-1.2, 1.2); a.set_ylim(-0.75, 0.6); a.set_aspect("equal"); a.axis("off")
+    # 壓敏電阻:矩形 + 斜線(下端帶一小段水平線)
+    a = axes[0]
+    a.plot([-1.1, -0.5], [0, 0], **k); a.plot([0.5, 1.1], [0, 0], **k)
+    a.add_patch(Rectangle((-0.5, -0.18), 1.0, 0.36, fc="none", ec="#1f1f1f", lw=1.4))
+    a.plot([-0.45, -0.25, 0.45], [-0.38, -0.38, 0.38], **k)
+    a.text(0, -0.7, "壓敏電阻 (MOV)", ha="center", fontsize=9)
+    # GDT:圓 + 兩個相對電極 + 圓點表示氣體
+    a = axes[1]
+    a.add_patch(plt.Circle((0, 0), 0.38, fc="none", ec="#1f1f1f", lw=1.4))
+    a.plot([-1.1, -0.1], [0, 0], **k); a.plot([0.1, 1.1], [0, 0], **k)
+    a.plot([-0.1, -0.1], [-0.15, 0.15], **k); a.plot([0.1, 0.1], [-0.15, 0.15], **k)
+    a.plot(0, 0.24, "o", ms=2.5, color="#1f1f1f")
+    a.text(0, -0.7, "氣體放電管 (GDT)", ha="center", fontsize=9)
+    # 單向 TVS:二極體三角形 + 兩端彎折的陰極線
+    a = axes[2]
+    a.plot([-1.1, -0.25], [0, 0], **k); a.plot([0.2, 1.1], [0, 0], **k)
+    a.add_patch(Polygon([(-0.25, -0.25), (-0.25, 0.25), (0.2, 0)], closed=True, fc="none", ec="#1f1f1f", lw=1.4))
+    a.plot([0.1, 0.2, 0.2, 0.3], [0.32, 0.25, -0.25, -0.32], **k)
+    a.text(0, -0.7, "單向 TVS", ha="center", fontsize=9)
+    # 雙向 TVS:兩個背對背三角形 + 中間彎折線
+    a = axes[3]
+    a.plot([-1.1, -0.6], [0, 0], **k); a.plot([0.6, 1.1], [0, 0], **k)
+    a.add_patch(Polygon([(-0.6, -0.25), (-0.6, 0.25), (0, 0)], closed=True, fc="none", ec="#1f1f1f", lw=1.4))
+    a.add_patch(Polygon([(0.6, -0.25), (0.6, 0.25), (0, 0)], closed=True, fc="none", ec="#1f1f1f", lw=1.4))
+    a.plot([-0.1, 0, 0, 0.1], [0.32, 0.25, -0.25, -0.32], **k)
+    a.text(0, -0.7, "雙向 TVS", ha="center", fontsize=9)
+    fig.subplots_adjust(wspace=0.05, left=0, right=1, top=1, bottom=0)
+    save(fig, "s_symbols")
+
+
+def s_waves():
+    """組合波:1.2/50 µs 開路電壓與 8/20 µs 短路電流(正規化)。"""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.2, 2.5))
+    t = np.linspace(0, 100e-6, 4000)
+    v = 1.037 * (np.exp(-t / 68.22e-6) - np.exp(-t / 0.4051e-6))
+    a1.plot(t * 1e6, v, color=C[0], lw=1.7)
+    a1.axhline(0.5, color="#999", lw=0.6, ls=":")
+    a1.annotate("半峰值時間 50 µs", xy=(50, 0.5), xytext=(58, 0.72), fontsize=8,
+                arrowprops=dict(arrowstyle="->", lw=0.7))
+    a1.text(4, 1.03, "波前 1.2 µs", fontsize=8)
+    a1.set_xlabel("時間 (µs)"); a1.set_ylabel("V / V_peak")
+    a1.set_ylim(0, 1.15); a1.set_title("開路電壓 1.2/50 µs", fontsize=9)
+    t2 = np.linspace(0, 60e-6, 3000)
+    tau = 3.911e-6
+    i = (t2 / (3 * tau)) ** 3 * np.exp(3 - t2 / tau)
+    a2.plot(t2 * 1e6, i, color=C[1], lw=1.7, ls="--")
+    a2.axhline(0.5, color="#999", lw=0.6, ls=":")
+    a2.text(30, 0.55, "半峰值時間 20 µs", fontsize=8)
+    a2.text(13, 1.03, "波前 8 µs", fontsize=8)
+    a2.set_xlabel("時間 (µs)"); a2.set_ylabel("I / I_peak")
+    a2.set_ylim(0, 1.15); a2.set_title("短路電流 8/20 µs", fontsize=9)
+    fig.tight_layout(w_pad=2.5)
+    save(fig, "s_waves")
+
+
+def s_vi():
+    """三種元件的 V-I 特性(正規化示意,橫軸為對數電流)。"""
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
+    i = np.logspace(-7, 4, 600)
+    mov = (i / 1e-3) ** (1 / 22)
+    tvs = np.where(i < 1e-3, 0.85 + 0.15 * (np.log10(i) + 7) / 4, 1.0) + 0.03 * i
+    ax.semilogx(i, mov, color=C[0], lw=1.8, label="MOV:漸進導通,α ≈ 20~50")
+    m = i <= 30
+    ax.semilogx(i[m], tvs[m], color=C[1], lw=1.8, ls="--", label="TVS:轉折銳利,R_dyn 小")
+    ax.semilogx([1e-7, 1e-4], [1.25, 1.25], color=C[2], lw=1.8, ls="-.", label="GDT:放電後電壓崩落")
+    ax.semilogx([1e-4, 1e-3], [1.25, 0.35], color=C[2], lw=0.8, ls=":")
+    ax.semilogx([1e-3, 0.5], [0.35, 0.35], color=C[2], lw=1.8, ls="-.")
+    ax.semilogx([0.5, 1.5], [0.35, 0.08], color=C[2], lw=0.8, ls=":")
+    ax.semilogx([1.5, 1e4], [0.08, 0.08], color=C[2], lw=1.8, ls="-.")
+    ax.text(2e-3, 0.39, "輝光放電", fontsize=7.5, color=C[2])
+    ax.text(5, 0.12, "電弧放電(10~30 V)", fontsize=7.5, color=C[2])
+    ax.text(2e-7, 1.29, "未放電:絕緣電阻 > 1 GΩ", fontsize=7.5, color=C[2])
+    ax.axvline(1e-3, color="#999", lw=0.6, ls=":")
+    ax.text(1.15e-3, 0.62, "1 mA", fontsize=7.5, color="#666")
+    ax.set_xlabel("電流 (A,對數)")
+    ax.set_ylabel("電壓 / 標稱電壓")
+    ax.set_ylim(0, 2.3)
+    ax.legend(loc="upper left", frameon=False)
+    save(fig, "s_vi")
+
+
+def s_response():
+    """同一個 1.2/50 µs 突波,箝位型與撬棍型元件兩端的電壓(示意)。"""
+    fig, ax = plt.subplots(figsize=(6.4, 2.7))
+    t = np.linspace(0, 8e-6, 4000)
+    voc = 2000 * 1.037 * (np.exp(-t / 68.22e-6) - np.exp(-t / 0.4051e-6))
+    rs = 2.0
+    # MOV:I = 1 mA · (V/470)^22,以二分法解 V = Voc − I·Rs
+    vm = np.zeros_like(t)
+    for k, vo in enumerate(voc):
+        lo, hi = 0.0, max(vo, 1.0)
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if mid + rs * 1e-3 * (mid / 470) ** 22 > vo:
+                hi = mid
+            else:
+                lo = mid
+        vm[k] = lo
+    # GDT:電壓上升率約 2 kV/µs 時,實際放電電壓遠高於直流放電電壓;放電後剩電弧電壓
+    vg = voc.copy()
+    fired = np.argmax(voc > 900)
+    vg[fired:] = 20
+    vg[fired:fired + 40] = np.linspace(900, 20, 40)
+    ax.plot(t * 1e6, voc, color="#999", lw=1.0, ls="--", label="未加保護(開路電壓 2 kV)")
+    ax.plot(t * 1e6, vm, color=C[0], lw=1.8, label="箝位型(MOV 470 V):壓在 Vc 附近")
+    ax.plot(t * 1e6, vg, color=C[1], lw=1.6, ls="-.", label="撬棍型(GDT 230 V):先過衝,再崩落到電弧電壓")
+    ax.set_xlabel("時間 (µs)")
+    ax.set_ylabel("元件兩端電壓 (V)")
+    ax.set_ylim(0, 2300)
+    ax.set_xlim(0, 8)
+    ax.legend(loc="upper right", frameon=False)
+    save(fig, "s_response")
+
+
+def s_ppp():
+    """TVS 峰值脈衝功率與脈寬的關係(600 W 等級,示意)。"""
+    fig, ax = plt.subplots(figsize=(5.6, 2.6))
+    tp = np.logspace(-6, -2, 200)
+    p = 600 * (tp / 1e-3) ** -0.5
+    ax.loglog(tp * 1e6, p / 1e3, color=C[0], lw=1.8)
+    ax.plot(1000, 0.6, "o", color=C[1], ms=4)
+    ax.text(1150, 0.68, "標稱 600 W @ 10/1000 µs", fontsize=8, color=C[1])
+    ax.plot(20, 600 * (20e-6 / 1e-3) ** -0.5 / 1e3, "o", color=C[1], ms=4)
+    ax.text(24, 4.6, "8/20 µs 約可到 4 kW 等級", fontsize=8, color=C[1])
+    ax.set_xlabel("脈寬 t_p (µs)")
+    ax.set_ylabel("峰值脈衝功率 (kW)")
+    save(fig, "s_ppp")
+
+
+def _varistor(d, start, length, label, side="bottom"):
+    """垂直向下的壓敏電阻:IEC 電阻 + 帶短尾的斜線。回傳下端座標。"""
+    r = d.add(elm.ResistorIEC().down().at(start).length(length).label(label, loc=side))
+    cx, cy = start[0], start[1] - length / 2
+    d.add(elm.Line().at((cx - 0.55, cy - 0.6)).to((cx - 0.35, cy - 0.6)).linewidth(1.2))
+    d.add(elm.Line().at((cx - 0.35, cy - 0.6)).to((cx + 0.35, cy + 0.6)).linewidth(1.2))
+    return r.end
+
+
+def s_circuits():
+    """(a) 交流輸入的 MOV + GDT 配置、(b) 兩級保護(GDT − 去耦元件 − TVS)。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        H = 4.0  # L 與 N 之間的距離
+        d.add(elm.Dot(open=True).label("L", loc="left"))
+        d.add(elm.FuseIEC().right().label("F"))
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(2.4))
+        c = d.add(elm.Dot())
+        d.add(elm.Line().right().length(3.0))
+        d.add(elm.Dot(open=True).label("至後級", loc="right"))
+        d.add(elm.Dot(open=True).at((0, -H)).label("N", loc="left"))
+        d.add(elm.Line().right().tox(a.center))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().right().tox(c.center))
+        e = d.add(elm.Dot())
+        d.add(elm.Line().right().length(3.0))
+        d.add(elm.Dot(open=True).label("至後級", loc="right"))
+        _varistor(d, a.center, H, "MOV1", side="top")
+        _varistor(d, c.center, H / 2, "MOV2", side="top")
+        g = d.add(elm.Dot().at((c.center[0], c.center[1] - H / 2)))
+        d.add(elm.ResistorIEC().up().at(e.center).to(g.center).label("MOV3", loc="bottom"))
+        cy = e.center[1] + H / 4
+        d.add(elm.Line().at((c.center[0] - 0.55, cy - 0.6)).to((c.center[0] - 0.35, cy - 0.6)).linewidth(1.2))
+        d.add(elm.Line().at((c.center[0] - 0.35, cy - 0.6)).to((c.center[0] + 0.35, cy + 0.6)).linewidth(1.2))
+        d.add(elm.SparkGap().right().at(g.center).length(1.8).label("GDT"))
+        d.add(elm.Ground().label("PE", loc="right"))
+    save_sd(d, "s_ac")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("輸入", loc="left"))
+        d.add(elm.Line().right().length(0.8))
+        a = d.add(elm.Dot())
+        d.add(elm.SparkGap().down().label("GDT", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Inductor2(loops=3).right().at(a.center).length(2.2).label("去耦 L 或 R"))
+        b = d.add(elm.Dot())
+        d.add(elm.DiodeTVS().down().reverse().label("TVS", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Line().right().at(b.center).length(1.2))
+        d.add(elm.Dot(open=True).label("受保護電路", loc="right"))
+    save_sd(d, "s_dc")
+
+
+def s_parts():
+    parts.s_parts(save)
+
+
 def r_parts():
     parts.r_parts(save)
 
@@ -594,7 +789,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        c_symbols, c_parts, c_rc_curve, c_model, c_impedance, c_temp, c_dcbias,
        c_circuits, c_lpf, c_ripple,
        l_symbols, l_parts, l_model, l_impedance, l_rl_curve, l_sat, l_bead,
-       l_circuits, l_buck_wave, l_lc_lpf]
+       l_circuits, l_buck_wave, l_lc_lpf,
+       s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits]
 
 
 def main():

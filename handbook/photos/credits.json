@@ -118,5 +118,41 @@
   "artist": "AlexJFox",
   "license": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Ferrite_bead_filter.png"
+ },
+ "s_movpcb": {
+  "title": "File:Metal Oxide Varistor.jpg",
+  "artist": "Soumyapatra13",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Metal_Oxide_Varistor.jpg"
+ },
+ "s_gdt1": {
+  "title": "File:Gasableiter2.jpg",
+  "artist": "Ulfbastel",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Gasableiter2.jpg"
+ },
+ "s_gdt2": {
+  "title": "File:Gasableiter.jpg",
+  "artist": "Ulfbastel",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Gasableiter.jpg"
+ },
+ "s_tvs": {
+  "title": "File:Transils-01.jpeg",
+  "artist": "Movzx",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Transils-01.jpeg"
+ },
+ "s_tvsarr": {
+  "title": "File:Siemens NTBBA 40 183 340-100 - LCDA05-3328.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Siemens_NTBBA_40_183_340-100_-_LCDA05-3328.jpg"
+ },
+ "s_mov": {
+  "title": "File:Varistor S14K385 photo.jpg",
+  "artist": "Michael Schmid",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Varistor_S14K385_photo.jpg"
  }
 }

@@ -254,3 +254,65 @@ def l_parts(save):
     a.plot([-0.42, 0.42], [0.15, 0.15], color="#777", lw=0.6, ls=":", zorder=3)
 
     save(fig, "l_parts")
+
+
+# ==================== 突波保護元件 ====================
+
+def s_parts(save):
+    labels = ["圓片壓敏電阻\n(MOV,印 14D471K)", "SMD 壓敏電阻\n(外觀像 MLCC)", "二極氣體放電管\n(GDT)",
+              "三極氣體放電管\n(中間腳接地)", "SMD TVS\n(SMB,色帶 = 陰極)", "軸向 TVS\n(DO-15)", "TVS 陣列\n(SOT-23,資料線用)"]
+    fig, ax = _grid(4, labels)
+
+    # 圓片 MOV:藍色圓片,兩條徑向引腳
+    a = ax[0]
+    _lead(a, [-0.2, -0.2], [-0.95, 0.1])
+    _lead(a, [0.2, 0.2], [-0.95, 0.1])
+    a.add_patch(Circle((0, 0.35), 0.5, fc="#2f5f9e", ec=INK, lw=0.8, zorder=3))
+    a.text(0, 0.35, "14D\n471K", ha="center", va="center", fontsize=8.5, color="white", linespacing=1.1, zorder=4)
+
+    # SMD 壓敏電阻:灰色本體、兩端電極
+    a = ax[1]
+    _box(a, -0.55, -0.1, 1.1, 0.5, "#9c9c94")
+    for x in (-0.55, 0.37):
+        _box(a, x, -0.1, 0.18, 0.5, METAL, z=3)
+
+    # 二極 GDT:陶瓷圓筒 + 兩端金屬帽,軸向引腳
+    a = ax[2]
+    _lead(a, [-0.98, 0.98], [0.15, 0.15])
+    _box(a, -0.35, -0.15, 0.7, 0.6, "#e8e2d4")
+    for x in (-0.5, 0.35):
+        _box(a, x, -0.18, 0.15, 0.66, METAL, z=3)
+    a.text(0, 0.15, "230", ha="center", va="center", fontsize=8, color="#444", zorder=4)
+
+    # 三極 GDT:兩端帽 + 中間電極環,三條引腳往下
+    a = ax[3]
+    _box(a, -0.6, 0.05, 1.2, 0.55, "#e8e2d4")
+    for x in (-0.72, 0.57):
+        _box(a, x, 0.02, 0.15, 0.61, METAL, z=3)
+    _box(a, -0.07, 0.02, 0.14, 0.61, METAL, z=3)
+    for x in (-0.65, 0.0, 0.65):
+        _lead(a, [x, x], [-0.95, 0.05])
+
+    # SMD TVS(SMB):黑色本體、白色陰極色帶、兩端彎腳
+    a = ax[4]
+    for x in (-0.68, 0.52):
+        _box(a, x, -0.12, 0.16, 0.42, METAL, z=1)
+    _box(a, -0.55, -0.2, 1.1, 0.6, "#262626")
+    a.add_patch(Rectangle((-0.5, -0.2), 0.1, 0.6, fc="#dcdcdc", ec="none", zorder=3))
+    a.text(0.07, 0.1, "KE", ha="center", va="center", fontsize=8.5, color="#cfcfcf", zorder=4)
+
+    # 軸向 TVS:黑色圓柱、色帶
+    a = ax[5]
+    _lead(a, [-0.98, 0.98], [0.15, 0.15])
+    _box(a, -0.45, -0.07, 0.9, 0.44, "#262626", r=0.1)
+    a.add_patch(Rectangle((-0.36, -0.07), 0.09, 0.44, fc="#dcdcdc", ec="none", zorder=3))
+
+    # TVS 陣列 SOT-23:小黑塊三支腳
+    a = ax[6]
+    for x in (-0.3, 0.3):
+        _lead(a, [x, x], [-0.35, -0.1], lw=2.2)
+    _lead(a, [0, 0], [0.45, 0.7], lw=2.2)
+    _box(a, -0.5, -0.12, 1.0, 0.58, "#262626", r=0.03)
+    a.text(0, 0.17, "ESD", ha="center", va="center", fontsize=7.5, color="#cfcfcf", zorder=4)
+
+    save(fig, "s_parts")
