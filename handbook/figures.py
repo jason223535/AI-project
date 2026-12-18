@@ -37,8 +37,8 @@ plt.rcParams.update({
 })
 schemdraw.config(fontsize=11, font=CJK, lw=1.4)
 
-# 深色系配色 + 不同線型,印成黑白仍可區分
-C = ["#1f4e79", "#c0504d", "#4f7f3a", "#8064a2", "#d08a1a"]
+# 灰階 + 磚紅強調色(同 style.css 的 --accent),靠線型區分,黑白列印也能辨識
+C = ["#1f1f1f", "#8b3a1e", "#6b6b6b", "#9a9a9a", "#444444"]
 LS = ["-", "--", "-.", ":", (0, (5, 1, 1, 1))]
 
 
@@ -141,7 +141,6 @@ def r_temp():
         a1.plot(T, tcr * 1e-6 * (T - 25) * 100, color=C[i], ls=LS[i], label=lab)
     a1.plot(T, 3930e-6 * (T - 25) * 100 / 20, color=C[3], ls=LS[3],
             label="銅 +3930 ppm/°C(縮小 20 倍)")
-    a1.set_title("固定電阻:TCR 造成的阻值變化")
     a1.set_xlabel("溫度 (°C)")
     a1.set_ylabel("ΔR / R₂₅ (%)")
     a1.legend(loc="upper left", frameon=False)
@@ -152,7 +151,6 @@ def r_temp():
     # PTC(陶瓷型):居禮點約 120 °C 後阻值暴增,示意
     r_ptc = 100 * (1 + 0.002 * (T - 25)) * (1 + 1e4 / (1 + np.exp(-(T - 125) / 4)))
     a2.semilogy(T, r_ptc, color=C[1], ls="--", label="PTC 100 Ω(示意)")
-    a2.set_title("熱敏電阻:阻值 vs 溫度")
     a2.set_xlabel("溫度 (°C)")
     a2.set_ylabel("阻值 (Ω,對數)")
     a2.legend(loc="upper center", frameon=False)
@@ -174,7 +172,6 @@ def r_derating():
     ax.set_ylim(0, 120)
     ax.set_xlabel("環境溫度 (°C)")
     ax.set_ylabel("允許功率 (% 額定)")
-    ax.set_title("典型晶片電阻的功率降額曲線")
     save(fig, "r_derating")
 
 
@@ -209,7 +206,6 @@ def c_rc_curve():
     ax.set_ylabel("電容電壓 / V")
     ax.set_ylim(0, 1.12)
     ax.legend(loc="center right", frameon=False)
-    ax.set_title("RC 充放電曲線")
     save(fig, "c_rc_curve")
 
 
@@ -252,7 +248,6 @@ def c_impedance():
     ax.set_ylim(1e-4, 1e6)
     ax.set_xlabel("頻率 (Hz)")
     ax.set_ylabel("|Z| (Ω)")
-    ax.set_title("實際電容的阻抗頻率特性")
     ax.legend(loc="upper right", frameon=False)
     save(fig, "c_impedance")
 
@@ -275,7 +270,6 @@ def c_temp():
     ax.set_xlabel("溫度 (°C)")
     ax.set_ylabel("ΔC / C₂₅ (%)")
     ax.set_ylim(-90, 30)
-    ax.set_title("MLCC 介質溫度特性(示意)")
     ax.legend(loc="lower left", frameon=False)
     save(fig, "c_temp")
 
@@ -298,7 +292,6 @@ def c_dcbias():
     ax.set_xlabel("施加 DC 電壓 (V)")
     ax.set_ylabel("ΔC (%)")
     ax.set_ylim(-90, 8)
-    ax.set_title("MLCC DC 偏壓特性(示意):體積越小、容值掉越多")
     ax.legend(loc="lower left", frameon=False)
     save(fig, "c_dcbias")
 
@@ -346,7 +339,6 @@ def c_lpf():
     ax.set_xlabel("f / f_c")
     ax.set_ylabel("增益 (dB)")
     ax.set_ylim(-42, 6)
-    ax.set_title("RC 低通濾波器頻率響應")
     ax.legend(loc="lower left", frameon=False)
     save(fig, "c_lpf")
 
@@ -376,7 +368,6 @@ def c_ripple():
     ax.set_xlabel("時間 (ms)")
     ax.set_ylabel("電壓 / V_peak")
     ax.set_ylim(0, 1.15)
-    ax.set_title("全波整流濾波:電容在峰值間供電給負載")
     ax.legend(loc="lower right", frameon=False)
     save(fig, "c_ripple")
 

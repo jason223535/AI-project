@@ -58,34 +58,36 @@ def render_html(chapters, pages=None, markers=True):
     body = []
     for n, title, en, src, secs in chapters:
         cid = f"ch{n}"
-        toc.append(f'<li class="l1"><a href="#{cid}">第 {n} 章 {title}</a>'
+        toc.append(f'<li class="l1"><a href="#{cid}">第 {n} 章&emsp;{title}</a>'
                    f'<span class="dots"></span><span class="pg">{pg(cid)}</span></li>')
         # 章首
-        head = (f'<section class="chapter" id="{cid}"><div class="chapter-head">'
-                f'<div class="no">{n:02d}</div><h1>{mk(cid)}{title}<small>{en}</small></h1></div>')
+        head = (f'<section class="chapter" id="{cid}" style="counter-set: chap {n}">'
+                f'<div class="chapter-head"><div class="no">第 {n} 章</div>'
+                f'<h1>{mk(cid)}{title}</h1><div class="en">{en.title()}</div></div>')
         src = re.sub(r'<section class="chapter"[^>]*>', head, src, count=1)
         # 節自動編號
         for k, (sid, stitle) in enumerate(secs, start=1):
             toc.append(f'<li class="l2"><a href="#{sid}">{n}.{k} {stitle}</a>'
                        f'<span class="dots"></span><span class="pg">{pg(sid)}</span></li>')
             src = src.replace(f'<h2 id="{sid}">{stitle}</h2>',
-                              f'<h2 id="{sid}">{mk(sid)}{n}.{k} {stitle}</h2>', 1)
+                              f'<h2 id="{sid}">{mk(sid)}<span class="secno">{n}.{k}</span>{stitle}</h2>', 1)
         body.append(src)
 
     toc_html = f"""
 <section class="toc" id="toc"><h1>{mk('toc')}目錄</h1><ol>{''.join(toc)}</ol>
-<div class="howto"><b>本手冊的閱讀方式:</b>每章依固定順序編排 ——
-一句話定義 → 符號與外觀 → 工作原理 → 關鍵參數 → 種類比較 → 典型應用 → 失效模式 → 實務技巧 → 速查卡。
-可直接跳到需要的小節;章末速查卡適合列印後放在工作檯。標示「示意」的曲線為典型趨勢,實際數值以各廠 datasheet 為準。</div>
+<div class="howto"><h3>編寫說明</h3>
+<p>每一章從元件的外觀與符號講起,接著是原理、datasheet 參數、種類比較、應用電路,最後是失效模式與設計時容易出錯的地方。章末附本章公式整理,方便列印後放在工作檯查閱。</p>
+<p>圖中標示「示意」的曲線只表示典型趨勢,表格中的數值也只是常見範圍,實際設計請以所用料號的 datasheet 為準。</p></div>
 </section>"""
 
     cover = f"""
 <section class="cover">
-  <div class="kicker">ELECTRONIC COMPONENTS HANDBOOK</div>
+  <div class="top">內部教材</div>
   <h1>{TITLE}</h1>
   <div class="sub">{SUBTITLE}</div>
-  <div class="chips">{''.join(f'<span>{n:02d} {t}</span>' for n, t, *_ in chapters)}</div>
-  <div class="meta"><span>內部參考資料</span><span>{VERSION} · {TODAY}</span></div>
+  <div class="rule"></div>
+  <div class="contents">{'<br>'.join(f'第 {n} 章&emsp;{t}' for n, t, *_ in chapters)}</div>
+  <div class="meta">{VERSION}<br>{TODAY}</div>
 </section>"""
 
     page = ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">'

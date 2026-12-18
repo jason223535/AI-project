@@ -1,150 +1,138 @@
-/* 電子元件手冊:A4 列印樣式 */
-/* 頁面邊界在 render.js 設定(封面與內文分開輸出) */
+/* 電子元件手冊:教科書講義風 A4 樣式
+   內文明體、標題靠字重與編號區分、三線表、只保留一個低彩度強調色。
+   頁面邊界在 render.js 設定(封面與內文分開輸出)。 */
 
 :root {
-  --ink: #1d232b;
-  --muted: #5b6672;
-  --accent: #1f4e79;
-  --accent-soft: #e9f0f7;
-  --rule: #c9d3dd;
-  --warn: #9c3d1a;
-  --warn-soft: #fbf0ea;
-  --tip: #35652a;
-  --tip-soft: #eef5ea;
+  --ink: #1f1f1f;
+  --muted: #5e5e5e;
+  --accent: #8b3a1e;   /* 唯一的強調色:磚紅,用在章節編號、公式編號 */
+  --rule: #1f1f1f;
+  --hair: #b9b9b9;
+  --serif: "Noto Serif CJK TC", "Noto Serif", serif;
+  --sans: "Noto Sans CJK TC", "Noto Sans", sans-serif;
 }
 
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body {
-  font-family: "Noto Sans CJK TC", "Noto Sans", sans-serif;
-  font-size: 10pt;
-  line-height: 1.68;
+  font-family: var(--serif);
+  font-size: 10.5pt;
+  line-height: 1.8;
   color: var(--ink);
   margin: 0;
   text-align: justify;
 }
 
-/* ---------- 封面 ---------- */
+/* ---------- 封面:白底、置左、只有文字與一條線 ---------- */
 .cover {
   height: 296.5mm;  /* 略小於 A4,避免溢出成第二頁 */
-  padding: 0 22mm;
-  display: flex; flex-direction: column; justify-content: center;
-  background: linear-gradient(160deg, #10273d 0%, #1f4e79 62%, #2e6b9e 100%);
-  color: #fff;
+  padding: 58mm 28mm 30mm 32mm;
   position: relative;
   overflow: hidden;
 }
-.cover .kicker { font-size: 11pt; letter-spacing: .35em; opacity: .75; margin-bottom: 6mm; }
-.cover h1 { color: #fff; font-size: 40pt; line-height: 1.2; margin: 0 0 4mm; font-weight: 900; letter-spacing: .04em; }
-.cover .sub { font-size: 15pt; opacity: .9; margin-bottom: 16mm; }
-.cover .chips span {
-  display: inline-block; border: 1px solid rgba(255,255,255,.55);
-  border-radius: 99px; padding: 1.5mm 5mm; margin: 0 2mm 2mm 0; font-size: 10pt;
-}
-.cover .meta {
-  position: absolute; left: 22mm; right: 22mm; bottom: 22mm;
-  border-top: 1px solid rgba(255,255,255,.35); padding-top: 4mm;
-  font-size: 9.5pt; opacity: .85; display: flex; justify-content: space-between;
-}
+.cover .top { font-size: 11pt; color: var(--muted); letter-spacing: .2em; margin-bottom: 26mm; }
+.cover h1 { font-size: 36pt; font-weight: 700; line-height: 1.25; margin: 0 0 5mm; color: var(--ink); letter-spacing: .08em; }
+.cover .sub { font-size: 16pt; color: var(--ink); }
+.cover .rule { width: 60mm; border-top: 1.2pt solid var(--accent); margin: 14mm 0 10mm; }
+.cover .contents { font-size: 11.5pt; line-height: 2; }
+.cover .meta { position: absolute; left: 32mm; bottom: 30mm; font-size: 10pt; color: var(--muted); line-height: 1.7; }
 
 /* ---------- 目錄 ---------- */
 .toc { page-break-after: always; }
-.toc h1 { border: none; }
+.toc h1 { font-size: 20pt; font-weight: 700; letter-spacing: .5em; margin: 6mm 0 10mm; color: var(--ink); }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li { display: flex; align-items: baseline; padding: 1.2mm 0; }
-.toc li.l1 { font-weight: 700; font-size: 11.5pt; margin-top: 4mm; color: var(--accent); }
-.toc li.l2 { padding-left: 8mm; }
+.toc li { display: flex; align-items: baseline; padding: .8mm 0; }
+.toc li.l1 { font-weight: 700; font-size: 11.5pt; margin-top: 5mm; }
+.toc li.l2 { padding-left: 10mm; font-size: 10.5pt; }
 .toc li a { color: inherit; text-decoration: none; }
-.toc li .dots { flex: 1; border-bottom: 1px dotted #9aa6b2; margin: 0 2mm; transform: translateY(-1mm); }
+.toc li .dots { flex: 1; border-bottom: 1px dotted #888; margin: 0 2mm; transform: translateY(-1.2mm); }
 .toc li .pg { min-width: 8mm; text-align: right; font-variant-numeric: tabular-nums; }
-.toc .howto {
-  margin-top: 10mm; padding: 4mm 5mm; background: var(--accent-soft);
-  border-radius: 2mm; font-size: 9pt; color: var(--muted);
-}
+.toc .howto { margin-top: 14mm; padding-top: 4mm; border-top: .5pt solid var(--hair); font-size: 9.5pt; color: #333; }
+.toc .howto h3 { font-size: 10.5pt; margin: 0 0 1mm; }
+.toc .howto p { text-indent: 2em; margin: 0 0 1.5mm; }
 
-/* ---------- 章節 ---------- */
-.chapter { page-break-before: always; }
-.toc + .chapter { page-break-before: auto; }
-.chapter-head {
-  display: flex; align-items: flex-end; gap: 5mm;
-  border-bottom: 2.5px solid var(--accent); padding-bottom: 2.5mm; margin-bottom: 5mm;
-}
-.chapter-head .no {
-  font-size: 34pt; font-weight: 900; line-height: 1; color: var(--accent);
-}
-.chapter-head h1 { margin: 0; font-size: 22pt; line-height: 1.15; }
-.chapter-head h1 small { display: block; font-size: 10pt; font-weight: 400; color: var(--muted); letter-spacing: .08em; }
+/* ---------- 章首 ---------- */
+.chapter { page-break-before: always; counter-reset: eq; }
+.chapter-head { margin: 10mm 0 9mm; padding-bottom: 4mm; border-bottom: .6pt solid var(--rule); }
+.chapter-head .no { font-size: 11pt; color: var(--accent); letter-spacing: .15em; margin-bottom: 1mm; }
+.chapter-head h1 { font-size: 26pt; font-weight: 700; margin: 0; line-height: 1.3; letter-spacing: .1em; color: var(--ink); }
+.chapter-head .en { font-size: 10pt; color: var(--muted); font-style: italic; margin-top: 1mm; letter-spacing: .03em; }
 
-h1 { font-size: 20pt; color: var(--accent); }
+h1, h2, h3 { color: var(--ink); }
 h2 {
-  font-size: 13.5pt; color: var(--accent); margin: 7mm 0 2.5mm;
-  padding-left: 3mm; border-left: 4px solid var(--accent);
+  font-size: 14pt; font-weight: 700; margin: 9mm 0 3mm;
   page-break-after: avoid; break-after: avoid;
 }
-h3 { font-size: 11pt; margin: 4.5mm 0 1.5mm; page-break-after: avoid; break-after: avoid; }
-p { margin: 1.5mm 0 2.5mm; orphans: 3; widows: 3; }
-ul, ol { margin: 1mm 0 3mm; padding-left: 6mm; }
+h2 .secno { color: var(--accent); margin-right: 3mm; }
+h3 { font-size: 11pt; font-weight: 700; margin: 5mm 0 1.5mm; page-break-after: avoid; break-after: avoid; }
+p { margin: 0 0 2.2mm; text-indent: 2em; orphans: 3; widows: 3; }
+ul, ol { margin: 1mm 0 3mm; padding-left: 7mm; }
 li { margin: .6mm 0; }
-b, strong { color: #0f2236; }
+b, strong { font-weight: 700; }
 
-.lead {
-  font-size: 11.5pt; padding: 3.5mm 5mm; margin: 0 0 4mm;
-  background: var(--accent-soft); border-radius: 2mm; text-align: left;
-}
+/* 章首導言:不加框,字略大、不縮排 */
+.lead { font-size: 11pt; text-indent: 0; margin: 0 0 6mm; color: #333; line-height: 1.85; }
 
-/* ---------- 公式 ---------- */
+/* ---------- 公式:置中,右側自動編號 (章-序) ---------- */
 .formula {
-  font-family: "Noto Serif CJK TC", "Times New Roman", serif;
-  font-size: 12pt; text-align: center; margin: 3mm auto; padding: 2.5mm 4mm;
-  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  counter-increment: eq;
+  position: relative;
+  text-align: center; font-size: 12pt;
+  margin: 3.5mm 0 4mm; padding: 0 14mm;
   page-break-inside: avoid;
 }
-.formula .note { display: block; font-family: "Noto Sans CJK TC", sans-serif; font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
+.formula::after {
+  content: "(" counter(chap) "-" counter(eq) ")";
+  position: absolute; right: 0; top: 0;
+  font-size: 10pt; color: var(--muted);
+}
+.formula .note { display: block; font-size: 8.8pt; color: var(--muted); margin-top: 1mm; text-indent: 0; }
 .formula i, .f i { font-style: italic; }
 .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 1mm; }
-.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 1mm; }
+.frac > span:first-child { border-bottom: .6pt solid currentColor; padding: 0 1mm; }
 .frac > span { line-height: 1.25; }
 
 /* ---------- 圖 ---------- */
-figure { margin: 3.5mm 0 4mm; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure { margin: 4mm 0 5mm; text-align: center; page-break-inside: avoid; break-inside: avoid; }
 figure img { max-width: 100%; }
-figure img.w60 { width: 60%; } figure img.w70 { width: 70%; } figure img.w80 { width: 80%; } figure img.w90 { width: 90%; } figure img.w100 { width: 100%; }
-figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.2mm; }
+figure img.w60 { width: 60%; } figure img.w70 { width: 70%; } figure img.w80 { width: 80%; }
+figure img.w90 { width: 90%; } figure img.w100 { width: 100%; }
+figcaption { font-size: 9pt; color: #333; margin-top: 1.5mm; text-align: center; }
+figure .small { text-indent: 0; text-align: center; }
 
-/* ---------- 表格 ---------- */
+/* ---------- 表格:三線表 ---------- */
 table {
-  width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.45;
-  margin: 2.5mm 0 4mm; page-break-inside: auto; text-align: left;
+  width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.5;
+  margin: 2mm 0 5mm; text-align: left;
+  border-top: 1.2pt solid var(--rule); border-bottom: 1.2pt solid var(--rule);
 }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; break-inside: avoid; }
-th { background: var(--accent); color: #fff; font-weight: 700; padding: 1.6mm 2mm; }
-td { padding: 1.5mm 2mm; border-bottom: 1px solid var(--rule); vertical-align: top; }
-tbody tr:nth-child(even) td { background: #f6f8fa; }
+th { font-weight: 700; padding: 1.5mm 2mm; border-bottom: .6pt solid var(--rule); background: none; color: var(--ink); }
+td { padding: 1.2mm 2mm; vertical-align: top; }
 td.c, th.c { text-align: center; }
-caption { caption-side: top; text-align: left; font-size: 9pt; font-weight: 700; color: var(--muted); padding-bottom: 1.2mm; }
+caption { caption-side: top; text-align: center; font-size: 9pt; color: #333; padding-bottom: 1.5mm; }
 
-/* ---------- 提示框 ---------- */
-.box { border-radius: 2mm; padding: 3mm 4.5mm; margin: 3mm 0 4mm; page-break-inside: avoid; break-inside: avoid; }
-.box .t { font-weight: 700; display: block; margin-bottom: 1mm; }
-.box p:last-child, .box ul:last-child { margin-bottom: 0; }
-.box.tip { background: var(--tip-soft); border-left: 4px solid var(--tip); }
-.box.tip .t { color: var(--tip); }
-.box.warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
-.box.warn .t { color: var(--warn); }
-.box.ex { background: #f4f2f8; border-left: 4px solid #6b4f9a; }
-.box.ex .t { color: #6b4f9a; }
+/* ---------- 注意、例題 ---------- */
+.box { margin: 3.5mm 0 4.5mm; page-break-inside: avoid; break-inside: avoid; }
+.box .t { font-weight: 700; display: block; margin-bottom: .5mm; }
+.box p { text-indent: 0; }
+.box p:last-child { margin-bottom: 0; }
+/* 注意:左側縮排,標題前加 ▲ */
+.box.warn, .box.tip { padding-left: 6mm; }
+.box.warn .t::before, .box.tip .t::before { content: "▲ "; color: var(--accent); font-size: 8pt; vertical-align: 1px; }
+/* 例題:細框 */
+.box.ex { border: .6pt solid var(--rule); padding: 3mm 5mm; }
 
-/* 速查卡 */
-.cheat { border: 1.5px solid var(--accent); border-radius: 2mm; margin: 5mm 0; page-break-inside: avoid; break-inside: avoid; }
-.cheat .t { background: var(--accent); color: #fff; font-weight: 700; padding: 1.5mm 4mm; }
+/* ---------- 本章公式整理 ---------- */
+.cheat { margin: 8mm 0 4mm; page-break-inside: avoid; break-inside: avoid; }
+.cheat .t { font-weight: 700; font-size: 11pt; text-align: center; margin-bottom: 1.5mm; }
 .cheat table { margin: 0; }
-.cheat td:first-child { width: 32%; font-weight: 700; color: var(--accent); }
+.cheat td:first-child { width: 30%; }
 
-.two { display: flex; gap: 5mm; }
+.two { display: flex; gap: 6mm; }
 .two > * { flex: 1; min-width: 0; }
-
 .nobreak { page-break-inside: avoid; break-inside: avoid; }
-.mk { font-size: 1px; color: #fff; }
-.small { font-size: 8.5pt; color: var(--muted); }
-code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 9pt; background: #eef1f4; padding: 0 1mm; border-radius: 1mm; }
+.mk { font-size: 1px; color: #fff; letter-spacing: 0; }
+.small { font-size: 8.8pt; color: var(--muted); text-indent: 0; }
+code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 8.8pt; }
