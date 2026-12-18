@@ -1,0 +1,224 @@
+<section class="chapter" data-title="電感" data-en="INDUCTOR">
+
+<p class="lead">電感是一圈一圈的導線,電流流過時,能量存在它產生的磁場裡。它和電容剛好成對:電容不讓電壓突變,電感不讓電流突變。電路裡用它做切換式電源的儲能、濾掉雜訊、擋住共模干擾,也是很多突波問題的來源。</p>
+
+<h2 id="l-symbol">符號與外觀</h2>
+<figure>
+  <img class="w80" src="build/fig/l_symbols.svg">
+  <figcaption>圖 3-1 電感的電路符號。線圈旁的平行線表示有磁芯;部分歐規舊圖面也會用塗黑的矩形表示電感。</figcaption>
+</figure>
+<figure>
+  <img class="w80" src="build/fig/l_parts.svg">
+  <figcaption>圖 3-2 常見電感的外觀(示意,非等比例)。</figcaption>
+</figure>
+<p>電感的外觀差異比電阻、電容大得多,從外形大概就能猜出用途。色碼電感是軸向圓柱,外觀和色環電阻幾乎一樣,本體多半是綠色或淺藍色,電流小,常見於舊設計的訊號濾波。工字電感是一個工字型的鐵氧體磁芯,中間纏銅線,磁場直接露在外面。環形電感把線繞在甜甜圈形的磁芯上,磁路封閉,漏磁少,電流可以做得很大。現在電源板上最常見的是 SMD 功率電感,黑色方塊,頂面印數字碼。積層晶片電感的外形和 MLCC 幾乎分不出來,通常也不印字。共模電感是在同一個磁芯上繞兩組線,四支腳。電源線或 USB 線上那顆圓筒狀的凸起是磁環,也是一種電感,只是設計目標是消耗高頻雜訊。常見外觀如圖 3-2,實物照片見照片 3-1。</p>
+
+<figure class="photos">
+  <div class="grid">
+    <div><img src="photos/l_axial.jpg"><span>色碼電感</span></div>
+    <div><img src="photos/l_drum.jpg"><span>工字電感(印 103)</span></div>
+    <div><img src="photos/l_toroid.jpg"><span>環形電感</span></div>
+    <div><img src="photos/l_cmc.jpg"><span>共模電感(2 × 47 mH)</span></div>
+    <div><img src="photos/l_air.jpg"><span>空心線圈</span></div>
+    <div><img src="photos/l_ring.jpg"><span>電源線上的磁環</span></div>
+  </div>
+  <figcaption>照片 3-1 常見電感實物。照片來源與授權見書末附錄。</figcaption>
+</figure>
+
+<h2 id="l-principle">工作原理</h2>
+<h3>磁通與電感值</h3>
+<p>電流流過導線,周圍就有磁場。把導線繞成線圈,每一圈的磁場疊在一起,穿過線圈的磁通就變大。電感值的意思是「每 1 A 電流能在線圈上建立多少磁通鏈」。它取決於圈數、磁芯材料和幾何形狀:</p>
+<div class="formula"><i>L</i> = <span class="frac"><span><i>μ</i><sub>0</sub> <i>μ</i><sub>r</sub> <i>N</i>² <i>A</i></span><span><i>l</i></span></span>&emsp;&emsp;<i>L</i> = <i>A</i><sub>L</sub> · <i>N</i>²
+  <span class="note">μ₀ = 4π × 10⁻⁷ H/m;μ<sub>r</sub>:磁芯相對磁導率;N:圈數;A:磁芯截面積;l:磁路長度;A<sub>L</sub>:磁芯廠商給的電感係數 (nH/圈²)</span></div>
+<p>電感值和圈數的平方成正比,圈數加倍,電感變四倍。所以自己繞電感時,通常是查磁芯的 A<sub>L</sub> 值,直接反推需要幾圈。加了磁芯,μ<sub>r</sub> 從 1 跳到幾十甚至幾千,同樣的電感值只要少很多圈,銅線電阻也跟著變小,這就是大部分電感都有磁芯的原因。</p>
+
+<h3>基本關係式</h3>
+<div class="formula"><i>v</i> = <i>L</i> · <span class="frac"><span><i>di</i></span><span><i>dt</i></span></span>&emsp;&emsp;<i>E</i> = <span class="frac"><span>1</span><span>2</span></span> <i>L</i> <i>I</i>²
+  <span class="note">電感兩端的電壓和電流的變化率成正比</span></div>
+<p>和電容的 <i>i</i> = <i>C</i>·<i>dv</i>/<i>dt</i> 對照看,電壓和電流的角色剛好對調。電流不變時電感兩端沒有電壓,所以對直流來說它只是一段導線(加上一點銅線電阻)。反過來,想讓電流瞬間降到零,<i>di</i>/<i>dt</i> 趨近無限大,電感會產生極高的電壓,想辦法讓電流繼續流。這個反電動勢是後面講到的突波問題的根源。</p>
+
+<h3>感抗</h3>
+<div class="formula"><i>X</i><sub>L</sub> = 2π<i>f</i><i>L</i>
+  <span class="note">頻率越高、電感越大,阻抗越大;直流時為零。電流相位落後電壓 90°</span></div>
+<p>10 µH 在 100 kHz 時感抗約 6.3 Ω,到 100 MHz 時是 6.3 kΩ。電容是頻率越高越容易通過,電感是頻率越高越難通過,兩者搭在一起就能做出各種濾波器。</p>
+
+<h3>串聯與並聯</h3>
+<div class="formula">串聯:<i>L</i><sub>total</sub> = <i>L</i><sub>1</sub> + <i>L</i><sub>2</sub> + …&emsp;&emsp;並聯:<span class="frac"><span>1</span><span><i>L</i><sub>total</sub></span></span> = <span class="frac"><span>1</span><span><i>L</i><sub>1</sub></span></span> + <span class="frac"><span>1</span><span><i>L</i><sub>2</sub></span></span> + …
+  <span class="note">公式和電阻相同,但前提是兩顆電感的磁場互不耦合</span></div>
+<p>兩顆電感靠得很近,或繞在同一個磁芯上,磁場會互相影響,這時要多加一項互感 <i>M</i>:同向串聯是 <i>L</i><sub>1</sub> + <i>L</i><sub>2</sub> + 2<i>M</i>,反向串聯是減 2<i>M</i>。變壓器和共模電感就是刻意利用互感的元件。</p>
+
+<h3>實際電感的等效電路</h3>
+<p>真實的電感除了 L,還有銅線的直流電阻 (DCR)、線圈匝與匝之間的寄生電容 (C<sub>p</sub>),以及磁芯損耗,後者可以用一顆並聯電阻表示。</p>
+<figure>
+  <img class="w60" src="build/fig/l_model.svg">
+  <figcaption>圖 3-3 實際電感的等效模型。DCR 造成銅損與壓降,C<sub>p</sub> 決定自諧振頻率,R<sub>core</sub> 代表磁芯損耗。</figcaption>
+</figure>
+<p>寄生電容和 L 並聯,會在某個頻率發生並聯諧振,這就是電感的自諧振頻率 (SRF)。電容的 SRF 是阻抗最低點,電感的 SRF 卻是阻抗最高點;超過 SRF 以後,電感反而表現得像電容,阻抗往下掉。所以挑濾波用的電感,工作頻率要遠低於 SRF。</p>
+<div class="formula"><i>f</i><sub>SRF</sub> = <span class="frac"><span>1</span><span>2π √( <i>L</i> · <i>C</i><sub>p</sub> )</span></span></div>
+<figure>
+  <img class="w90" src="build/fig/l_impedance.svg">
+  <figcaption>圖 3-4 功率電感的阻抗頻率特性(以典型參數計算)。SRF 以下阻抗隨頻率上升,SRF 以上寄生電容接手,阻抗反而下降。</figcaption>
+</figure>
+
+<h2 id="l-rl">RL 電路與反電動勢</h2>
+<p>電感串一顆電阻接上電源,電流不會立刻到 <i>V</i>/<i>R</i>,而是照指數曲線慢慢爬上去,快慢由時間常數 τ = <i>L</i>/<i>R</i> 決定。和 RC 電路一樣,1τ 到 63.2%,5τ 視為到達終值。</p>
+<div class="formula">上升:<i>i</i>(<i>t</i>) = <span class="frac"><span><i>V</i></span><span><i>R</i></span></span> ( 1 − <i>e</i><sup>−<i>t</i>/<i>τ</i></sup> )&emsp;&emsp;下降:<i>i</i>(<i>t</i>) = <i>I</i><sub>0</sub> · <i>e</i><sup>−<i>t</i>/<i>τ</i></sup>&emsp;&emsp;<i>τ</i> = <span class="frac"><span><i>L</i></span><span><i>R</i></span></span></div>
+<figure>
+  <img class="w90" src="build/fig/l_rl_curve.svg">
+  <figcaption>圖 3-5 RL 電路的電流變化。下降曲線的前提是電流有路可走,例如經過飛輪二極體。</figcaption>
+</figure>
+<p>下降那條曲線有個前提:電感的電流要有地方去。如果電路直接被切斷,電流沒有路可走,電感會把兩端電壓一路拉高,直到某個地方崩潰、讓電流流過為止。繼電器、電磁閥、馬達這類線圈負載,用電晶體開關時一定要處理這個問題,常見做法是在線圈兩端反向並一顆二極體,讓電流在關斷後經過它續流,見圖 3-8(b)。</p>
+<div class="box ex"><span class="t">算一次:線圈關斷的突波</span>
+<p>一顆 12 V 繼電器,線圈電阻 400 Ω,電流 30 mA,線圈電感約 0.3 H。電晶體在 1 µs 內關斷,不加二極體的話:</p>
+<p><i>v</i> = <i>L</i> · <i>di</i>/<i>dt</i> = 0.3 × 30 mA / 1 µs = 9000 V。<br>
+實際上寄生電容和電晶體的崩潰電壓會把它限制在幾十到幾百伏,但這已經足夠讓電晶體反覆崩潰,遲早損壞。加上二極體後,電壓被鉗在 12 V + 0.7 V 左右,代價是電流照 τ = 0.3 H / 400 Ω ≈ 0.75 ms 慢慢衰減,繼電器的釋放時間會變長。</p></div>
+
+<h2 id="l-param">datasheet 上的參數</h2>
+<table>
+  <thead><tr><th style="width:22%">參數</th><th>意義</th><th style="width:34%">注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>電感值 (Inductance)</td><td>在指定測試頻率與電流下量得的電感</td><td>功率電感常在 100 kHz、小電流下量;公差多為 ±20%</td></tr>
+    <tr><td>DCR</td><td>繞線的直流電阻</td><td>決定銅損 I²R;常標典型值與最大值</td></tr>
+    <tr><td>飽和電流 (I<sub>sat</sub>)</td><td>電感值下降到某個比例時的直流電流</td><td>各廠定義不同:降 10%、20% 或 30%,比較時要看清楚</td></tr>
+    <tr><td>溫升電流 (I<sub>rms</sub>)</td><td>使本體溫度上升某個值的電流</td><td>常見定義為溫升 40 °C;只算銅損,不含磁芯損耗</td></tr>
+    <tr><td>自諧振頻率 (SRF)</td><td>寄生電容與 L 並聯諧振的頻率</td><td>工作頻率要遠低於 SRF</td></tr>
+    <tr><td>Q 值</td><td>感抗與損耗電阻的比值</td><td>Q = 2πfL / R;RF 電路看重,功率電感很少標</td></tr>
+    <tr><td>遮蔽 (Shielding)</td><td>磁場是否封閉在元件內</td><td>未遮蔽型漏磁大,會干擾附近的走線與元件</td></tr>
+    <tr><td>工作溫度</td><td>含自身溫升的上限溫度</td><td>常見 −40 ~ +125 °C</td></tr>
+  </tbody>
+</table>
+
+<h3>電感值標示</h3>
+<p>電感的數字碼讀法和電阻、電容一樣,只是單位是 µH。色碼電感的色環也沿用電阻的色碼表(表 1-2),同樣以 µH 為單位。</p>
+<table>
+  <thead><tr><th style="width:24%">標示</th><th>讀法</th><th style="width:34%">電感值</th></tr></thead>
+  <tbody>
+    <tr><td><code>100</code></td><td>10 × 10⁰ µH</td><td>10 µH</td></tr>
+    <tr><td><code>101</code></td><td>10 × 10¹ µH</td><td>100 µH</td></tr>
+    <tr><td><code>4R7</code></td><td>R 代表小數點</td><td>4.7 µH</td></tr>
+    <tr><td><code>R47</code></td><td>R 代表小數點</td><td>0.47 µH</td></tr>
+    <tr><td>棕黑黑金(色環)</td><td>1、0、×1、±5%</td><td>10 µH ±5%</td></tr>
+  </tbody>
+</table>
+
+<h2 id="l-core">磁芯與飽和</h2>
+<p>磁芯能把電感值放大,但它能承受的磁通密度有上限,也就是飽和磁通密度 B<sub>sat</sub>。電流越大,磁芯裡的磁通越接近 B<sub>sat</sub>,磁導率開始下降,電感值跟著往下掉。完全飽和時,磁芯等於不存在,電感只剩空心線圈那一點點。</p>
+<p>飽和最麻煩的地方是它會自我加速。以 Buck 電源為例,電感值一掉,電流上升的斜率 <i>di</i>/<i>dt</i> = <i>v</i>/<i>L</i> 變陡,峰值電流更大,磁芯更飽和,幾個週期內電流就可能衝到開關元件承受不了的程度。</p>
+<figure>
+  <img class="w80" src="build/fig/l_sat.svg">
+  <figcaption>圖 3-6 電感值隨直流電流的變化(示意)。同樣標 10 µH,鐵氧體在 I<sub>sat</sub> 後急降;金屬粉末磁芯下降得慢,有過載時比較有餘裕。</figcaption>
+</figure>
+<p>鐵氧體的磁導率高,但 B<sub>sat</sub> 只有 0.3~0.5 T,所以功率用的鐵氧體磁芯會刻意留一段空氣隙 (Air Gap)。氣隙降低了等效磁導率,電感值變小,但大部分能量改存在氣隙裡,磁芯不容易飽和。金屬粉末磁芯把磁性金屬磨成粉再用絕緣材料黏起來,等於把氣隙分散在整個磁芯裡,所以飽和曲線很平緩。</p>
+<p>I<sub>sat</sub> 和 I<sub>rms</sub> 是兩件不同的事。I<sub>sat</sub> 管的是峰值電流,超過時電感值掉下去,是瞬間的問題。I<sub>rms</sub> 管的是發熱,超過時元件慢慢變燙,是長時間的問題。選料時兩個都要對:峰值電流要低於 I<sub>sat</sub>,有效值電流要低於 I<sub>rms</sub>。</p>
+<table>
+  <caption>表 3-1 常見磁芯材料(數值為典型範圍)</caption>
+  <thead><tr><th style="width:18%">材料</th><th class="c" style="width:12%">μ<sub>r</sub></th><th class="c" style="width:13%">B<sub>sat</sub></th><th style="width:15%">適用頻率</th><th>特性與用途</th></tr></thead>
+  <tbody>
+    <tr><td>空心(含陶瓷芯)</td><td class="c">1</td><td class="c">不飽和</td><td>MHz ~ GHz</td><td>沒有磁芯損耗,電感值小;RF 匹配、振盪</td></tr>
+    <tr><td>MnZn 鐵氧體</td><td class="c">1000 ~ 15000</td><td class="c">0.4 ~ 0.5 T</td><td>~ 數 MHz</td><td>磁導率高、損耗低;功率電感、變壓器、共模電感</td></tr>
+    <tr><td>NiZn 鐵氧體</td><td class="c">10 ~ 1500</td><td class="c">0.3 ~ 0.4 T</td><td>數 MHz ~ 數百 MHz</td><td>電阻率高,高頻損耗大;磁珠、磁環、EMI 抑制</td></tr>
+    <tr><td>鐵粉芯</td><td class="c">10 ~ 100</td><td class="c">1.0 ~ 1.5 T</td><td>~ 數百 kHz</td><td>便宜、軟飽和,高頻損耗較大;輸出濾波、PFC</td></tr>
+    <tr><td>合金粉末<br>(Sendust、MPP)</td><td class="c">14 ~ 200</td><td class="c">0.7 ~ 1.5 T</td><td>~ 數百 kHz</td><td>損耗低、溫度穩定、軟飽和;大電流功率電感</td></tr>
+    <tr><td>矽鋼片</td><td class="c">數千</td><td class="c">1.5 ~ 2.0 T</td><td>50 / 60 Hz</td><td>B<sub>sat</sub> 高,高頻渦流損耗大;工頻變壓器、扼流圈</td></tr>
+  </tbody>
+</table>
+<p>磁芯在交流磁場下會發熱,這叫磁芯損耗,包含磁滯損耗和渦流損耗,頻率和磁通擺幅越大損耗越大。功率電感的漣波電流越大,磁芯損耗越大,這部分不會反映在 I<sub>rms</sub> 上,高頻切換時要另外用原廠的損耗計算工具估算。</p>
+
+<h2 id="l-types">種類比較</h2>
+<table>
+  <caption>表 3-2 常見電感比較(數值為典型範圍)</caption>
+  <thead><tr><th style="width:15%">種類</th><th style="width:13%">電感範圍</th><th style="width:11%">電流</th><th style="width:22%">優點</th><th style="width:19%">缺點</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td>積層晶片</td><td>1 nH ~ 10 µH</td><td>mA ~ 數百 mA</td><td>體積小、便宜</td><td>Q 值低、電流小</td><td>RF 匹配、小訊號濾波</td></tr>
+    <tr><td>繞線晶片<br>(陶瓷芯)</td><td>1 nH ~ 數 µH</td><td>數百 mA</td><td>Q 值高、公差小</td><td>較貴</td><td>RF、天線匹配</td></tr>
+    <tr><td>色碼電感</td><td>0.1 µH ~ 數 mH</td><td>mA ~ 數百 mA</td><td>便宜、好辨識</td><td>電流小、體積大</td><td>舊設計的訊號濾波</td></tr>
+    <tr><td>工字電感<br>(未遮蔽)</td><td>1 µH ~ 數 mH</td><td>數百 mA ~ 數 A</td><td>便宜、電流大</td><td>漏磁大、會干擾鄰近電路</td><td>低成本 DC-DC、電源濾波</td></tr>
+    <tr><td>遮蔽型 SMD<br>功率電感</td><td>0.1 µH ~ 數百 µH</td><td>0.5 ~ 20 A</td><td>漏磁小、好佈局</td><td>鐵氧體款飽和較硬</td><td>DC-DC 轉換器</td></tr>
+    <tr><td>一體成型<br>(金屬複合)</td><td>0.1 ~ 100 µH</td><td>數 A ~ 數十 A</td><td>軟飽和、DCR 低、不易嘯叫</td><td>磁芯損耗較高、較貴</td><td>CPU / GPU 供電、大電流 DC-DC</td></tr>
+    <tr><td>環形電感</td><td>數 µH ~ 數十 mH</td><td>數 A ~ 數十 A</td><td>磁路封閉、漏磁小、電流大</td><td>體積大、多為手工或半自動繞製</td><td>PFC、大功率濾波、共模電感</td></tr>
+  </tbody>
+</table>
+
+<h3>磁珠不是電感</h3>
+<p>磁珠 (Ferrite Bead) 外觀像晶片電感,電路圖上有時也畫成電感,但它的用途不一樣。電感希望損耗越小越好,磁珠用的是高損耗的 NiZn 鐵氧體,目的是在高頻時呈現電阻性阻抗,把雜訊能量轉成熱消耗掉,而不是反彈回去。磁珠的規格通常寫成「600 Ω @ 100 MHz」,指的是在 100 MHz 時阻抗為 600 Ω。</p>
+<figure>
+  <img class="w80" src="build/fig/l_bead.svg">
+  <figcaption>圖 3-7 磁珠的阻抗特性(以 600 Ω @ 100 MHz 規格計算)。低頻時以電抗為主,接近諧振點時電阻成分最大,這一段才是磁珠真正有效的範圍。</figcaption>
+</figure>
+<p>使用磁珠要注意兩件事。第一,它很容易被直流電流飽和,datasheet 上的阻抗曲線是在零偏壓下量的,流過額定電流時,100 MHz 的阻抗可能只剩一半以下。第二,磁珠在低頻時是一顆電感,後面接一顆電容,就組成 LC 低通,可能在幾 MHz 的地方出現諧振峰,反而把雜訊放大。</p>
+
+<h2 id="l-app">典型應用電路</h2>
+<figure>
+  <div class="two" style="align-items:flex-end">
+    <div><img style="height:40mm" src="build/fig/l_buck.svg"><div class="small">(a) Buck 降壓轉換器</div></div>
+    <div><img style="height:46mm" src="build/fig/l_relay.svg"><div class="small">(b) 線圈負載的飛輪二極體</div></div>
+  </div>
+  <figcaption>圖 3-8 電感的兩個基本應用電路。</figcaption>
+</figure>
+
+<h3>(a) 切換式電源的儲能電感</h3>
+<p>Buck 降壓電路的開關 Q 導通時,輸入電壓減掉輸出電壓加在電感上,電流往上爬,電感存能量。Q 關斷時,電感電流不能突變,經過二極體 D 繼續流向負載,電流往下降,電感把能量放出來。開關以固定頻率反覆切換,電感電流就是一條在平均值上下擺動的三角波,平均值等於輸出電流。</p>
+<figure>
+  <img class="w90" src="build/fig/l_buck_wave.svg">
+  <figcaption>圖 3-9 Buck 電路的開關節點電壓與電感電流。電感值越大、切換頻率越高,三角波的擺幅 ΔI 越小。</figcaption>
+</figure>
+<div class="formula"><i>D</i> = <span class="frac"><span><i>V</i><sub>out</sub></span><span><i>V</i><sub>in</sub></span></span>&emsp;&emsp;Δ<i>I</i> = <span class="frac"><span>( <i>V</i><sub>in</sub> − <i>V</i><sub>out</sub> ) · <i>D</i></span><span><i>f</i> · <i>L</i></span></span>&emsp;&emsp;<i>I</i><sub>peak</sub> = <i>I</i><sub>out</sub> + <span class="frac"><span>Δ<i>I</i></span><span>2</span></span>
+  <span class="note">理想 Buck、連續導通模式;D 為工作週期,f 為切換頻率</span></div>
+<div class="box ex"><span class="t">算一次:選一顆 Buck 電感</span>
+<p>12 V 降到 5 V,輸出 2 A,切換頻率 500 kHz,漣波電流抓輸出電流的 30%,也就是 0.6 A:</p>
+<p><i>D</i> = 5 / 12 ≈ 0.42;<i>L</i> = (12 − 5) × 0.42 / (500 kHz × 0.6 A) ≈ 9.7 µH,取標準值 10 µH。<br>
+實際 Δ<i>I</i> ≈ 0.58 A,峰值電流 ≈ 2 + 0.29 = 2.3 A。所以這顆電感的 I<sub>sat</sub> 至少要 2.3 A,考慮開機和負載突變,最好選 3 A 以上,或至少高於 IC 的限流點;I<sub>rms</sub> 要大於 2 A 並留裕度。</p></div>
+
+<h3>(b) 線圈負載的飛輪二極體</h3>
+<p>前面算過,線圈關斷時會產生很高的反電動勢。二極體反向並在線圈兩端,平常不導通;開關一斷,線圈電流轉向流過二極體,電壓被鉗在電源電壓加一個二極體壓降。如果嫌繼電器釋放太慢,可以在二極體上再串一顆齊納二極體,讓鉗位電壓高一點,電流衰減得快一些,但開關元件要能承受這個較高的電壓。</p>
+
+<h3>(c) LC 濾波器</h3>
+<p>電感串在路徑上、電容並到地,就是二階 LC 低通濾波器。和 RC 低通比,它在截止頻率以上每十倍頻衰減 40 dB,而且電感本身幾乎不消耗直流功率,很適合用在電源的輸入輸出端。</p>
+<div class="formula"><i>f</i><sub>0</sub> = <span class="frac"><span>1</span><span>2π √( <i>L</i> · <i>C</i> )</span></span>
+  <span class="note">例:L = 10 µH、C = 22 µF → f₀ ≈ 10.7 kHz</span></div>
+<figure>
+  <img class="w80" src="build/fig/l_lc_lpf.svg">
+  <figcaption>圖 3-10 LC 低通濾波器的頻率響應。Q 值高(負載輕、損耗小)時,f₀ 附近會出現諧振峰。</figcaption>
+</figure>
+<p>LC 濾波器的弱點就是這個諧振峰。負載很輕、電容 ESR 又很低時,Q 值可能高達數十,落在 f₀ 附近的雜訊不但沒被濾掉,還被放大。常見的處理方式是加阻尼:選 ESR 稍大的電容,或在電容上串一顆小電阻後再並一顆大電容。</p>
+
+<h3>其他常見用法</h3>
+<p>共模電感用在電源線和差動訊號線上。兩組繞線的電流方向相反時(正常的訊號或負載電流),磁通互相抵消,電感幾乎不起作用,也不會被負載電流飽和;兩條線上同方向的雜訊電流(共模雜訊)磁通相加,看到很大的阻抗。另外,電感和電容組成的 LC 諧振電路是振盪器、選頻與無線充電線圈的基礎,大電感串在整流濾波後也可以讓輸入電流比較平滑。</p>
+
+<h2 id="l-fail">失效模式</h2>
+<table>
+  <thead><tr><th style="width:20%">失效模式</th><th>原因</th><th style="width:34%">現象 / 特徵</th></tr></thead>
+  <tbody>
+    <tr><td>磁芯飽和</td><td>峰值電流超過 I<sub>sat</sub>、開機湧浪、短路</td><td>電流急升,開關元件過流燒毀;電感本身可能沒有外觀異常</td></tr>
+    <tr><td>過熱</td><td>電流超過 I<sub>rms</sub>、磁芯損耗大、散熱差</td><td>本體變色,絕緣漆劣化,最後演變成匝間短路</td></tr>
+    <tr><td>匝間短路</td><td>漆包線絕緣受熱或機械損傷</td><td>電感值下降、Q 值下降、發熱增加;量 DCR 不一定看得出來</td></tr>
+    <tr><td>磁芯破裂</td><td>鐵氧體脆,受機械衝擊或熱衝擊</td><td>電感值下降、飽和電流改變;外觀可見裂紋或缺角</td></tr>
+    <tr><td>開路</td><td>過電流燒斷、焊點疲勞、引腳與繞線接點斷裂</td><td>無輸出;大型插件電感受振動時較常見</td></tr>
+    <tr><td>嘯叫</td><td>磁致伸縮與繞線振動,頻率落在音頻範圍</td><td>功能正常但有可聽見的高頻聲,常見於輕載跳頻模式</td></tr>
+  </tbody>
+</table>
+
+<h2 id="l-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">只看電感值和 I<sub>rms</sub> 選料</span>
+<p>兩顆都標 10 µH、3 A 的電感,一顆的 3 A 是溫升電流,另一顆是飽和電流,換料之後電源可能在滿載時直接飽和。對照時要分別看 I<sub>sat</sub>、I<sub>rms</sub>,以及各自的定義條件。</p></div>
+<div class="box warn"><span class="t">線圈負載沒有續流路徑</span>
+<p>繼電器、電磁閥、馬達、電磁鐵,只要是線圈,用電晶體開關就要有飛輪二極體或其他鉗位電路。少了它,電路可能一開始能動,但開關元件會在每次關斷時崩潰一次,用一陣子才壞。</p></div>
+<p>電感的公差通常是 ±20%,而且電流和溫度都會讓它變小。Buck 電路的漣波計算要用最差情況的電感值,不要拿標稱值直接算完就結束。</p>
+<p>未遮蔽的工字電感會向外漏磁,下方和旁邊不要走敏感的類比訊號或回授線。功率電感的開關節點那一端電壓跳動最大,銅面積夠用就好,不要為了散熱鋪得太大,否則它會變成一根天線。</p>
+<p>兩顆電感並排放,方向一致時磁場會互相耦合。多相電源或兩組濾波器靠得很近時,可以讓兩顆轉 90° 擺放,或改用遮蔽型。</p>
+<p>拿 LCR 錶量電感,量到的是小訊號、零偏壓下的電感值,看不出飽和特性。要確認電感在實際電流下的表現,得用帶直流偏壓的量測,或在電路上直接看電感電流波形:三角波的斜邊如果在峰值附近突然變陡,就是開始飽和了。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>電感值</td><td>L = μ₀μ<sub>r</sub>N²A / l;L = A<sub>L</sub>·N²</td></tr>
+  <tr><td>基本式</td><td>v = L·di/dt,E = ½LI²</td></tr>
+  <tr><td>感抗</td><td>X<sub>L</sub> = 2πfL</td></tr>
+  <tr><td>時間常數</td><td>τ = L/R;1τ = 63.2%,5τ = 99.3%</td></tr>
+  <tr><td>自諧振頻率</td><td>f<sub>SRF</sub> = 1 / (2π√(L·C<sub>p</sub>))</td></tr>
+  <tr><td>Q 值</td><td>Q = 2πfL / R</td></tr>
+  <tr><td>Buck 漣波電流</td><td>ΔI = (V<sub>in</sub> − V<sub>out</sub>)·D / (fL),D = V<sub>out</sub> / V<sub>in</sub></td></tr>
+  <tr><td>峰值電流</td><td>I<sub>peak</sub> = I<sub>out</sub> + ΔI/2,須 &lt; I<sub>sat</sub></td></tr>
+  <tr><td>LC 諧振頻率</td><td>f₀ = 1 / (2π√(LC))</td></tr>
+</tbody></table></div>
+
+</section>

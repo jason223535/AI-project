@@ -374,6 +374,214 @@ def c_ripple():
     save(fig, "c_ripple")
 
 
+# ==================== 電感 ====================
+
+def l_symbols():
+    """空心、磁芯、可調電感的符號。磁芯以線圈上方兩條平行線表示。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.4)
+        elm.Inductor2(loops=4).label("空心電感", loc="bottom", ofst=0.25)
+        elm.Gap().right().length(1.2)
+        core = elm.Inductor2(loops=4).label("磁芯電感", loc="bottom", ofst=0.25)
+        for dy in (0.42, 0.56):
+            elm.Line().at((core.start[0] + 0.25, core.start[1] + dy)).to((core.end[0] - 0.25, core.end[1] + dy)).linewidth(1.2)
+        elm.Gap().right().at(core.end).length(1.2)
+        var = elm.Inductor2(loops=4).label("可調電感", loc="bottom", ofst=0.25)
+        elm.Line().at((var.start[0] + 0.3, var.start[1] - 0.45)).to((var.end[0] - 0.3, var.end[1] + 0.75)).linewidth(1.0)
+        a = (var.end[0] - 0.3, var.end[1] + 0.75)
+        elm.Line().at(a).to((a[0] - 0.28, a[1] - 0.04)).linewidth(1.0)
+        elm.Line().at(a).to((a[0] - 0.12, a[1] - 0.25)).linewidth(1.0)
+    save_sd(d, "l_symbols")
+
+
+def l_model():
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=1.8)
+        d += elm.Dot(open=True)
+        d += elm.Line().right().length(0.6)
+        d += (a := elm.Dot())
+        d += elm.ResistorIEC().right().label("DCR")
+        d += elm.Inductor2(loops=3).right().label("L")
+        d += (b := elm.Dot())
+        d += elm.Line().right().length(0.6)
+        d += elm.Dot(open=True)
+        d += elm.Line().up().at(a.center).length(1.1)
+        d += (c := elm.Capacitor().right().tox(b.center).label("$C_p$"))
+        d += elm.Line().down().toy(b.center)
+        d += elm.Line().down().at(a.center).length(1.1)
+        d += elm.ResistorIEC().right().tox(b.center).label("$R_{core}$", loc="bottom")
+        d += elm.Line().up().toy(b.center)
+    save_sd(d, "l_model")
+
+
+def l_impedance():
+    """10 µH 功率電感的阻抗頻率特性(以典型參數計算)。"""
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
+    f = np.logspace(3, 9, 600)
+    w = 2 * np.pi * f
+    L, dcr, cp, rc = 10e-6, 0.03, 5e-12, 15e3
+    zs = dcr + 1j * w * L
+    z = 1 / (1 / zs + 1j * w * cp + 1 / rc)
+    ax.loglog(f, np.abs(z), color=C[0], lw=1.8, label="10 µH 功率電感(DCR 30 mΩ, Cp 5 pF)")
+    ax.loglog(f, w * L, color="#999", lw=0.8, ls=":", label="理想 10 µH:|Z| = 2πfL")
+    srf = 1 / (2 * np.pi * np.sqrt(L * cp))
+    ax.plot(srf, np.abs(z).max(), "^", color=C[1], ms=5)
+    ax.text(srf * 1.25, np.abs(z).max(), f"SRF ≈ {srf/1e6:.0f} MHz", fontsize=8, color=C[1], va="center")
+    ax.text(2e3, 2e3, "電感性區:|Z| ≈ 2πfL →", fontsize=8)
+    ax.text(1.2e8, 3, "← 電容性區", fontsize=8)
+    ax.set_ylim(1e-2, 1e5)
+    ax.set_xlabel("頻率 (Hz)")
+    ax.set_ylabel("|Z| (Ω)")
+    ax.legend(loc="lower right", frameon=False)
+    save(fig, "l_impedance")
+
+
+def l_rl_curve():
+    fig, ax = plt.subplots(figsize=(6.4, 2.6))
+    t = np.linspace(0, 6, 400)
+    ax.plot(t, 1 - np.exp(-t), color=C[0], lw=1.8, label="接上電源  i = (V/R)(1 − e^(−t/τ))")
+    ax.plot(t, np.exp(-t), color=C[1], lw=1.8, ls="--", label="經電阻續流  i = I₀·e^(−t/τ)")
+    for n in (1, 3, 5):
+        v = 1 - np.exp(-n)
+        ax.plot(n, v, "o", ms=3, color=C[0])
+        ax.text(n, v + 0.05, f"{v*100:.1f}%", ha="center", fontsize=7.5, color=C[0])
+    ax.set_xticks(range(7))
+    ax.set_xticklabels(["0"] + [f"{n}τ" for n in range(1, 7)])
+    ax.set_xlabel("時間(以時間常數 τ = L/R 為單位)")
+    ax.set_ylabel("電感電流 / 最終值")
+    ax.set_ylim(0, 1.15)
+    ax.legend(loc="center right", frameon=False)
+    save(fig, "l_rl_curve")
+
+
+def l_sat():
+    """電感值隨直流電流下降(示意):鐵氧體為硬飽和,金屬粉末為軟飽和。"""
+    fig, ax = plt.subplots(figsize=(6.0, 2.7))
+    i = np.linspace(0, 10, 400)
+    fer = 10 / (1 + (i / 4.6) ** 6.1)
+    pwd = 10 / (1 + (i / 11.9) ** 1.6)
+    ax.plot(i, fer, color=C[0], lw=1.8, label="鐵氧體磁芯(有氣隙):硬飽和")
+    ax.plot(i, pwd, color=C[1], lw=1.8, ls="--", label="金屬粉末 / 一體成型:軟飽和")
+    ax.axhline(7, color="#999", lw=0.7, ls=":")
+    ax.text(0.15, 7.15, "L 下降 30%", fontsize=8, color="#555")
+    for x, col in ((4.0, C[0]), (7.0, C[1])):
+        ax.plot([x, x], [0, 7], color=col, lw=0.7, ls=":")
+        ax.text(x, 0.7, f"I_sat ≈ {x:.0f} A", fontsize=8, color=col, ha="center",
+                bbox=dict(fc="white", ec="none", pad=1))
+    ax.set_xlabel("直流電流 (A)")
+    ax.set_ylabel("電感值 (µH)")
+    ax.set_ylim(0, 11)
+    ax.legend(loc="upper right", frameon=False)
+    save(fig, "l_sat")
+
+
+def l_bead():
+    """磁珠的阻抗特性(以典型 600 Ω @ 100 MHz 規格計算)。"""
+    fig, ax = plt.subplots(figsize=(6.0, 2.7))
+    f = np.logspace(6, 9.3, 500)
+    w = 2 * np.pi * f
+    L, rp, cpar, rdc = 1.0e-6, 700, 1.5e-12, 0.1
+    z = rdc + 1 / (1 / rp + 1 / (1j * w * L) + 1j * w * cpar)
+    ax.semilogx(f, np.abs(z), color=C[0], lw=1.8, label="|Z|")
+    ax.semilogx(f, z.real, color=C[1], lw=1.6, ls="--", label="R(電阻成分,把雜訊轉成熱)")
+    ax.semilogx(f, z.imag, color=C[2], lw=1.6, ls="-.", label="X(電抗成分)")
+    ax.axhline(0, color="#999", lw=0.6)
+    ax.axvline(100e6, color="#999", lw=0.6, ls=":")
+    ax.text(105e6, -430, "100 MHz", fontsize=8, color="#555")
+    ax.set_xlabel("頻率 (Hz)")
+    ax.set_ylabel("阻抗 (Ω)")
+    ax.set_ylim(-450, 800)
+    ax.legend(loc="lower left", frameon=False)
+    save(fig, "l_bead")
+
+
+def l_circuits():
+    """(a) Buck 降壓電路、(b) 繼電器線圈的飛輪二極體。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.SourceV().up().label("$V_{in}$", loc="left"))
+        d.add(elm.Line().right().length(0.6))
+        d.add(elm.Switch().right().label("Q"))
+        sw = d.add(elm.Dot().label("SW", loc="top"))
+        d.add(elm.Inductor2(loops=3).right().label("L"))
+        o = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.4))
+        ro = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().down().label("負載", loc="bottom"))
+        g3 = d.add(elm.Line().left().length(1.4))
+        d.add(elm.Capacitor().down().at(o.center).label("C", loc="bottom"))
+        d.add(elm.Diode().up().at((sw.center[0], g3.end[1])).to(sw.center).label("D", loc="bottom"))
+        d.add(elm.Line().left().at(g3.end).tox(0))
+        d.add(elm.Ground().at((sw.center[0], g3.end[1])))
+        d.add(elm.Line().right().at(ro.center).length(0.9))
+        d.add(elm.Dot(open=True).label("$V_{out}$", loc="right"))
+    save_sd(d, "l_buck")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("+12 V", loc="left"))
+        d.add(elm.Line().right().length(1.0))
+        a = d.add(elm.Dot())
+        d.add(elm.Inductor2(loops=4).down().label("繼電器\n線圈", loc="top"))
+        b = d.add(elm.Dot())
+        d.add(elm.Switch().down().label("開關\n(電晶體)", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Line().right().at(a.center).length(1.4))
+        d.add(elm.Diode().down().reverse().toy(b.center).label("D", loc="bottom"))
+        d.add(elm.Line().left().tox(b.center))
+    save_sd(d, "l_relay")
+
+
+def l_buck_wave():
+    """Buck 電路的開關節點電壓與電感電流(連續導通模式)。"""
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.4, 3.0), sharex=True,
+                                 gridspec_kw=dict(height_ratios=[1, 1.4], hspace=0.12))
+    T, D = 1.0, 0.42
+    t = np.linspace(0, 3, 1200)
+    ph = (t % T) / T
+    on = ph < D
+    a1.plot(t, np.where(on, 1, 0), color=C[0], lw=1.5)
+    a1.set_ylabel("V_SW")
+    a1.set_yticks([0, 1]); a1.set_yticklabels(["0", "V_in"])
+    a1.set_ylim(-0.15, 1.3)
+    a1.annotate("", xy=(1, 1.15), xytext=(1 + D, 1.15), arrowprops=dict(arrowstyle="<->", lw=0.7))
+    a1.text(1 + D / 2, 1.18, "D·T", ha="center", va="bottom", fontsize=8)
+    a1.annotate("", xy=(2, 1.15), xytext=(3, 1.15), arrowprops=dict(arrowstyle="<->", lw=0.7))
+    a1.text(2.5, 1.18, "T = 1/f", ha="center", va="bottom", fontsize=8)
+    io, di = 1.0, 0.4
+    il = np.where(on, io - di / 2 + di * ph / D, io + di / 2 - di * (ph - D) / (1 - D))
+    a2.plot(t, il, color=C[1], lw=1.8, label="電感電流 i_L")
+    a2.axhline(io, color="#999", lw=0.8, ls="--", label="平均值 = 輸出電流")
+    a2.annotate("", xy=(2 + D, io + di / 2), xytext=(2 + D, io - di / 2), arrowprops=dict(arrowstyle="<->", lw=0.7))
+    a2.text(2 + D + 0.04, io, "ΔI", fontsize=8, va="center")
+    a2.set_ylim(0.6, 1.35)
+    a2.set_yticks([])
+    a2.set_ylabel("i_L")
+    a2.set_xticks([])
+    a2.set_xlabel("時間")
+    a2.legend(loc="upper right", frameon=False, ncol=2)
+    save(fig, "l_buck_wave")
+
+
+def l_lc_lpf():
+    fig, ax = plt.subplots(figsize=(6.0, 2.7))
+    x = np.logspace(-1.3, 1.5, 500)  # f / f0
+    for i, q in enumerate((0.5, 0.707, 3)):
+        h = 1 / (1 - x ** 2 + 1j * x / q)
+        ax.semilogx(x, 20 * np.log10(np.abs(h)), color=C[i], ls=LS[i], lw=1.6, label=f"LC 低通,Q = {q}")
+    ax.semilogx(x, 20 * np.log10(1 / np.abs(1 + 1j * x)), color=C[3], ls=":", lw=1.4, label="RC 一階(參考)")
+    ax.text(3.2, -48, "−40 dB/decade", fontsize=8)
+    ax.text(1.25, 8, "Q 高時在 f₀ 附近有峰值", fontsize=8, color=C[2])
+    ax.set_xlabel("f / f₀")
+    ax.set_ylabel("增益 (dB)")
+    ax.set_ylim(-60, 15)
+    ax.legend(loc="lower left", frameon=False)
+    save(fig, "l_lc_lpf")
+
+
+def l_parts():
+    parts.l_parts(save)
+
+
 def r_parts():
     parts.r_parts(save)
 
@@ -384,7 +592,9 @@ def c_parts():
 
 ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        c_symbols, c_parts, c_rc_curve, c_model, c_impedance, c_temp, c_dcbias,
-       c_circuits, c_lpf, c_ripple]
+       c_circuits, c_lpf, c_ripple,
+       l_symbols, l_parts, l_model, l_impedance, l_rl_curve, l_sat, l_bead,
+       l_circuits, l_buck_wave, l_lc_lpf]
 
 
 def main():

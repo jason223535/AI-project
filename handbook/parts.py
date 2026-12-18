@@ -174,3 +174,83 @@ def c_parts(save):
     _radial_can(ax[6], -0.4, 0.8, 1.2, "#3b3b3b", "#9a9a9a", "2.7V 10F")
 
     save(fig, "c_parts")
+
+
+# ==================== 電感 ====================
+
+COPPER = "#b8732e"
+FERRITE = "#4a4a4a"
+
+
+def _winding(ax, x0, x1, y0, y1, n, lw=1.4):
+    """在 [x0, x1] 之間畫 n 圈斜向繞線(銅色)。"""
+    xs = np.linspace(x0, x1, n)
+    dx = (x1 - x0) / max(n - 1, 1) * 0.6
+    for x in xs:
+        ax.plot([x - dx / 2, x + dx / 2], [y0, y1], color=COPPER, lw=lw, solid_capstyle="round", zorder=4)
+
+
+def _toroid(ax, cx, cy, r_out, r_in, n, colors=(COPPER,)):
+    """環形磁芯加上沿徑向的繞線;colors 多於一種時分成多組繞組(共模電感)。"""
+    ax.add_patch(Circle((cx, cy), r_out, fc="#5b5b5b", ec=INK, lw=0.8, zorder=2))
+    ax.add_patch(Circle((cx, cy), r_in, fc="white", ec=INK, lw=0.8, zorder=3))
+    groups = len(colors)
+    span = 2 * np.pi / groups
+    for g, col in enumerate(colors):
+        start = g * span + span * 0.12
+        for t in np.linspace(start, start + span * 0.76, n):
+            ax.plot([cx + (r_in - 0.04) * np.cos(t), cx + (r_out + 0.04) * np.cos(t)],
+                    [cy + (r_in - 0.04) * np.sin(t), cy + (r_out + 0.04) * np.sin(t)],
+                    color=col, lw=1.3, zorder=4)
+
+
+def l_parts(save):
+    labels = ["色碼電感\n(軸向,外觀像電阻)", "工字電感\n(徑向,未遮蔽)", "環形電感\n(Toroid)",
+              "SMD 功率電感\n(遮蔽型,印 100)", "積層晶片電感\n(不印字)", "共模電感\n(兩組繞線)",
+              "磁環 / 磁珠\n(套在導線上)"]
+    fig, ax = _grid(4, labels)
+
+    # 色碼電感:綠色本體,棕黑黑金 = 10 µH ±5%(單位 µH)
+    _axial(ax[0], "#6f9d6a", ["#6b3a1d", "#111111", "#111111", "#c9a227"], [-0.36, -0.2, -0.04, 0.3])
+
+    # 工字電感:黑色工字型磁芯,中間繞銅線,兩條引腳往下
+    a = ax[1]
+    _lead(a, [-0.25, -0.25], [-0.95, -0.4])
+    _lead(a, [0.25, 0.25], [-0.95, -0.4])
+    _box(a, -0.55, -0.45, 1.1, 0.14, FERRITE)
+    _box(a, -0.55, 0.55, 1.1, 0.14, FERRITE)
+    _box(a, -0.32, -0.31, 0.64, 0.86, COPPER, ec="#6e4318")
+    for y in np.linspace(-0.25, 0.48, 9):
+        a.plot([-0.32, 0.32], [y, y + 0.03], color="#6e4318", lw=0.6, zorder=4)
+
+    # 環形電感:灰色環形磁芯,沿徑向繞線
+    _toroid(ax[2], 0, 0.12, 0.62, 0.3, 16)
+    _lead(ax[2], [-0.25, -0.25], [-0.95, -0.45])
+    _lead(ax[2], [0.25, 0.25], [-0.95, -0.45])
+
+    # SMD 功率電感:黑色方塊,頂面印 100(= 10 µH),兩側端子
+    a = ax[3]
+    for x in (-0.72, 0.56):
+        _box(a, x, -0.3, 0.16, 0.5, METAL, z=1)
+    _box(a, -0.6, -0.5, 1.2, 1.1, "#2b2b2b", r=0.05)
+    a.text(0, 0.05, "100", ha="center", va="center", fontsize=10, color="#d8d8d8", zorder=4)
+
+    # 積層晶片電感:外形和 MLCC、晶片電阻幾乎一樣
+    a = ax[4]
+    _box(a, -0.55, -0.1, 1.1, 0.5, "#8a7f72")
+    for x in (-0.55, 0.37):
+        _box(a, x, -0.1, 0.18, 0.5, METAL, z=3)
+
+    # 共模電感:環形磁芯上兩組對稱繞線,四支腳
+    a = ax[5]
+    _toroid(a, 0, 0.12, 0.62, 0.3, 9, colors=(COPPER, "#d19a5a"))
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        _lead(a, [x, x], [-0.95, -0.5])
+
+    # 磁環:套在電纜上的鐵氧體圓筒
+    a = ax[6]
+    a.plot([-1, 1], [0.15, 0.15], color="#222", lw=5, solid_capstyle="butt", zorder=1)
+    _box(a, -0.42, -0.2, 0.84, 0.7, "#555", r=0.08, z=2)
+    a.plot([-0.42, 0.42], [0.15, 0.15], color="#777", lw=0.6, ls=":", zorder=3)
+
+    save(fig, "l_parts")
