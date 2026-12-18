@@ -1,0 +1,86 @@
+{
+ "r_carbon": {
+  "title": "File:Electronic-Axial-Lead-Resistors-Array.jpg",
+  "artist": "Evan-Amos",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Electronic-Axial-Lead-Resistors-Array.jpg"
+ },
+ "r_metal": {
+  "title": "File:3 Resistors.jpg",
+  "artist": "Afrank99",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:3_Resistors.jpg"
+ },
+ "r_smd": {
+  "title": "File:1 kiloohm SMD 0603 resistor (cropped).jpg",
+  "artist": "oomlout",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:1_kiloohm_SMD_0603_resistor_(cropped).jpg"
+ },
+ "r_cement": {
+  "title": "File:Ceramic-Encapsulated-Resistor 23268-480x360 (4791222221).jpg",
+  "artist": "Emilian Robert Vicol from Com. Balanesti, Romania",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ceramic-Encapsulated-Resistor_23268-480x360_(4791222221).jpg"
+ },
+ "r_trim": {
+  "title": "File:12 board mounted potentiometers.jpg",
+  "artist": "Junkyardsparkle",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:12_board_mounted_potentiometers.jpg"
+ },
+ "r_shunt": {
+  "title": "File:SMD Shunt Resistors.jpg",
+  "artist": "wdwd",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SMD_Shunt_Resistors.jpg"
+ },
+ "r_ntc": {
+  "title": "File:(ترمیستور ان تی سی)NTC Thermistor.jpg",
+  "artist": "Abbasbkz",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:(%D8%AA%D8%B1%D9%85%DB%8C%D8%B3%D8%AA%D9%88%D8%B1_%D8%A7%D9%86_%D8%AA%DB%8C_%D8%B3%DB%8C)NTC_Thermistor.jpg"
+ },
+ "c_mlcc": {
+  "title": "File:MLCC cross section.jpg",
+  "artist": "TubeTimeUS",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:MLCC_cross_section.jpg"
+ },
+ "c_disc": {
+  "title": "File:К13 high-voltage disc capacitor (d=33mm) 01.jpg",
+  "artist": "Retired electrician",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A13_high-voltage_disc_capacitor_(d%3D33mm)_01.jpg"
+ },
+ "c_elko": {
+  "title": "File:Electrolytic capacitors mounted on a circuit board.jpg",
+  "artist": "Giovanna 27",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Electrolytic_capacitors_mounted_on_a_circuit_board.jpg"
+ },
+ "c_smdelko": {
+  "title": "File:Smd radial.jpg",
+  "artist": "WizardTim",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Smd_radial.jpg"
+ },
+ "c_tantal": {
+  "title": "File:Tantal-P1100196c.jpg",
+  "artist": "Elcap, Jens Both",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tantal-P1100196c.jpg"
+ },
+ "c_film": {
+  "title": "File:Epcos boxed film capacitor 03.jpg",
+  "artist": "Retired electrician",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Epcos_boxed_film_capacitor_03.jpg"
+ },
+ "c_supercap": {
+  "title": "File:К58-6А конденсатор-ионистор, Гириконд (01).jpg",
+  "artist": "155LA3",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A58-6%D0%90_%D0%BA%D0%BE%D0%BD%D0%B4%D0%B5%D0%BD%D1%81%D0%B0%D1%82%D0%BE%D1%80-%D0%B8%D0%BE%D0%BD%D0%B8%D1%81%D1%82%D0%BE%D1%80,_%D0%93%D0%B8%D1%80%D0%B8%D0%BA%D0%BE%D0%BD%D0%B4_(01).jpg"
+ }
+}

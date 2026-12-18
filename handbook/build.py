@@ -15,10 +15,13 @@ import html
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter
+
+import json
 
 import figures
 
@@ -72,6 +75,23 @@ def render_html(chapters, pages=None, markers=True):
             src = src.replace(f'<h2 id="{sid}">{stitle}</h2>',
                               f'<h2 id="{sid}">{mk(sid)}<span class="secno">{n}.{k}</span>{stitle}</h2>', 1)
         body.append(src)
+
+    # 附錄:圖片來源(從各章 .photos 圖組自動整理,授權資料取自 photos/credits.json)
+    credits = json.loads((ROOT / "photos" / "credits.json").read_text(encoding="utf-8"))
+    rows = []
+    for *_, src, _secs in chapters:
+        for fig in re.findall(r'<figure class="photos">.*?</figure>', src, flags=re.S):
+            no = re.search(r"照片 (\d+-\d+)", fig).group(1)
+            for name, label in re.findall(r'src="photos/(\w+)\.jpg"[^>]*>\s*<span>(.*?)</span>', fig):
+                c = credits[name]
+                rows.append(f"<tr><td>{no}</td><td>{label}</td><td>{html.escape(c['artist'])}</td>"
+                            f"<td>{c['license']}</td><td class='url'>{html.escape(urllib.parse.unquote(c['page']).replace('_', ' '))}</td></tr>")
+    toc.append(f'<li class="l1"><a href="#credits">附錄&emsp;圖片來源</a>'
+               f'<span class="dots"></span><span class="pg">{pg("credits")}</span></li>')
+    body.append(f"""<section class="appendix" id="credits"><h1>{mk('credits')}附錄&emsp;圖片來源</h1>
+<p>書中的實物照片取自 Wikimedia Commons,依各檔案標示的授權使用:CC0 與 Public domain 無使用限制;CC BY 須標示作者與授權;CC BY-SA 另要求衍生作品以相同授權釋出。照片經縮小,並在版面中裁切顯示,未做其他修改。其餘插圖均為本手冊自繪。</p>
+<table class="credits"><thead><tr><th>照片</th><th>內容</th><th>作者</th><th>授權</th><th>來源頁面</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></section>""")
 
     toc_html = f"""
 <section class="toc" id="toc"><h1>{mk('toc')}目錄</h1><ol>{''.join(toc)}</ol>
@@ -127,6 +147,7 @@ def merge_with_outline(cover_pdf, body_pdf, chapters, pages, out_path):
         parent = writer.add_outline_item(f"第 {n} 章 {title}", pages[f"ch{n}"] + off)
         for k, (sid, stitle) in enumerate(secs, start=1):
             writer.add_outline_item(f"{n}.{k} {html.unescape(stitle)}", pages[sid] + off, parent=parent)
+    writer.add_outline_item("附錄 圖片來源", pages["credits"] + off)
     writer.add_metadata({"/Title": f"{TITLE} — {SUBTITLE}", "/Subject": "電子元件原理", "/Creator": "build.py"})
     writer.page_mode = "/UseOutlines"
     with open(out_path, "wb") as f:
@@ -145,7 +166,7 @@ def main():
     to_pdf(cover_html, cover, mode="cover")
     to_pdf(body_html, pass1)
     pages = find_markers(pass1)
-    expected = {"toc"} | {f"ch{c[0]}" for c in chapters} | {s for c in chapters for s, _ in c[4]}
+    expected = {"toc", "credits"} | {f"ch{c[0]}" for c in chapters} | {s for c in chapters for s, _ in c[4]}
     if missing := expected - pages.keys():
         sys.exit(f"找不到標記:{missing}")
 

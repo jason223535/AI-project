@@ -44,3 +44,10 @@ python3 build.py
 4. 可用的版面元件:`.lead`(定義)、`.formula`(公式)、`.box.tip / .warn / .ex`(提示/誤解/範例)、`.cheat`(本章公式整理)。
 
 每章依固定順序編排:一句話定義 → 符號與外觀 → 工作原理 → 關鍵參數 → 種類比較 → 典型應用 → 失效模式 → 設計注意事項 → 本章公式整理。
+
+## 實物照片
+
+- `photos/*.jpg`:取自 Wikimedia Commons 的免費授權照片(CC0 / Public domain / CC BY / CC BY-SA),已縮到 900 px 以內。
+- `photos/credits.json`:每張照片的原檔名、作者、授權、來源頁面。
+- 章節內用 `<figure class="photos">` 排成 4 欄圖組,每格 `<div><img src="photos/xxx.jpg"><span>說明</span></div>`,圖說以「照片 N-k」開頭。
+- `build.py` 會從各章的照片圖組自動整理出書末「附錄 圖片來源」。新增照片時,務必同時在 `credits.json` 補上授權資料,否則組版會失敗。

@@ -136,3 +136,20 @@ caption { caption-side: top; text-align: center; font-size: 9pt; color: #333; pa
 .mk { font-size: 1px; color: #fff; letter-spacing: 0; }
 .small { font-size: 8.8pt; color: var(--muted); text-indent: 0; }
 code { font-family: "Noto Sans Mono CJK TC", monospace; font-size: 8.8pt; }
+
+/* 實物照片圖組 */
+figure.photos .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm 3mm; margin: 0 2mm 2mm; }
+figure.photos .grid div { text-align: center; }
+figure.photos .grid img { width: 100%; height: 27mm; object-fit: cover; border: .3pt solid #bbb; display: block; }
+figure.photos .grid span { display: block; font-size: 8.5pt; margin-top: 1mm; color: #333; }
+
+/* 附錄 */
+.appendix { page-break-before: always; }
+.appendix h1 { font-size: 16pt; font-weight: 700; color: var(--ink); margin: 4mm 0 6mm; }
+table.credits { font-size: 8pt; }
+table.credits td { vertical-align: top; }
+table.credits td.url { word-break: break-all; font-family: "DejaVu Sans Mono", monospace; font-size: 6.5pt; }
+table.credits th:first-child, table.credits td:first-child { white-space: nowrap; }
+table.credits td:nth-child(2) { white-space: nowrap; }
+table.credits td:nth-child(4) { white-space: nowrap; }
+table.credits td.url { font-family: inherit; font-size: 7pt; }
