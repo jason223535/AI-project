@@ -13,6 +13,10 @@
   <li><b>鉭電容</b>:黃色或黑色模壓方塊,<b>色帶標示的是正極</b>(和鋁電解相反)。</li>
   <li><b>薄膜電容</b>:方形塑膠殼(常見黃色、灰色、紅色)或圓柱形,體積較大。</li>
 </ul>
+<figure>
+  <img class="w90" src="build/fig/c_parts.svg">
+  <figcaption>圖 2-2 常見電容的外觀(示意,非等比例)。注意鋁電解標的是負極,鉭電容標的是正極。</figcaption>
+</figure>
 
 <h2 id="c-principle">工作原理</h2>
 <h3>構造與容值</h3>
@@ -43,13 +47,13 @@
 <p>真實的電容不只是一個 C,還包含引腳與電極的電阻 (ESR)、電流路徑的寄生電感 (ESL),以及介質的漏電阻:</p>
 <figure>
   <img class="w60" src="build/fig/c_model.svg">
-  <figcaption>圖 2-2 實際電容的等效模型。ESR 造成發熱與漣波,ESL 決定高頻上限,R<sub>leak</sub> 造成漏電流。</figcaption>
+  <figcaption>圖 2-3 實際電容的等效模型。ESR 造成發熱與漣波,ESL 決定高頻上限,R<sub>leak</sub> 造成漏電流。</figcaption>
 </figure>
 <p>C 與 ESL 會在某個頻率發生串聯諧振,這個頻率稱為<b>自諧振頻率 (SRF)</b>。低於 SRF 時元件表現為電容;<b>高於 SRF 時其實是一個電感</b>,阻抗反而隨頻率上升。在 SRF 處阻抗最低,約等於 ESR。</p>
 <div class="formula"><i>f</i><sub>SRF</sub> = <span class="frac"><span>1</span><span>2π √( <i>ESL</i> · <i>C</i> )</span></span></div>
 <figure>
   <img class="w90" src="build/fig/c_impedance.svg">
-  <figcaption>圖 2-3 MLCC 與鋁電解電容的阻抗頻率特性(以典型參數計算)。大容值電解電容負責低頻,小容值 MLCC 負責高頻,所以電源上常把兩者並用。</figcaption>
+  <figcaption>圖 2-4 MLCC 與鋁電解電容的阻抗頻率特性(以典型參數計算)。大容值電解電容負責低頻,小容值 MLCC 負責高頻,所以電源上常把兩者並用。</figcaption>
 </figure>
 
 <h2 id="c-rc">RC 充放電與時間常數</h2>
@@ -57,7 +61,7 @@
 <div class="formula">充電:<i>v</i>(<i>t</i>) = <i>V</i> ( 1 − <i>e</i><sup>−<i>t</i>/<i>τ</i></sup> )&emsp;&emsp;放電:<i>v</i>(<i>t</i>) = <i>V</i><sub>0</sub> · <i>e</i><sup>−<i>t</i>/<i>τ</i></sup>&emsp;&emsp;<i>τ</i> = <i>R</i> · <i>C</i></div>
 <figure>
   <img class="w90" src="build/fig/c_rc_curve.svg">
-  <figcaption>圖 2-4 RC 充放電曲線。1τ 充到 63.2%,5τ 充到 99.3%,工程上視為「充飽」。</figcaption>
+  <figcaption>圖 2-5 RC 充放電曲線。1τ 充到 63.2%,5τ 充到 99.3%,工程上視為「充飽」。</figcaption>
 </figure>
 <p>放電到某個電壓所需時間可由放電式反推:</p>
 <div class="formula"><i>t</i> = <i>τ</i> · ln ( <span class="frac"><span><i>V</i><sub>0</sub></span><span><i>V</i></span></span> )</div>
@@ -107,14 +111,14 @@
 </table>
 <figure>
   <img class="w80" src="build/fig/c_temp.svg">
-  <figcaption>圖 2-5 MLCC 介質的溫度特性(示意)。C0G 幾乎是水平線;Y5V 在高低溫時容值可掉到只剩兩成。</figcaption>
+  <figcaption>圖 2-6 MLCC 介質的溫度特性(示意)。C0G 幾乎是水平線;Y5V 在高低溫時容值可掉到只剩兩成。</figcaption>
 </figure>
 
 <h3>DC 偏壓效應:最容易被忽略的陷阱</h3>
 <p>Class 2 介質的介電常數會隨施加的直流電場下降,所以<b>加上工作電壓後,實際容值可能遠低於標稱值</b>。體積越小、額定電壓越接近工作電壓,掉得越多。datasheet 上的標稱容值是在 0 V 偏壓下量的。</p>
 <figure>
   <img class="w80" src="build/fig/c_dcbias.svg">
-  <figcaption>圖 2-6 MLCC DC 偏壓特性(示意)。同樣標示 10 µF,小封裝在 5 V 下可能只剩約三成;實際曲線請查原廠模擬工具(如 Murata SimSurfing、TDK SEAT)。</figcaption>
+  <figcaption>圖 2-7 MLCC DC 偏壓特性(示意)。同樣標示 10 µF,小封裝在 5 V 下可能只剩約三成;實際曲線請查原廠模擬工具(如 Murata SimSurfing、TDK SEAT)。</figcaption>
 </figure>
 <p>Class 2 MLCC 還有兩個特性要知道:</p>
 <ul>
@@ -143,7 +147,7 @@
     <div><img style="height:42mm" src="build/fig/c_decoupling.svg"><div class="small">(a) IC 電源去耦</div></div>
     <div><img style="height:38mm" src="build/fig/c_rc_lpf.svg"><div class="small">(b) RC 低通濾波器</div></div>
   </div>
-  <figcaption>圖 2-7 電容的兩個基本應用電路。</figcaption>
+  <figcaption>圖 2-8 電容的兩個基本應用電路。</figcaption>
 </figure>
 
 <h3>(a) 電源去耦 (Decoupling / Bypass)</h3>
@@ -159,7 +163,7 @@
   <span class="note">例:R = 1 kΩ、C = 100 nF → f<sub>c</sub> ≈ 1.6 kHz。高於 f<sub>c</sub> 後每十倍頻衰減 20 dB</span></div>
 <figure>
   <img class="w70" src="build/fig/c_lpf.svg">
-  <figcaption>圖 2-8 一階 RC 低通濾波器的頻率響應。</figcaption>
+  <figcaption>圖 2-9 一階 RC 低通濾波器的頻率響應。</figcaption>
 </figure>
 <p>把 R 與 C 對調就是<b>高通濾波器</b>,截止頻率公式相同。訊號<b>耦合電容</b>就是一種高通:擋掉前後級之間的直流偏壓,只讓交流訊號通過。</p>
 
@@ -167,7 +171,7 @@
 <p>交流經全波整流後是脈動直流,並聯大電容後,電容在電壓峰值時充電,峰值之間放電供給負載,輸出就變得平滑,剩下的起伏稱為<b>漣波</b>。</p>
 <figure>
   <img class="w90" src="build/fig/c_ripple.svg">
-  <figcaption>圖 2-9 全波整流加濾波電容的波形(60 Hz 市電,漣波頻率 120 Hz)。</figcaption>
+  <figcaption>圖 2-10 全波整流加濾波電容的波形(60 Hz 市電,漣波頻率 120 Hz)。</figcaption>
 </figure>
 <div class="formula">Δ<i>V</i> ≈ <span class="frac"><span><i>I</i><sub>load</sub></span><span>2 <i>f</i> <i>C</i></span></span>
   <span class="note">全波整流;f 為市電頻率。半波整流時分母改為 f · C</span></div>

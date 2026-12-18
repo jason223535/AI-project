@@ -15,6 +15,8 @@ import schemdraw.elements as elm
 from matplotlib import font_manager
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
+import parts
+
 OUT = Path(__file__).parent / "build" / "fig"
 
 # ---- 全域樣式:中文字型、黑白列印也能辨識 ----
@@ -372,8 +374,16 @@ def c_ripple():
     save(fig, "c_ripple")
 
 
-ALL = [r_symbols, r_colorcode, r_divider_led, r_temp, r_derating,
-       c_symbols, c_rc_curve, c_model, c_impedance, c_temp, c_dcbias,
+def r_parts():
+    parts.r_parts(save)
+
+
+def c_parts():
+    parts.c_parts(save)
+
+
+ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
+       c_symbols, c_parts, c_rc_curve, c_model, c_impedance, c_temp, c_dcbias,
        c_circuits, c_lpf, c_ripple]
 
 

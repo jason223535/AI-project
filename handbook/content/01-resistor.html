@@ -7,7 +7,11 @@
   <img class="w90" src="build/fig/r_symbols.svg">
   <figcaption>圖 1-1 電阻的電路符號。台灣與歐規圖面多用 IEC 矩形,美規與部分 EDA 軟體用 ANSI 鋸齒形。</figcaption>
 </figure>
-<p>插件式 (THT) 電阻是一根圓柱帶兩條軸向引腳,阻值用色環表示,現在多半只在電源板、大功率位置或維修時看到。晶片式 (SMD) 是扁平的小方塊,大小用英制尺寸代號表示:0603 就是 0.06 × 0.03 吋,依此類推。阻值印成數字碼,但 0402 以下的尺寸通常太小,不印字。</p>
+<p>插件式 (THT) 電阻是一根圓柱帶兩條軸向引腳,阻值用色環表示,現在多半只在電源板、大功率位置或維修時看到。晶片式 (SMD) 是扁平的小方塊,大小用英制尺寸代號表示:0603 就是 0.06 × 0.03 吋,依此類推。阻值印成數字碼,但 0402 以下的尺寸通常太小,不印字。常見的幾種外觀如圖 1-2。</p>
+<figure>
+  <img class="w90" src="build/fig/r_parts.svg">
+  <figcaption>圖 1-2 常見電阻的外觀(示意,非等比例)。</figcaption>
+</figure>
 
 <h2 id="r-principle">工作原理</h2>
 <h3>阻值從哪裡來</h3>
@@ -30,7 +34,7 @@
 <p>一般電阻當然希望 TCR 越小越好。熱敏電阻剛好反過來,故意把 TCR 做得很大,拿來測溫或做保護。NTC 溫度越高阻值越低,而且是指數變化,常用在溫度量測和開機湧浪限流。PTC 平常阻值變化不大,但過了居禮點之後會突然往上衝,所以能當自恢復保險絲,也用在馬達啟動和自限溫加熱器。</p>
 <figure>
   <img class="w100" src="build/fig/r_temp.svg">
-  <figcaption>圖 1-2 左:不同 TCR 的固定電阻阻值隨溫度的變化;右:熱敏電阻阻值隨溫度的變化(對數座標)。</figcaption>
+  <figcaption>圖 1-3 左:不同 TCR 的固定電阻阻值隨溫度的變化;右:熱敏電阻阻值隨溫度的變化(對數座標)。</figcaption>
 </figure>
 <div class="formula"><i>R</i><sub>NTC</sub>(<i>T</i>) = <i>R</i><sub>25</sub> · exp [ <i>B</i> ( <span class="frac"><span>1</span><span><i>T</i></span></span> − <span class="frac"><span>1</span><span>298.15</span></span> ) ]
   <span class="note">B 值公式,T 用絕對溫度 (K)。B 常見 3380、3950、4250 K,精確量測可改用 Steinhart–Hart 方程式</span></div>
@@ -47,7 +51,7 @@
   <tbody>
     <tr><td>阻值 (Resistance)</td><td>標稱阻值,從 E 系列標準值中選</td><td>0 Ω ~ 數十 MΩ</td></tr>
     <tr><td>公差 (Tolerance)</td><td>出廠時實際阻值與標稱值的最大偏差</td><td>±5%(J)、±1%(F)、±0.1%(B)</td></tr>
-    <tr><td>額定功率 (Rated Power)</td><td>在規定環境溫度(通常 70 °C)下可連續承受的功率</td><td>超過 70 °C 要降額,見圖 1-3</td></tr>
+    <tr><td>額定功率 (Rated Power)</td><td>在規定環境溫度(通常 70 °C)下可連續承受的功率</td><td>超過 70 °C 要降額,見圖 1-4</td></tr>
     <tr><td>最大工作電壓<br>(Max. Working Voltage)</td><td>兩端可長期承受的最大電壓,與功率限制取較嚴者</td><td>高阻值時常是電壓先到上限</td></tr>
     <tr><td>最大過載電壓<br>(Max. Overload Voltage)</td><td>短時間(如 5 秒)可承受的電壓</td><td>通常為工作電壓的 2 倍</td></tr>
     <tr><td>溫度係數 (TCR)</td><td>阻值隨溫度的變化率</td><td>厚膜 ±100~200、薄膜 ±5~25 ppm/°C</td></tr>
@@ -74,14 +78,14 @@
 
 <figure>
   <img class="w70" src="build/fig/r_derating.svg">
-  <figcaption>圖 1-3 功率降額曲線(典型)。晶片電阻的熱主要經由焊墊散到 PCB 銅箔,實際溫升和佈線關係很大。</figcaption>
+  <figcaption>圖 1-4 功率降額曲線(典型)。晶片電阻的熱主要經由焊墊散到 PCB 銅箔,實際溫升和佈線關係很大。</figcaption>
 </figure>
 
 <h2 id="r-marking">阻值標示與標準值</h2>
 <h3>色環</h3>
 <figure>
   <img class="w80" src="build/fig/r_colorcode.svg">
-  <figcaption>圖 1-4 四色環讀法範例。讀的方向:金/銀色(公差環)放在右邊,或從離引腳較近的一端開始讀。</figcaption>
+  <figcaption>圖 1-5 四色環讀法範例。讀的方向:金/銀色(公差環)放在右邊,或從離引腳較近的一端開始讀。</figcaption>
 </figure>
 <table>
   <caption>表 1-2 色碼表(4 環:數字、數字、倍率、公差;5 環精密電阻:三位數字、倍率、公差)</caption>
@@ -144,7 +148,7 @@
     <div><img style="height:52mm" src="build/fig/r_divider.svg"><div class="small">(a) 分壓器</div></div>
     <div><img style="height:52mm" src="build/fig/r_led.svg"><div class="small">(b) LED 限流電阻</div></div>
   </div>
-  <figcaption>圖 1-5 電阻的兩個基本應用電路。</figcaption>
+  <figcaption>圖 1-6 電阻的兩個基本應用電路。</figcaption>
 </figure>
 
 <h3>(a) 分壓器</h3>

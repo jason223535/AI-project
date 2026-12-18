@@ -1,0 +1,176 @@
+"""常見電阻、電容的外觀插圖(示意,非等比例)。
+
+全部用 matplotlib 的基本圖形畫成,不使用任何照片,沒有版權問題。
+每格畫一種元件,格內座標約為 x、y ∈ [-1, 1]。
+"""
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
+
+LEAD = "#8c8c8c"     # 引腳
+METAL = "#c9cdd1"    # 端電極、鋁殼
+INK = "#1f1f1f"
+
+
+def _grid(n_cols, labels):
+    """建立 2 列 × n_cols 欄的畫格,每格下方標上元件名稱。"""
+    fig, axes = plt.subplots(2, n_cols, figsize=(1.75 * n_cols, 3.3))
+    axes = axes.ravel()
+    for ax in axes:
+        ax.set_xlim(-1, 1)
+        ax.set_ylim(-1.15, 1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+    for ax, lab in zip(axes, labels):
+        ax.text(0, -1.12, lab, ha="center", va="top", fontsize=9.5, color=INK, linespacing=1.35)
+    for ax in axes[len(labels):]:
+        ax.set_visible(False)
+    fig.subplots_adjust(wspace=0.12, hspace=0.42, left=0.01, right=0.99, top=0.99, bottom=0.1)
+    return fig, axes
+
+
+def _box(ax, x, y, w, h, fc, ec=INK, r=0.0, lw=0.8, z=2):
+    style = f"round,pad=0,rounding_size={r}" if r else "square,pad=0"
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=style, fc=fc, ec=ec, lw=lw, zorder=z))
+
+
+def _lead(ax, xs, ys, lw=1.6):
+    ax.plot(xs, ys, color=LEAD, lw=lw, solid_capstyle="round", zorder=1)
+
+
+# ==================== 電阻 ====================
+
+def _axial(ax, body, bands, gaps):
+    """軸向引腳電阻:body 為本體色,bands 為色環顏色,gaps 為各環位置。"""
+    _lead(ax, [-0.98, 0.98], [0.15, 0.15])
+    _box(ax, -0.58, -0.08, 1.16, 0.46, body, r=0.2)
+    for x, c in zip(gaps, bands):
+        ax.add_patch(Rectangle((x, -0.08), 0.085, 0.46, fc=c, ec="none", zorder=3))
+
+
+def r_parts(save):
+    labels = ["碳膜電阻\n(4 環)", "金屬膜電阻\n(5 環)", "晶片電阻\n(SMD,印 472)", "水泥電阻",
+              "半固定可變電阻\n(Trimmer)", "合金分流電阻\n(Shunt)", "NTC 熱敏電阻"]
+    fig, ax = _grid(4, labels)
+
+    # 碳膜:米色本體,黃紫紅金 = 4.7 kΩ ±5%
+    _axial(ax[0], "#e3cfa3", ["#f2c12e", "#7b3fa0", "#c8372d", "#c9a227"], [-0.36, -0.2, -0.04, 0.3])
+    # 金屬膜:淺藍本體,棕黑黑紅棕 = 10 kΩ ±1%
+    _axial(ax[1], "#8fb3d1", ["#6b3a1d", "#111111", "#111111", "#c8372d", "#6b3a1d"],
+           [-0.4, -0.25, -0.1, 0.05, 0.32])
+
+    # 晶片電阻:黑色本體、兩端金屬電極、白字
+    a = ax[2]
+    _box(a, -0.62, -0.15, 1.24, 0.62, "#262626")
+    for x in (-0.62, 0.42):
+        _box(a, x, -0.15, 0.2, 0.62, METAL, z=3)
+    a.text(0, 0.16, "472", color="white", ha="center", va="center", fontsize=11, family="DejaVu Sans Mono", zorder=4)
+
+    # 水泥電阻:白色長方塊、兩端引腳
+    a = ax[3]
+    _lead(a, [-0.98, 0.98], [0.15, 0.15])
+    _box(a, -0.66, -0.13, 1.32, 0.56, "#f2f0ea")
+    a.text(0, 0.15, "5W 10ΩJ", ha="center", va="center", fontsize=8, color="#444", zorder=4)
+
+    # 半固定可變電阻:方形本體、圓形調整鈕、三支腳
+    a = ax[4]
+    for x in (-0.3, 0, 0.3):
+        _lead(a, [x, x], [-0.85, -0.25])
+    _box(a, -0.45, -0.3, 0.9, 0.9, "#3f6fa6", r=0.05)
+    a.add_patch(Circle((0, 0.15), 0.3, fc="#f4f4f4", ec=INK, lw=0.8, zorder=3))
+    a.plot([-0.2, 0.2], [0.15, 0.15], color=INK, lw=1.6, zorder=4)
+    a.plot([0, 0], [-0.05, 0.35], color=INK, lw=1.6, zorder=4)
+    a.text(0.36, 0.5, "103", fontsize=6.5, color="white", ha="right", va="center", zorder=4)
+
+    # 合金分流電阻:金屬片,兩端折下當焊腳
+    a = ax[5]
+    a.add_patch(Polygon([(-0.8, -0.35), (-0.62, -0.35), (-0.55, 0.2), (0.55, 0.2), (0.62, -0.35),
+                         (0.8, -0.35), (0.7, 0.42), (-0.7, 0.42)], closed=True,
+                        fc="#c98b5a", ec=INK, lw=0.8, zorder=2))
+    a.text(0, 0.31, "R005", ha="center", va="center", fontsize=8, color=INK, zorder=3)
+
+    # NTC:環氧樹脂圓珠、兩條引腳
+    a = ax[6]
+    _lead(a, [-0.12, -0.12], [-0.9, 0.25])
+    _lead(a, [0.12, 0.12], [-0.9, 0.25])
+    a.add_patch(Circle((0, 0.4), 0.3, fc="#2c2c2c", ec=INK, lw=0.8, zorder=3))
+    a.text(0, 0.4, "103", color="white", ha="center", va="center", fontsize=7.5, zorder=4)
+
+    save(fig, "r_parts")
+
+
+# ==================== 電容 ====================
+
+def _radial_can(ax, x0, w, h, sleeve, stripe, text, y0=-0.3):
+    """直立式圓柱電容(側視):sleeve 為外皮色,stripe 為負極色帶。"""
+    _lead(ax, [x0 + w * 0.3, x0 + w * 0.3], [-0.98, y0])          # 長腳:+
+    _lead(ax, [x0 + w * 0.7, x0 + w * 0.7], [-0.8, y0])           # 短腳:−
+    _box(ax, x0, y0, w, h, sleeve, r=0.06)
+    ax.add_patch(Rectangle((x0 + w * 0.68, y0), w * 0.24, h, fc=stripe, ec="none", zorder=3))
+    for k in range(3):
+        ax.text(x0 + w * 0.8, y0 + h * (0.22 + 0.28 * k), "−", ha="center", va="center",
+                fontsize=8, color="#333", zorder=4)
+    ax.text(x0 + w * 0.36, y0 + h / 2, text, rotation=90, ha="center", va="center",
+            fontsize=7, color="white", zorder=4)
+
+
+def c_parts(save):
+    labels = ["積層陶瓷電容\n(MLCC,不印字)", "陶瓷圓片電容\n(印 104)", "鋁電解電容\n(側視、頂部防爆紋)",
+              "SMD 鋁電解電容\n(頂視)", "鉭電容\n(色帶 = 正極)", "薄膜電容", "超級電容"]
+    fig, ax = _grid(4, labels)
+
+    # MLCC:淺褐色本體,兩端金屬電極,沒有印字
+    a = ax[0]
+    _box(a, -0.55, -0.1, 1.1, 0.55, "#c9a77a")
+    for x in (-0.55, 0.37):
+        _box(a, x, -0.1, 0.18, 0.55, METAL, z=3)
+
+    # 陶瓷圓片電容:橘褐色圓片、兩條徑向引腳
+    a = ax[1]
+    _lead(a, [-0.18, -0.18], [-0.95, 0.15])
+    _lead(a, [0.18, 0.18], [-0.95, 0.15])
+    a.add_patch(Circle((0, 0.38), 0.42, fc="#d27f36", ec=INK, lw=0.8, zorder=3))
+    a.text(0, 0.38, "104", ha="center", va="center", fontsize=10, color="#2a1a0a", zorder=4)
+
+    # 鋁電解電容:側視圓柱 + 右上角頂視(K 字防爆紋)
+    a = ax[2]
+    _radial_can(a, -0.7, 0.8, 1.2, "#2d3d5c", "#c9ced6", "100µF 25V")
+    a.add_patch(Circle((0.62, 0.55), 0.3, fc=METAL, ec=INK, lw=0.8, zorder=3))
+    a.plot([0.62, 0.62], [0.33, 0.77], color="#666", lw=1, zorder=4)
+    a.plot([0.62, 0.79], [0.55, 0.72], color="#666", lw=1, zorder=4)
+    a.plot([0.62, 0.79], [0.55, 0.38], color="#666", lw=1, zorder=4)
+    a.text(0.62, 0.12, "頂部", ha="center", va="center", fontsize=6.5, color="#555")
+
+    # SMD 鋁電解:黑色底座(正極側兩角切角)、鋁殼、負極黑色半月標記
+    a = ax[3]
+    for x in (-0.85, 0.6):
+        _box(a, x, -0.02, 0.25, 0.24, METAL, z=1)
+    a.add_patch(Polygon([(-0.45, -0.55), (0.6, -0.55), (0.6, 0.75), (-0.45, 0.75), (-0.62, 0.58), (-0.62, -0.38)],
+                        closed=True, fc="#2a2a2a", ec=INK, lw=0.8, zorder=2))
+    a.add_patch(Circle((0, 0.1), 0.5, fc=METAL, ec=INK, lw=0.8, zorder=3))
+    # 負極標記是弓形(圓弧 + 弦),不是扇形
+    ang = np.radians(np.linspace(-58, 58, 40))
+    seg = np.column_stack([0.5 * np.cos(ang), 0.1 + 0.5 * np.sin(ang)])
+    a.add_patch(Polygon(seg, closed=True, fc="#2a2a2a", ec=INK, lw=0.8, zorder=4))
+    a.text(-0.08, 0.1, "47", ha="center", va="center", fontsize=8, color=INK, zorder=5)
+    a.text(-0.82, 0.55, "+", ha="center", va="center", fontsize=9, color=INK)
+
+    # 鉭電容:黃色模壓本體,正極端有色帶
+    a = ax[4]
+    for x in (-0.66, 0.5):
+        _box(a, x, -0.08, 0.16, 0.5, "#a9a9a9", z=1)
+    _box(a, -0.55, -0.12, 1.1, 0.58, "#e7b53b")
+    a.add_patch(Rectangle((-0.55, -0.12), 0.14, 0.58, fc="#7a4a1c", ec="none", zorder=3))
+    a.text(0.07, 0.17, "106\n16V", ha="center", va="center", fontsize=7.5, color="#3a2a0a", linespacing=1.1, zorder=4)
+
+    # 薄膜電容:方形塑膠殼、兩條引腳
+    a = ax[5]
+    _lead(a, [-0.3, -0.3], [-0.95, -0.2])
+    _lead(a, [0.3, 0.3], [-0.95, -0.2])
+    _box(a, -0.6, -0.25, 1.2, 0.85, "#e3c443", r=0.04)
+    a.text(0, 0.18, "104J\n100V", ha="center", va="center", fontsize=8, color="#3a3010", linespacing=1.2, zorder=4)
+
+    # 超級電容:圓柱、負極色帶
+    _radial_can(ax[6], -0.4, 0.8, 1.2, "#3b3b3b", "#9a9a9a", "2.7V 10F")
+
+    save(fig, "c_parts")
