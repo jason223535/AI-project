@@ -1,0 +1,185 @@
+<section class="chapter" data-title="保險絲" data-en="FUSE">
+
+<p class="lead">保險絲是電路裡故意做得最弱的一段導體。電流太大時它先燒斷,把電路切開,保護後面的導線和元件不會過熱起火。它的工作只有一次,但要在對的時間動作:平常的開機湧浪和突波不能讓它斷,真正的短路和過載又要確實切開。</p>
+
+<h2 id="f-symbol">符號與外觀</h2>
+<figure>
+  <img class="w70" src="build/fig/f_symbols.svg">
+  <figcaption>圖 5-1 保險絲的電路符號。PPTC 的符號和 PTC 熱敏電阻相同,旁邊標 +t°。</figcaption>
+</figure>
+<figure>
+  <img class="w80" src="build/fig/f_parts.svg">
+  <figcaption>圖 5-2 常見保險絲的外觀(示意,非等比例)。</figcaption>
+</figure>
+<p>最常見的是 5 × 20 mm 的管狀保險絲,兩端金屬帽,中間是玻璃或陶瓷管。玻璃管看得到裡面的熔絲,斷了一眼就知道;陶瓷管裡面常填石英砂,用來吸收斷開時的電弧,能切斷的電流大得多,所以電源輸入端多用陶瓷管。圓形微型保險絲 (TR5) 是一個小黑圓筒,兩支腳直接焊在板子上。SMD 晶片保險絲外形和晶片電阻差不多,常用在直流電源和電池電路。汽車用的片式保險絲以顏色區分額定電流。自恢復保險絲 (PPTC) 看起來像一片黃色或綠色的扁平元件,也有 SMD 款,動作後會自己恢復,不用更換。實物照片見照片 5-1。</p>
+
+<figure class="photos"><div class="grid">
+<div><img src="photos/f_5x20.jpg"><span>5×20 mm:玻璃管、填砂、陶瓷管</span></div>
+<div><img src="photos/f_ceramic.jpg"><span>陶瓷管 6×32 mm</span></div>
+<div><img src="photos/f_holder.jpg"><span>PCB 上的保險絲座(AC 輸入)</span></div>
+<div><img src="photos/f_smd.jpg"><span>SMD 保險絲</span></div>
+<div><img src="photos/f_pptc.jpg"><span>PPTC 自恢復保險絲</span></div>
+<div><img src="photos/f_blade.jpg"><span>汽車片狀保險絲(已熔斷)</span></div>
+<div><img src="photos/f_nh.jpg"><span>NH 刀型保險絲(配電用)</span></div>
+<div><img src="photos/f_blown.jpg"><span>熔斷後的玻璃管保險絲</span></div>
+</div><figcaption>照片 5-1 常見保險絲的外觀</figcaption></figure>
+
+<h2 id="f-principle">工作原理</h2>
+<h3>熔化</h3>
+<p>熔絲本身有一點電阻,電流流過就發熱,功率是 <i>I</i>²<i>R</i>。正常電流下,熱量從兩端金屬帽和管身散出去,熔絲溫度維持在熔點以下。電流變大,發熱比散熱快,熔絲溫度一路上升,到熔點就斷開。熔絲常用銀、銅或銅合金,有些在中段鍍一點錫,利用錫和銅擴散成合金後熔點降低的效應(M 效應),讓熔斷點集中在固定位置。</p>
+<p>電流很大時,熔絲在幾毫秒內就熔化,熱量根本來不及散出去,幾乎全部留在熔絲裡。這時熔化需要的能量是固定的,和電流大小無關,只看電流平方對時間的積分。這個值叫熔化 I²t (Melting I²t),是保險絲最重要的參數之一。</p>
+<div class="formula"><i>I</i>²<i>t</i> = ∫ <i>i</i>²(<i>t</i>) <i>dt</i>
+  <span class="note">短時間(約 10 ms 以下)內,熔斷所需的 I²t 近似為常數;時間越長,散熱的影響越大</span></div>
+
+<h3>電弧與分斷能力</h3>
+<p>熔絲斷開的那一刻,電流並不會立刻停止。斷口兩端的電壓瞬間升高,把空氣或金屬蒸氣游離,形成電弧,電流經過電弧繼續流。保險絲要把這個電弧熄滅,電流才真正被切斷。所以保險絲的動作分成兩段:熔絲熔化之前的熔化時間 (Pre-arcing Time),和熔化之後的電弧時間 (Arcing Time),兩段加起來是總動作時間。</p>
+<figure>
+  <img class="w90" src="build/fig/f_arc.svg">
+  <figcaption>圖 5-3 交流短路時保險絲的動作過程(示意)。大電流下保險絲在電流還沒爬到預期峰值之前就熔斷並截斷電流,這叫限流作用。</figcaption>
+</figure>
+<p>電弧能不能熄滅,取決於線路能提供多大的電流和電壓。保險絲能安全切斷的最大電流叫分斷能力 (Breaking Capacity)。超過這個值,電弧熄不掉,管子可能炸裂、噴出熔融金屬,或電弧持續燒下去。陶瓷管填石英砂,是讓砂子吸收電弧的熱量並把它切成很多細小的電弧,所以分斷能力比玻璃管高很多。</p>
+<p>額定電壓也是同一件事:它是保險絲能可靠熄弧的最高電壓,不是平常的絕緣電壓。250 V 的保險絲可以用在 12 V 電路上,反過來不行。直流比交流難切斷,因為交流電流每半個週期會過零一次,電弧會自然熄滅;直流沒有過零點,所以同一顆保險絲的直流額定電壓通常比交流低。</p>
+
+<h2 id="f-tcc">時間-電流特性</h2>
+<p>保險絲多快熔斷,和電流大小有關,畫成圖就是時間-電流特性曲線。電流只比額定值大一點,可能要幾十分鐘甚至幾小時才斷;電流是額定值的十倍,幾毫秒就斷。同樣的額定電流,依熔斷速度分成快斷 (F) 和慢斷 (T) 兩類,也有更快的 FF 和更慢的 TT。</p>
+<figure>
+  <img class="w80" src="build/fig/f_tcc.svg">
+  <figcaption>圖 5-4 2 A 快斷與慢斷保險絲的時間-電流特性(示意)。慢斷型在數倍額定電流的區間明顯比較能撐,這段正是開機湧浪所在的範圍。</figcaption>
+</figure>
+<p>慢斷保險絲的熔絲做得比較粗,或繞在一根芯上、中間加一顆焊錫球,熱容量比較大,短時間的大電流不容易讓它熔斷,但持續過載時仍然會斷。它適合有開機湧浪的負載,例如有大電容的電源輸入、馬達和變壓器。快斷保險絲適合對過電流比較敏感、沒有明顯湧浪的電路,例如半導體或量測儀器的保護。</p>
+<p>IEC 60127-2 對 5 × 20 mm 保險絲的每一種規格都規定了幾個電流倍數下的動作時間範圍。下表節錄兩種常見規格頁的要求,可以看出 F 和 T 的差別主要在 2.75 倍到 10 倍額定電流之間:</p>
+<table>
+  <caption>表 5-1 5 × 20 mm 保險絲的動作時間要求(節錄,引用前請對照標準原文)</caption>
+  <thead><tr><th>電流 / 額定電流</th><th class="c">F(快斷,高分斷)</th><th class="c">T(慢斷,低分斷)</th></tr></thead>
+  <tbody>
+    <tr><td>1.5 倍</td><td class="c">至少 1 h 不熔斷</td><td class="c">至少 1 h 不熔斷</td></tr>
+    <tr><td>2.1 倍</td><td class="c">30 min 內熔斷</td><td class="c">2 min 內熔斷</td></tr>
+    <tr><td>2.75 倍</td><td class="c">10 ms ~ 2 s</td><td class="c">200 ms ~ 10 s</td></tr>
+    <tr><td>4 倍</td><td class="c">3 ms ~ 300 ms</td><td class="c">40 ms ~ 3 s</td></tr>
+    <tr><td>10 倍</td><td class="c">20 ms 以下</td><td class="c">10 ms ~ 300 ms</td></tr>
+  </tbody>
+</table>
+<p>要注意「額定電流」在不同體系下意義不一樣。IEC 60127 的保險絲在 1.5 倍額定電流下至少一小時不斷,北美 UL 248-14 的保險絲則是以 100% 額定電流可以長期通過、超過 135% 要在一定時間內熔斷來定義。所以同樣標 2 A,兩種保險絲在同一個電流下的表現不同,不能只看數字直接互換。</p>
+
+<h2 id="f-param">datasheet 上的參數</h2>
+<table>
+  <thead><tr><th style="width:24%">參數</th><th>意義</th><th style="width:32%">注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>額定電流 I<sub>N</sub></td><td>保險絲標示的電流值</td><td>不是建議的工作電流;要照降額使用</td></tr>
+    <tr><td>額定電壓</td><td>能可靠熄弧的最高電壓</td><td>交流、直流分開標示</td></tr>
+    <tr><td>分斷能力</td><td>在額定電壓下能安全切斷的最大電流</td><td>5 × 20 mm 250 V:L 約 35 A、E 150 A、H 1500 A</td></tr>
+    <tr><td>熔化 I²t</td><td>熔絲開始熔化所需的 I²t</td><td>用來評估湧浪與脈衝會不會讓它熔斷</td></tr>
+    <tr><td>總動作 I²t</td><td>從開始到電流切斷的 I²t</td><td>評估下游元件和導線要承受的能量</td></tr>
+    <tr><td>冷電阻 / 電壓降</td><td>額定電流下保險絲兩端的壓降</td><td>小電流保險絲電阻可達數 Ω,低壓電路要算進去</td></tr>
+    <tr><td>功耗</td><td>額定電流下的發熱</td><td>影響保險絲座和周圍元件的溫升</td></tr>
+    <tr><td>溫度降額曲線</td><td>環境溫度對可承載電流的影響</td><td>溫度越高,可用電流越低</td></tr>
+  </tbody>
+</table>
+<p>管狀保險絲的標示通常照「速度、電流、分斷能力、電壓」的順序印,例如 <code>T2AL250V</code> 就是慢斷、2 A、低分斷能力、250 V。<code>F3.15AH250V</code> 則是快斷、3.15 A、高分斷能力。</p>
+
+<h2 id="f-select">選用步驟</h2>
+<p>選保險絲大致要對四件事:正常電流下不會斷、開機湧浪下不會斷、故障時會斷,而且斷得掉。</p>
+<p>第一步是正常工作電流。保險絲不能用到滿額,一般讓最大持續電流不超過額定電流的 75% 左右,再依環境溫度查降額曲線。電源的輸入電流要用最低輸入電壓、滿載時的有效值來算。</p>
+<p>第二步是湧浪。算出湧浪脈衝的 I²t,和保險絲的熔化 I²t 比較。湧浪會在每次開機時發生,熔絲每次都被加熱一下,累積久了會疲勞,所以脈衝 I²t 只能用到熔化 I²t 的一小部分。廠商的應用文件通常建議,數萬次開關週期下不要超過熔化 I²t 的 20~30%。</p>
+<div class="formula">指數衰減:<i>I</i>²<i>t</i> = <span class="frac"><span><i>I</i><sub>p</sub>² · <i>τ</i></span><span>2</span></span>&emsp;&emsp;半正弦:<i>I</i>²<i>t</i> = <span class="frac"><span><i>I</i><sub>p</sub>² · <i>t</i><sub>p</sub></span><span>2</span></span>&emsp;&emsp;方波:<i>I</i>²<i>t</i> = <i>I</i><sub>p</sub>² · <i>t</i><sub>p</sub>
+  <span class="note">I<sub>p</sub>:脈衝峰值;τ:指數衰減時間常數;t<sub>p</sub>:脈寬</span></div>
+<p>第三步是故障時要斷。估算短路或過載時的電流,從時間-電流曲線確認保險絲能在可接受的時間內熔斷。第四步是斷得掉:分斷能力要大於電路可能出現的最大故障電流,額定電壓要高於電路電壓。</p>
+<div class="box ex"><span class="t">算一次:電源輸入保險絲</span>
+<p>一台 100~240 V 寬電壓輸入的電源,最低輸入電壓時的輸入電流有效值為 1.0 A,機殼內溫度約 60 °C,查得降額係數 0.9:</p>
+<p>需要的額定電流 ≥ 1.0 / (0.75 × 0.9) ≈ 1.5 A,取 2 A。<br>
+湧浪:264 V 輸入時峰值約 373 V,冷態 NTC 加線路電阻約 5.5 Ω,湧浪峰值 ≈ 68 A;濾波電容 100 µF,衰減時間常數 τ ≈ 5.5 Ω × 100 µF = 0.55 ms。<br>
+<i>I</i>²<i>t</i> ≈ 68² × 0.55 ms / 2 ≈ 1.3 A²s。假設 T2A 的熔化 I²t 為 12 A²s,比例約 11%,在 20% 以內,可以用。同額定的快斷保險絲熔化 I²t 通常只有它的幾分之一,就不適合。</p></div>
+
+<h2 id="f-pptc">自恢復保險絲 (PPTC)</h2>
+<h3>原理</h3>
+<p>PPTC (Polymeric Positive Temperature Coefficient) 是把碳黑導電粒子混在結晶性高分子裡做成的。常溫下高分子是結晶狀態,碳黑粒子連成導電鏈,電阻很低。電流過大時元件發熱,溫度到達高分子的熔點附近,材料膨脹,導電鏈被拉斷,電阻在很窄的溫度範圍內跳升好幾個數量級,電流就被限制住了。把電源移除、元件冷卻後,高分子重新結晶,導電鏈恢復,電阻回到低值。</p>
+<figure>
+  <img class="w100" src="build/fig/f_pptc.svg">
+  <figcaption>圖 5-5 PPTC 的電阻-溫度特性與維持電流的溫度降額(示意)。</figcaption>
+</figure>
+<p>PPTC 動作後並沒有真的斷開,而是變成一個高電阻,靠自己發熱維持在高溫狀態。這時它兩端承受幾乎全部的電源電壓,仍然有一點電流流過:</p>
+<div class="formula"><i>I</i><sub>leak</sub> ≈ <span class="frac"><span><i>P</i><sub>d</sub></span><span><i>V</i></span></span>
+  <span class="note">P<sub>d</sub>:動作狀態下的功耗(datasheet 標示,常見 0.5~1 W);V:元件兩端電壓</span></div>
+<p>以 5 V、P<sub>d</sub> = 0.8 W 為例,動作後仍有約 160 mA 流過,這對某些電路來說並不算小。而且只要故障沒有排除、電源沒有移除,它就一直維持在這個狀態,不會自己恢復。</p>
+
+<h3>datasheet 上的參數</h3>
+<table>
+  <thead><tr><th style="width:24%">參數</th><th>意義</th><th style="width:32%">注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>維持電流 I<sub>hold</sub></td><td>在 25 °C 下保證不動作的最大電流</td><td>環境溫度升高時下降很多</td></tr>
+    <tr><td>動作電流 I<sub>trip</sub></td><td>在 25 °C 下保證會動作的最小電流</td><td>約為 I<sub>hold</sub> 的 2 倍;兩者之間不保證</td></tr>
+    <tr><td>最大電壓 V<sub>max</sub></td><td>動作狀態下可承受的最高電壓</td><td>多數為 6~60 V</td></tr>
+    <tr><td>最大電流 I<sub>max</sub></td><td>動作時可承受的最大故障電流</td><td>超過可能損壞</td></tr>
+    <tr><td>動作時間</td><td>在指定電流下動作所需的時間</td><td>從數 ms 到數十秒,和電流與溫度有關</td></tr>
+    <tr><td>R<sub>min</sub> / R<sub>1max</sub></td><td>出廠電阻範圍 / 動作或回焊後一小時的最大電阻</td><td>每次動作後電阻會略為上升</td></tr>
+  </tbody>
+</table>
+<p>I<sub>hold</sub> 和 I<sub>trip</sub> 之間差了一倍,而且都隨環境溫度變化。在 60 °C 的機殼內,一顆標 1.1 A 的 PPTC 能維持的電流可能只剩 0.8 A 左右;低溫時則要更大的電流才會動作。PPTC 適合當「限流」用,不適合當精確的過電流門檻。</p>
+
+<h2 id="f-types">種類比較</h2>
+<table>
+  <caption>表 5-2 常見保險絲比較(數值為典型範圍)</caption>
+  <thead><tr><th style="width:15%">種類</th><th style="width:15%">電流範圍</th><th style="width:13%">電壓</th><th style="width:15%">分斷能力</th><th style="width:20%">特點</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td>玻璃管</td><td>數十 mA ~ 10 A</td><td>125 ~ 250 V</td><td>低(數十 A)</td><td>便宜、可目視檢查</td><td>二次側、低故障電流電路</td></tr>
+    <tr><td>陶瓷管<br>(填砂)</td><td>數百 mA ~ 數十 A</td><td>250 ~ 500 V</td><td>高(數百 ~ 1500 A 以上)</td><td>分斷能力高</td><td>電源輸入、市電一次側</td></tr>
+    <tr><td>圓形微型<br>(TR5 等)</td><td>數十 mA ~ 6.3 A</td><td>250 V</td><td>低 ~ 中</td><td>直接焊在 PCB 上</td><td>小型電源、家電控制板</td></tr>
+    <tr><td>SMD 晶片</td><td>數十 mA ~ 數十 A</td><td>24 ~ 125 V 為主</td><td>數十 A ~ 數百 A</td><td>體積小、可自動化生產</td><td>直流電源、電池、介面埠</td></tr>
+    <tr><td>片式<br>(汽車用)</td><td>1 ~ 40 A</td><td>32 ~ 58 V<sub>dc</sub></td><td>依規格</td><td>插拔方便、顏色辨識</td><td>車用與 12/24 V 系統</td></tr>
+    <tr><td>PPTC</td><td>數十 mA ~ 數 A</td><td>6 ~ 60 V 為主</td><td>依 I<sub>max</sub></td><td>可自動恢復、動作慢、受溫度影響大</td><td>USB 埠、電池組、馬達、介面保護</td></tr>
+  </tbody>
+</table>
+<p>另外還有電子保險絲 (eFuse),用 MOSFET 加上電流偵測做成的積體電路,動作快、門檻精準,也能限制開機湧浪,常用在伺服器和熱插拔電路。它的原理屬於半導體電路,這裡不展開。</p>
+
+<h2 id="f-app">典型應用電路</h2>
+<figure>
+  <div class="two" style="align-items:flex-end">
+    <div><img style="height:32mm" src="build/fig/f_ac.svg"><div class="small">(a) 交流電源輸入</div></div>
+    <div><img style="height:28mm" src="build/fig/f_usb.svg"><div class="small">(b) USB 埠的自恢復保險絲</div></div>
+  </div>
+  <figcaption>圖 5-6 保險絲的兩個基本應用位置。</figcaption>
+</figure>
+
+<h3>(a) 交流電源輸入</h3>
+<p>保險絲放在電源輸入的最前面,在 MOV、X 電容和 EMI 濾波器之前,這樣後面任何一個元件短路,保險絲都能把電源切開。這也表示突波打進來時,MOV 吸收的突波電流會先流過保險絲。8/20 µs 波形的 ∫<i>i</i>²<i>dt</i> 約等於峰值平方乘以 12 µs,600 A 的突波大約是 4.3 A²s,已經和小額定保險絲的熔化 I²t 同一個量級。所以做突波測試時保險絲熔斷並不少見,選保險絲時要把 MOV 會通過的突波也算進去。</p>
+
+<h3>(b) 直流電源與介面埠</h3>
+<p>USB、電池組、外接感測器這類會被使用者插拔、可能短路的介面,常用 PPTC 保護。外部短路時 PPTC 動作限流,排除短路後自己恢復,不用開機殼換零件。PPTC 動作慢,通常要搭配 TVS 處理突波和 ESD,兩者分工:TVS 處理快速的過電壓,PPTC 處理持續的過電流,也保護 TVS 不會因為持續過電壓而燒毀。</p>
+
+<h2 id="f-fail">失效模式</h2>
+<table>
+  <thead><tr><th style="width:22%">失效模式</th><th>原因</th><th style="width:34%">現象 / 特徵</th></tr></thead>
+  <tbody>
+    <tr><td>誤熔斷</td><td>選得太小,或湧浪 I²t 佔熔化 I²t 比例太高</td><td>使用一段時間後偶發熔斷,熔絲常只是在中間斷開,管內乾淨</td></tr>
+    <tr><td>熔絲疲勞</td><td>反覆的開機湧浪或負載脈衝</td><td>熔化 I²t 逐漸下降,最後在正常操作中熔斷</td></tr>
+    <tr><td>無法分斷</td><td>故障電流超過分斷能力,或電壓超過額定</td><td>管子炸裂、內部燻黑、電弧持續,可能波及周圍</td></tr>
+    <tr><td>該斷不斷</td><td>選得太大,或故障電流不夠大</td><td>線路或元件過熱、燒毀,保險絲完好</td></tr>
+    <tr><td>接觸不良</td><td>保險絲座彈片鬆弛、氧化</td><td>接觸點發熱、變色,可能比保險絲本身更早出問題</td></tr>
+    <tr><td>PPTC 電阻上升</td><td>多次動作、高溫回焊</td><td>常溫電阻變大,壓降與發熱增加,在接近 I<sub>hold</sub> 時更容易誤動作</td></tr>
+  </tbody>
+</table>
+<p>熔斷的保險絲本身就能透露原因。熔絲只在中間斷一小段,管內乾淨,通常是長時間小倍數過載或疲勞;熔絲整條汽化、管壁燻黑甚至有金屬沉積,通常是短路大電流。維修時先看保險絲,再換新的,不要只換不查。</p>
+
+<h2 id="f-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">把保險絲的額定電流當成工作電流</span>
+<p>額定電流是保險絲的標示值,不是它能長期舒服工作的電流。工作電流要先打折,再考慮環境溫度、保險絲座的散熱和湧浪,最後才回頭挑額定值。</p></div>
+<div class="box warn"><span class="t">換保險絲時只看電流,不看速度和分斷能力</span>
+<p>T2AH250V 換成 F2AL250V,外觀一樣、額定電流一樣,但一個可能每次開機就斷,另一個在短路時可能炸開。維修和替代料都要四個參數一起對。</p></div>
+<p>保險絲的電阻不是零。小電流的保險絲冷電阻可能有幾 Ω,在低壓大電流電路中會造成明顯壓降和發熱,電流越大越明顯。</p>
+<p>PPTC 不是保險絲的替代品。它有最大電壓限制、動作後仍有漏電流、門檻受溫度影響大,也不適合需要確實切斷電路的位置。市電一次側的過電流保護,仍然要用一般保險絲。</p>
+<p>直流電路要看保險絲的直流額定電壓。只標交流 250 V 的保險絲,直流能可靠分斷的電壓可能低很多,尤其是電池、太陽能和直流母線這類能提供大電流、又沒有過零點的系統。</p>
+<p>保險絲的位置決定了它保護的範圍。放在分支之前,只能保護總線;某一個分支的負載很小,總保險絲可能根本感覺不到那個分支短路。需要時每個分支要有自己的保護。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>發熱</td><td>P = I²R</td></tr>
+  <tr><td>I²t</td><td>I²t = ∫i²dt;短時間內熔化 I²t 近似常數</td></tr>
+  <tr><td>脈衝 I²t</td><td>指數 I<sub>p</sub>²τ/2;半正弦 I<sub>p</sub>²t<sub>p</sub>/2;方波 I<sub>p</sub>²t<sub>p</sub></td></tr>
+  <tr><td>8/20 µs 突波</td><td>∫i²dt ≈ I<sub>p</sub>² × 12 µs</td></tr>
+  <tr><td>持續電流</td><td>I<sub>N</sub> ≥ I<sub>rms</sub> / (0.75 × 溫度降額係數)</td></tr>
+  <tr><td>湧浪</td><td>脈衝 I²t ≤ 熔化 I²t × 20~30%(依廠商建議)</td></tr>
+  <tr><td>分斷</td><td>分斷能力 > 預期故障電流;額定電壓 ≥ 電路電壓</td></tr>
+  <tr><td>PPTC 動作後漏電流</td><td>I<sub>leak</sub> ≈ P<sub>d</sub> / V</td></tr>
+</tbody></table></div>
+
+</section>

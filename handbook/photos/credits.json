@@ -154,5 +154,53 @@
   "artist": "Michael Schmid",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Varistor_S14K385_photo.jpg"
+ },
+ "f_5x20": {
+  "title": "File:Different Types of 5x20 Fuses.jpg",
+  "artist": "Medvedev",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Different_Types_of_5x20_Fuses.jpg"
+ },
+ "f_ceramic": {
+  "title": "File:10A ceramic 6x32 fuse.JPG",
+  "artist": "Dmitry G",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:10A_ceramic_6x32_fuse.JPG"
+ },
+ "f_holder": {
+  "title": "File:AC IN (3101122641).jpg",
+  "artist": "walknboston",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:AC_IN_(3101122641).jpg"
+ },
+ "f_smd": {
+  "title": "File:SMD-Sicherung Wickmann DSC00572 wp.jpg",
+  "artist": "Smial",
+  "license": "FAL",
+  "page": "https://commons.wikimedia.org/wiki/File:SMD-Sicherung_Wickmann_DSC00572_wp.jpg"
+ },
+ "f_blade": {
+  "title": "File:Broke Fuse.jpg",
+  "artist": "A7N8X",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Broke_Fuse.jpg"
+ },
+ "f_pptc": {
+  "title": "File:Photo-Polyswitch.jpg",
+  "artist": "Shaddack",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Photo-Polyswitch.jpg"
+ },
+ "f_nh": {
+  "title": "File:NH 1 2 3.jpg",
+  "artist": "Widar23",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:NH_1_2_3.jpg"
+ },
+ "f_blown": {
+  "title": "File:G-Sicherung ausgelöst.png",
+  "artist": "SLXViper",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:G-Sicherung_ausgel%C3%B6st.png"
  }
 }

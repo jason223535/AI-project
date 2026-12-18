@@ -777,6 +777,153 @@ def s_parts():
     parts.s_parts(save)
 
 
+# ==================== 保險絲 ====================
+
+def f_symbols():
+    """保險絲(IEC、ANSI)與自恢復保險絲的符號。"""
+    fig, axes = plt.subplots(1, 3, figsize=(5.4, 1.5))
+    k = dict(color="#1f1f1f", lw=1.4, solid_capstyle="round")
+    for a in axes:
+        a.set_xlim(-1.2, 1.2); a.set_ylim(-0.75, 0.6); a.set_aspect("equal"); a.axis("off")
+    a = axes[0]
+    a.plot([-1.1, 1.1], [0, 0], **k)
+    a.add_patch(Rectangle((-0.5, -0.18), 1.0, 0.36, fc="none", ec="#1f1f1f", lw=1.4))
+    a.text(0, -0.7, "保險絲 (IEC)", ha="center", fontsize=9)
+    a = axes[1]
+    a.plot([-1.1, -0.5], [0, 0], **k); a.plot([0.5, 1.1], [0, 0], **k)
+    x = np.linspace(-0.5, 0.5, 100)
+    a.plot(x, 0.2 * np.sin(x * 2 * np.pi), **k)
+    a.text(0, -0.7, "保險絲 (ANSI)", ha="center", fontsize=9)
+    a = axes[2]
+    a.plot([-1.1, -0.5], [0, 0], **k); a.plot([0.5, 1.1], [0, 0], **k)
+    a.add_patch(Rectangle((-0.5, -0.18), 1.0, 0.36, fc="none", ec="#1f1f1f", lw=1.4))
+    a.plot([-0.45, -0.25, 0.45], [-0.38, -0.38, 0.38], **k)
+    a.text(0.55, 0.3, "+t°", fontsize=8.5)
+    a.text(0, -0.7, "自恢復保險絲 (PPTC)", ha="center", fontsize=9)
+    fig.subplots_adjust(wspace=0.05, left=0, right=1, top=1, bottom=0)
+    save(fig, "f_symbols")
+
+
+def f_tcc():
+    """2 A 快斷與慢斷保險絲的時間-電流特性(示意)。"""
+    fig, ax = plt.subplots(figsize=(6.0, 3.0))
+    In = 2.0
+    pts = {
+        "F 2 A(快斷)": [(1.55, 3e4), (1.7, 3000), (2.1, 3), (2.75, 0.12), (4, 0.02), (10, 2e-3), (20, 6e-4)],
+        "T 2 A(慢斷)": [(1.55, 3e4), (1.7, 5000), (2.1, 200), (2.75, 2.0), (4, 0.4), (10, 0.03), (20, 6e-3)],
+    }
+    for i, (lab, p) in enumerate(pts.items()):
+        x = np.log10([q[0] for q in p]); y = np.log10([q[1] for q in p])
+        xs = np.linspace(x[0], x[-1], 200)
+        ys = np.interp(xs, x, y)
+        ys = np.convolve(np.pad(ys, 6, mode="edge"), np.ones(13) / 13, mode="valid")
+        ax.loglog(10 ** xs * In, 10 ** ys, color=C[i], ls=LS[i], lw=1.8, label=lab)
+    ax.axvline(In, color="#999", lw=0.7, ls=":")
+    ax.text(In * 1.03, 1e-3, "額定電流", fontsize=8, color="#666")
+    ax.axhline(0.01, color="#bbb", lw=0.6, ls=":")
+    ax.text(2.3, 0.013, "10 ms(半個 50 Hz 週期)", fontsize=7.5, color="#666")
+    ax.set_xlim(1.6, 45)
+    ax.set_xticks([2, 3, 4, 6, 10, 20, 40]); ax.set_xticklabels(["2", "3", "4", "6", "10", "20", "40"])
+    ax.minorticks_off()
+    ax.set_ylim(3e-4, 1e4)
+    ax.set_xlabel("電流 (A)")
+    ax.set_ylabel("熔斷時間 (s)")
+    ax.legend(loc="upper right", frameon=False)
+    save(fig, "f_tcc")
+
+
+def f_arc():
+    """交流短路時保險絲的動作過程:熔化、起弧、截斷(示意)。"""
+    fig, ax = plt.subplots(figsize=(6.4, 2.8))
+    t = np.linspace(0, 10e-3, 2000)
+    ip = 1.0 * np.sin(2 * np.pi * 50 * t)
+    tm, tc = 1.6e-3, 3.0e-3
+    i = np.where(t < tm, ip, 0.0)
+    im = np.sin(2 * np.pi * 50 * tm)
+    m = (t >= tm) & (t < tc)
+    i[m] = im * (1 - ((t[m] - tm) / (tc - tm)) ** 1.6)
+    ax.plot(t * 1e3, ip, color="#999", lw=1.0, ls="--", label="預期短路電流(沒有保險絲時)")
+    ax.plot(t * 1e3, i, color=C[1], lw=1.9, label="實際流過的電流")
+    ax.axvspan(0, tm * 1e3, color=C[0], alpha=0.06)
+    ax.axvspan(tm * 1e3, tc * 1e3, color=C[1], alpha=0.08)
+    ax.text(tm * 500, -0.35, "熔化時間\n(pre-arcing)", ha="center", fontsize=8)
+    ax.text((tm + tc) * 500, -0.35, "電弧時間", ha="center", fontsize=8, color=C[1])
+    ax.annotate("截斷峰值", xy=(tm * 1e3, im), xytext=(4.2, 0.62), fontsize=8,
+                arrowprops=dict(arrowstyle="->", lw=0.7))
+    ax.set_xlabel("時間 (ms)")
+    ax.set_ylabel("電流 / 預期峰值")
+    ax.set_ylim(-0.6, 1.25)
+    ax.set_xlim(0, 10)
+    ax.legend(loc="upper right", frameon=False)
+    save(fig, "f_arc")
+
+
+def f_pptc():
+    """PPTC:電阻隨溫度的變化,以及維持電流隨環境溫度的降額(示意)。"""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.2, 2.6))
+    T = np.linspace(-20, 160, 400)
+    r = 0.1 * (1 + 0.004 * (T - 25)) * (1 + 1e5 / (1 + np.exp(-(T - 125) / 2.5)))
+    a1.semilogy(T, r, color=C[0], lw=1.8)
+    a1.axvspan(115, 135, color=C[1], alpha=0.08)
+    a1.text(70, 2e3, "動作區\n電阻跳升 4~5 個數量級", fontsize=8, color=C[1], ha="center")
+    a1.set_xlabel("元件溫度 (°C)"); a1.set_ylabel("電阻 (Ω)")
+    a1.set_title("電阻-溫度特性", fontsize=9)
+    Ta = np.linspace(-40, 85, 200)
+    h = 1 - 0.0085 * (Ta - 25)
+    a2.plot(Ta, h * 100, color=C[1], lw=1.8, ls="--", label="維持電流 I_hold")
+    a2.plot(Ta, h * 200, color=C[0], lw=1.8, label="動作電流 I_trip ≈ 2 × I_hold")
+    a2.axvline(25, color="#999", lw=0.6, ls=":")
+    a2.set_xlabel("環境溫度 (°C)"); a2.set_ylabel("相對 25 °C 的 I_hold (%)")
+    a2.set_title("隨環境溫度降額", fontsize=9)
+    a2.legend(loc="upper right", frameon=False, fontsize=7.5)
+    fig.tight_layout(w_pad=2.5)
+    save(fig, "f_pptc")
+
+
+def f_circuits():
+    """(a) 交流輸入的保險絲位置、(b) USB 埠的自恢復保險絲。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("L", loc="left"))
+        d.add(elm.FuseIEC().right().label("F1  T 2A"))
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.6))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.4))
+        d.add(elm.Dot(open=True).label("至 EMI 濾波\n與整流", loc="right"))
+        d.add(elm.Dot(open=True).at((0, -2.6)).label("N", loc="left"))
+        d.add(elm.Line().right().tox(a.center))
+        a2 = d.add(elm.Dot())
+        d.add(elm.Line().right().tox(b.center))
+        b2 = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.4))
+        d.add(elm.Dot(open=True))
+        _varistor(d, a.center, 2.6, "MOV", side="top")
+        d.add(elm.Capacitor().down().at(b.center).to(b2.center).label("X 電容", loc="bottom"))
+    save_sd(d, "f_ac")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("5 V", loc="left"))
+        r = d.add(elm.ResistorIEC().right().label("PPTC", ofst=0.75))
+        cx = (r.start[0] + r.end[0]) / 2
+        d.add(elm.Line().at((cx - 0.55, -0.6)).to((cx - 0.35, -0.6)).linewidth(1.2))
+        d.add(elm.Line().at((cx - 0.35, -0.6)).to((cx + 0.35, 0.6)).linewidth(1.2))
+        n = d.add(elm.Dot().at(r.end))
+        d.add(elm.Zener().down().reverse().label("TVS", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Line().right().at(n.center).length(1.8))
+        m = d.add(elm.Dot())
+        d.add(elm.Capacitor().down().label("C", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Line().right().at(m.center).length(1.0))
+        d.add(elm.Dot(open=True).label("USB VBUS", loc="right"))
+    save_sd(d, "f_usb")
+
+
+def f_parts():
+    parts.f_parts(save)
+
+
 def r_parts():
     parts.r_parts(save)
 
@@ -790,7 +937,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        c_circuits, c_lpf, c_ripple,
        l_symbols, l_parts, l_model, l_impedance, l_rl_curve, l_sat, l_bead,
        l_circuits, l_buck_wave, l_lc_lpf,
-       s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits]
+       s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits,
+       f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits]
 
 
 def main():

@@ -316,3 +316,59 @@ def s_parts(save):
     a.text(0, 0.17, "ESD", ha="center", va="center", fontsize=7.5, color="#cfcfcf", zorder=4)
 
     save(fig, "s_parts")
+
+
+# ==================== 保險絲 ====================
+
+def _cartridge(ax, body, cap_w, glass=True, wire=True, text=None):
+    """管狀保險絲:兩端金屬帽 + 中間管身;玻璃管可看到內部熔絲。"""
+    _box(ax, -0.62 + cap_w, -0.08, 1.24 - 2 * cap_w, 0.46, body, z=2)
+    for x in (-0.62, 0.62 - cap_w):
+        _box(ax, x, -0.11, cap_w, 0.52, METAL, z=3)
+    if wire:
+        xs = np.linspace(-0.62 + cap_w, 0.62 - cap_w, 60)
+        ax.plot(xs, 0.15 + 0.02 * np.sin(xs * 40), color="#555", lw=0.8, zorder=3)
+    if text:
+        ax.text(0, 0.15, text, ha="center", va="center", fontsize=7, color="#333", zorder=4)
+
+
+def f_parts(save):
+    labels = ["玻璃管保險絲\n(5 × 20 mm,快斷)", "陶瓷管保險絲\n(內填石英砂)", "圓形微型保險絲\n(TR5,印 T 2A)",
+              "SMD 晶片保險絲\n(1206)", "片式保險絲\n(汽車用)", "自恢復保險絲\n(PPTC 插件)", "自恢復保險絲\n(PPTC SMD)"]
+    fig, ax = _grid(4, labels)
+
+    # 玻璃管:淡藍透明管身,看得到中間的熔絲
+    _cartridge(ax[0], "#e4eef3", 0.2)
+    # 陶瓷管:白色不透明,印額定值
+    _cartridge(ax[1], "#f1ede4", 0.2, wire=False, text="T3.15AH\n250V")
+    # TR5:黑色圓柱帽、兩支腳往下
+    a = ax[2]
+    _lead(a, [-0.2, -0.2], [-0.95, -0.15])
+    _lead(a, [0.2, 0.2], [-0.95, -0.15])
+    _box(a, -0.4, -0.2, 0.8, 0.85, "#2a2a2a", r=0.1)
+    a.text(0, 0.22, "T\n2A", ha="center", va="center", fontsize=8, color="#ddd", linespacing=1.1, zorder=4)
+    # SMD 晶片保險絲:外形像晶片電阻,常印字母代碼
+    a = ax[3]
+    _box(a, -0.55, -0.1, 1.1, 0.5, "#f2f2ee")
+    for x in (-0.55, 0.37):
+        _box(a, x, -0.1, 0.18, 0.5, METAL, z=3)
+    a.text(0, 0.15, "N", ha="center", va="center", fontsize=9, color="#333", zorder=4)
+    # 片式保險絲:彩色塑膠本體、兩片金屬插腳
+    a = ax[4]
+    for x in (-0.3, 0.12):
+        _box(a, x, -0.9, 0.18, 0.6, METAL, z=1)
+    _box(a, -0.45, -0.35, 0.9, 1.0, "#e7c93a", r=0.06)
+    a.text(0, 0.15, "20", ha="center", va="center", fontsize=11, color="#333", zorder=4)
+    # PPTC 插件:黃色或綠色扁平圓片、兩支彎腳
+    a = ax[5]
+    _lead(a, [-0.2, -0.2], [-0.95, 0.05])
+    _lead(a, [0.2, 0.2], [-0.95, 0.05])
+    _box(a, -0.48, 0.0, 0.96, 0.75, "#e3b72f", r=0.2, z=3)
+    a.text(0, 0.38, "R110", ha="center", va="center", fontsize=8, color="#3a2a0a", zorder=4)
+    # PPTC SMD:深色本體、兩端電極
+    a = ax[6]
+    _box(a, -0.55, -0.12, 1.1, 0.55, "#4d6b3c")
+    for x in (-0.55, 0.37):
+        _box(a, x, -0.12, 0.18, 0.55, METAL, z=3)
+
+    save(fig, "f_parts")

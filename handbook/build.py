@@ -89,7 +89,7 @@ def render_html(chapters, pages=None, markers=True):
     toc.append(f'<li class="l1"><a href="#credits">附錄&emsp;圖片來源</a>'
                f'<span class="dots"></span><span class="pg">{pg("credits")}</span></li>')
     body.append(f"""<section class="appendix" id="credits"><h1>{mk('credits')}附錄&emsp;圖片來源</h1>
-<p>書中的實物照片取自 Wikimedia Commons,依各檔案標示的授權使用:CC0 與 Public domain 無使用限制;CC BY 須標示作者與授權;CC BY-SA 另要求衍生作品以相同授權釋出。照片經縮小,並在版面中裁切顯示,未做其他修改。其餘插圖均為本手冊自繪。</p>
+<p>書中的實物照片取自 Wikimedia Commons,依各檔案標示的授權使用:CC0 與 Public domain 無使用限制;CC BY 須標示作者與授權;CC BY-SA 另要求衍生作品以相同授權釋出;FAL (Free Art License) 的要求與 CC BY-SA 相近。照片經縮小,並在版面中裁切顯示,未做其他修改。其餘插圖均為本手冊自繪。</p>
 <table class="credits"><thead><tr><th>照片</th><th>內容</th><th>作者</th><th>授權</th><th>來源頁面</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></section>""")
 
