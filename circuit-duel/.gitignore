@@ -7,3 +7,4 @@ export_credentials.cfg
 # Android
 /android/build/
 *.keystore
+/dist/

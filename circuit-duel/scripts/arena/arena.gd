@@ -407,8 +407,8 @@ func _build_touch() -> void:
 	var layer := Node2D.new()
 	layer.name = "Touch"
 	hud.add_child(layer)
-	var defs := [["p1_left", "◀", 62, Color("#9aa3d6")], ["p1_right", "▶", 62, Color("#9aa3d6")],
-		["p1_down", "▼", 40, Color("#9aa3d6")],
+	var defs := [["p1_left", "<", 62, Color("#9aa3d6")], ["p1_right", ">", 62, Color("#9aa3d6")],
+		["p1_down", "v", 40, Color("#9aa3d6")],
 		["p1_jump", "JUMP", 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
 		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", "GUARD", 48, Color("#9ad7ff")]]
 	for d in defs:

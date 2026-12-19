@@ -37,6 +37,20 @@ godot --headless --path . -s tests/export_sfx.gd -- /path/to/output_dir
 godot --path . res://tests/tour.tscn -- /path/to/output_dir
 ```
 
+## 網頁版（直接在瀏覽器用鍵盤玩）
+
+```bash
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+`build/web` 可直接上傳 itch.io / GitHub Pages（單執行緒版本，不需特殊 HTTP header）。若託管有單檔 32 MiB 或副檔名限制，再跑：
+
+```bash
+python3 tools/package_web.py build/web dist/web
+```
+
+需先在 Godot 安裝 4.5.1 export templates（Editor → Manage Export Templates）。
+
 ## 操作
 
 | | P1 | P2（同機雙人） |

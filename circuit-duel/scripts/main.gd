@@ -57,9 +57,9 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 			# 單人：兩組鍵位都可以操作 P1
 			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
 			p2_ctrl = AIController.new(enemy.ai)
-	var hint := "Move A/D or ←/→ · Jump W/↑/Space (double jump) · Drop S/↓ · Fire J,K · Guard L · Esc menu"
+	var hint := "Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu"
 	if mode == "2p":
-		hint = "P1: A/D W S · J K L     P2: ←/→ ↑ ↓ · , . /  (or Numpad 1 2 3)     Gamepads supported"
+		hint = "P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported"
 	var a := Arena.new()
 	a.setup({
 		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,

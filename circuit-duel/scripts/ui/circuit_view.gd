@@ -159,7 +159,7 @@ func _draw() -> void:
 			_draw_symbol(parts[i], c, s, SYMBOL if not compact else col)
 			if not compact:
 				_text(item.name, c + Vector2(0, -s - 12), 14, col)
-				_text(item.short if i != _hover else "remove ✕", c + Vector2(0, s + 24), 15,
+				_text(item.short if i != _hover else "remove x", c + Vector2(0, s + 24), 15,
 					col if i != _hover else Color("#ffd23f"))
 		elif not compact:
 			var e := Rect2(c.x - s * 0.7, c.y - s * 0.7, s * 1.4, s * 1.4)
