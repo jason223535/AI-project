@@ -20,6 +20,10 @@ var _want := -1
 var _guard_t := 0.0
 var _dodge_cd := 0.0
 var _retreat_t := 0.0          # 躲對手近戰/線圈前搖：往後退
+var _think_mine := false
+var _hop_t := 0.0              # 跳過地雷中：空中保持全速
+var _hop_dir := 0.0
+var _mine_run := false
 
 
 func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
@@ -45,6 +49,7 @@ func update(f: Node, delta: float) -> void:
 	_dodge_cd -= delta
 	_guard_t -= delta
 	_retreat_t -= delta
+	_hop_t -= delta
 	if o == null or o.ko:
 		move_x = 0.0
 		guard = false
@@ -72,6 +77,7 @@ func update(f: Node, delta: float) -> void:
 				_retreat_t = 0.35
 				jump = me.is_on_floor() and rng.randf() < 0.5
 
+	_think_mine = _think <= 0.0
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
 		var dist := absf(dx)
@@ -106,10 +112,21 @@ func update(f: Node, delta: float) -> void:
 	var esc: float = me.arena.hazard_escape(me) if me.arena.has_method("hazard_escape") else 0.0
 	if esc != 0.0:
 		move_x = esc
+	# 身旁有對手落地的地雷 → 走開（反應機率依難度，每次思考判斷一次）
+	if _think_mine:
+		_mine_run = rng.randf() < 0.3 + difficulty * 0.6
+	var mesc: float = me.arena.mine_escape(me) if me.arena.has_method("mine_escape") else 0.0
+	if mesc != 0.0 and _mine_run and esc == 0.0:
+		move_x = mesc
 	# 前方有對手的地雷 → 跳過去
-	if absf(move_x) > 0.2 and me.is_on_floor() and me.arena.has_method("mine_ahead") \
-			and me.arena.mine_ahead(me, move_x) and rng.randf() < 0.2 + difficulty * 0.5:
+	if _hop_t > 0.0:
+		move_x = _hop_dir
+	elif absf(move_x) > 0.2 and me.is_on_floor() and me.arena.has_method("mine_ahead") \
+			and me.arena.mine_ahead(me, move_x) and rng.randf() < 0.3 + difficulty * 0.6:
 		jump = true
+		_hop_dir = signf(move_x)
+		_hop_t = 0.75
+		move_x = _hop_dir
 	guard = _guard_t > 0.0
 	if _want >= 0 and not guard and _in_range(me, _want, dx, dy) and me.can_fire(_want):
 		if signf(dx) != float(me.facing):

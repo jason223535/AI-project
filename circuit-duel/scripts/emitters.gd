@@ -17,13 +17,13 @@ const ITEMS := {
 	"tesla": {"name": "Tesla Coil", "short": "AREA", "dmg": 0.75, "energy": 1, "cd": 1.4, "reach": 175.0,
 		"unlock": 2, "color": "#ac92ec",
 		"desc": "Discharges in every direction around you, even through platforms."},
-	"mine": {"name": "Cap Mine", "short": "TRAP", "dmg": 1.6, "energy": 1, "cd": 1.2, "reach": 85.0,
+	"mine": {"name": "Cap Mine", "short": "TRAP", "dmg": 1.25, "energy": 1, "cd": 1.2, "reach": 60.0,
 		"unlock": 4, "color": "#ff9f43",
-		"desc": "Drops a charged mine that blasts when the enemy gets close. Max 2."},
+		"desc": "Lobs a ground mine that blasts when the enemy steps near it. Jump over to dodge. Max 2."},
 }
 
 const MAX_MINES := 2
-const MINE_ARM := 0.5
+const MINE_ARM := 1.0
 const MINE_LIFE := 9.0
 
 

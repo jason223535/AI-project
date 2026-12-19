@@ -1,6 +1,6 @@
 class_name Mine
 extends Node2D
-## 電容地雷：往前拋出，落到地面/平台上，0.5 秒後啟動；對手進入半徑就爆炸。
+## 電容地雷：往前拋出，落到地面/平台上，啟動後對手踩進範圍就爆炸（跳過去可躲）。
 ## 每人最多 EmitterDB.MAX_MINES 顆，超過時最舊的消失；存在 MINE_LIFE 秒。
 
 var placer: Fighter
@@ -32,22 +32,23 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var target: Fighter = placer.opponent if placer else null
+	# 地面陷阱：對手的「腳」在水平 reach 內、且離地不到 20 px 才觸發 → 跳過去可以躲
 	if armed() and target and not target.ko:
-		var c := target.position + Vector2(0, -30)
-		if c.distance_to(position) <= float(stats.reach) + 18.0:
+		var d := target.position - position
+		if absf(d.x) <= float(stats.reach) and d.y > -20.0 and d.y < 12.0:
 			detonate(target)
 	queue_redraw()
 
 
 ## 拋物線飛行；往下掉時用射線找地板/平台（站著的平台移走了就繼續掉）。
+## 注意：position 是 Arena 的本地座標，物理射線要用全域座標（Arena 會被置中/縮放）。
 func _fly(delta: float) -> void:
 	var space := get_world_2d().direct_space_state
+	var par := get_parent() as Node2D
 	if landed:
-		var q0 := PhysicsRayQueryParameters2D.create(position + Vector2(0, -2), position + Vector2(0, 6))
-		q0.collision_mask = 1 | 4
-		var under := space.intersect_ray(q0)
-		if not under.is_empty():
-			position.y = under.position.y
+		var under: Variant = _ray(space, par, position + Vector2(0, -2), position + Vector2(0, 6))
+		if under is Vector2:
+			position.y = (under as Vector2).y
 			return
 		landed = false
 		vel = Vector2.ZERO
@@ -57,11 +58,9 @@ func _fly(delta: float) -> void:
 		vel.x = -vel.x * 0.5
 		nxt.x = clampf(nxt.x, 20.0, 1260.0)
 	if vel.y > 0.0:
-		var q := PhysicsRayQueryParameters2D.create(position, nxt + Vector2(0, 2))
-		q.collision_mask = 1 | 4   # 地板 (layer 1) + 平台 (layer 3)
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			position = hit.position
+		var hit: Variant = _ray(space, par, position, nxt + Vector2(0, 2))
+		if hit is Vector2:
+			position = hit
 			landed = true
 			t = 0.0                   # 落地後才開始啟動計時
 			vel = Vector2.ZERO
@@ -69,6 +68,16 @@ func _fly(delta: float) -> void:
 	position = nxt
 	if position.y > 760.0:
 		queue_free()
+
+
+## 本地座標 a → b 的射線（地板 layer 1 + 平台 layer 3）；回傳本地座標的命中點，沒中回傳空陣列。
+func _ray(space: PhysicsDirectSpaceState2D, par: Node2D, a: Vector2, b: Vector2) -> Variant:
+	var q := PhysicsRayQueryParameters2D.create(par.to_global(a), par.to_global(b))
+	q.collision_mask = 1 | 4
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return []
+	return par.to_local(hit.position)
 
 
 func detonate(target: Fighter) -> void:

@@ -48,7 +48,12 @@ func _ready() -> void:
 	print("  %s" % ("ok" if failures == 0 else "errors above"))
 
 	print("== Balance sim (P1 AI 0.7 with progression build) ==")
+	var only := -1   # 只跑某一關：godot ... res://tests/sim.tscn -- 7
+	if OS.get_cmdline_user_args().size() > 0:
+		only = int(OS.get_cmdline_user_args()[0]) - 1
 	for i in Game.STAGES.size():
+		if only >= 0 and i != only:
+			continue
 		var enemy: Dictionary = Game.STAGES[i]
 		var weapons := [{"name": "A", "parts": PROGRESSION[i][0][0], "emitter": PROGRESSION[i][0][1]},
 			{"name": "B", "parts": PROGRESSION[i][1][0], "emitter": PROGRESSION[i][1][1]}]
@@ -80,7 +85,7 @@ func _ready() -> void:
 	for e in Fighter.usage:
 		var u: Dictionary = Fighter.usage[e]
 		print("  %-6s fired %5d  hit %5d  (%3.0f%%)" % [e, u.fire, u.hit, 100.0 * u.hit / maxf(1.0, u.fire)])
-	for e in EmitterDB.ITEMS:
+	for e in EmitterDB.ITEMS if only < 0 else []:
 		check(Fighter.usage.has(e) and Fighter.usage[e].hit > 0, "emitter %s used and lands hits" % e)
 	print("SIM %s" % ("PASS" if failures == 0 else "FAIL"))
 	get_tree().quit(1 if failures > 0 else 0)

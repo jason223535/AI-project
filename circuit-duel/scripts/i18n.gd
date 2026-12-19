@@ -111,7 +111,7 @@ const ZH_TW := {
 	"Fires an arc bolt across the arena. More current = faster bolt.": "發射電弧彈，電流越大飛得越快。",
 	"Melee swing: x1.5 damage, cheaper and faster, but short reach.": "近戰揮擊：傷害 x1.5、耗能較低、冷卻較短，但距離很短。",
 	"Discharges in every direction around you, even through platforms.": "向周圍全方向放電，可穿過平台。",
-	"Drops a charged mine that blasts when the enemy gets close. Max 2.": "放下充電地雷，對手靠近就爆炸。最多 2 顆。",
+	"Lobs a ground mine that blasts when the enemy steps near it. Jump over to dodge. Max 2.": "拋出地面地雷，對手踩近就爆炸，可以跳過去閃避。最多 2 顆。",
 	# --- 測試 ---
 	"Test: unlock all": "測試：全部解鎖",
 	"ON": "開",

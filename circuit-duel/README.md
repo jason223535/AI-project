@@ -19,10 +19,16 @@ godot --headless --path . --import
 godot --headless --path . -s tests/run_tests.gd
 ```
 
-即時對戰平衡模擬（AI vs AI 真實物理，`--fixed-fps` 讓它比即時快很多；同時檢查 9 關敵人武器合法、玩家進度配裝只用已解鎖元件）：
+即時對戰平衡模擬（AI vs AI 真實物理，`--fixed-fps` 讓它比即時快很多；同時檢查 9 關敵人武器合法、玩家進度配裝只用已解鎖元件；結尾加 `-- 7` 只跑第 7 關）：
 
 ```bash
 godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
+```
+
+地雷落點回歸測試（各場地、各位置、Arena 平移/縮放下都要落在地圖內）：
+
+```bash
+godot --headless --path . --fixed-fps 60 res://tests/mine_test.tscn
 ```
 
 音效試聽（輸出成 WAV）：

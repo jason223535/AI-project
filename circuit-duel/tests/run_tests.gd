@@ -98,6 +98,6 @@ func _test_emitters() -> void:
 	check(gun.damage == 20 and gun.emitter == "gun", "gun default x1.0 (got %d)" % gun.damage)
 	check(baton.damage == 30 and baton.energy == gun.energy - 1, "baton x1.5 dmg, -1 energy")
 	check(tesla.damage == 15 and tesla.energy == gun.energy + 1, "tesla x0.75 dmg, +1 energy")
-	check(mine.damage == 32 and mine.reach > 0.0, "mine x1.6 dmg with trigger radius")
+	check(mine.damage == 25 and mine.reach > 0.0, "mine x1.25 dmg with trigger radius")
 	check(Circuit.analyze(["bat_3v"], "baton").energy >= 1, "energy never below 1")
 	check(Circuit.analyze(parts, "nope").emitter == "gun", "unknown emitter falls back to gun")

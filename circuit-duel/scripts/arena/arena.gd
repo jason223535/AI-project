@@ -301,6 +301,18 @@ func mine_ahead(f: Fighter, dir: float) -> bool:
 	return false
 
 
+## AI 用：站在對手已落地的地雷附近 → 回傳逃離方向（-1 / 1），否則 0。
+func mine_escape(f: Fighter) -> float:
+	for m in get_tree().get_nodes_in_group("mines"):
+		var mine := m as Mine
+		if mine == null or mine.placer == f or not mine.landed:
+			continue
+		var dx := f.position.x - mine.position.x
+		if absf(dx) < float(mine.stats.reach) + 60.0 and absf(mine.position.y - f.position.y) < 60.0:
+			return 1.0 if dx >= 0.0 else -1.0
+	return 0.0
+
+
 ## AI 閃避用：是否有對手的電弧正飛向 f。
 func incoming_threat(f: Fighter) -> bool:
 	for b in get_tree().get_nodes_in_group("bolts"):

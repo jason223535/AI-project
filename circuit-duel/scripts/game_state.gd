@@ -26,7 +26,7 @@ const STAGES := [
 			{"name": "Breaker", "parts": ["bat_9v", "bat_9v", "res_2", "diode"], "emitter": "baton"},
 			{"name": "Strobe Bank", "parts": ["bat_9v", "cap", "fuse", "led"]},
 		]},
-	{"name": "Arc Welder", "arena": "substation", "color": "#ff9f43", "ai": 0.42, "hp": 1.0,
+	{"name": "Arc Welder", "arena": "substation", "color": "#ff9f43", "ai": 0.36, "hp": 1.0,
 		"style": {"range": [120, 260], "guard": 0.2, "jump": 0.8},
 		"weapons": [
 			{"name": "Welding Arc", "parts": ["bat_24v", "res_5", "fuse"], "emitter": "baton"},
@@ -44,11 +44,11 @@ const STAGES := [
 			{"name": "Titan Cannon", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
 			{"name": "Surge Bank", "parts": ["bat_9v", "bat_9v", "heatsink", "diode"], "emitter": "tesla"},
 		]},
-	{"name": "Ripple Drone", "arena": "datacenter", "color": "#5d9cec", "ai": 0.65, "hp": 1.0,
+	{"name": "Ripple Drone", "arena": "datacenter", "color": "#5d9cec", "ai": 0.55, "hp": 1.0,
 		"style": {"range": [380, 640], "guard": 0.2, "jump": 0.9},
 		"weapons": [
-			{"name": "Ripple Gun", "parts": ["bat_9v", "bat_9v", "cap", "heatsink"]},
-			{"name": "Glint", "parts": ["bat_9v", "led", "diode"], "emitter": "mine"},
+			{"name": "Ripple Gun", "parts": ["bat_9v", "bat_9v", "cap", "res_2"]},
+			{"name": "Glint", "parts": ["bat_9v", "diode", "res_2"], "emitter": "mine"},
 		]},
 	{"name": "Choke Mk.II", "arena": "datacenter", "color": "#967adc", "ai": 0.75, "hp": 1.0,
 		"style": {"range": [120, 280], "guard": 0.4, "jump": 0.6},
