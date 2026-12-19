@@ -5,15 +5,15 @@ extends Node
 const SAVE_PATH := "user://save.json"
 
 const STAGES := [
-	{"name": "Spark Bot", "weapons": [
+	{"name": "Spark Bot", "color": "#ff6b6b", "ai": 0.25, "weapons": [
 		{"name": "Zapper", "parts": ["bat_9v", "res_2"]},
 		{"name": "Blinker", "parts": ["bat_3v", "led"]},
 	]},
-	{"name": "Coil Knight", "weapons": [
+	{"name": "Coil Knight", "color": "#ac92ec", "ai": 0.5, "weapons": [
 		{"name": "Coil Lance", "parts": ["bat_9v", "inductor", "res_2"]},
 		{"name": "Piercer", "parts": ["bat_9v", "diode", "bat_3v"]},
 	]},
-	{"name": "Overvolt Titan", "weapons": [
+	{"name": "Overvolt Titan", "color": "#ff9f43", "ai": 0.8, "weapons": [
 		{"name": "Titan Cannon", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
 		{"name": "Surge Bank", "parts": ["bat_9v", "bat_9v", "cap", "fuse"]},
 	]},

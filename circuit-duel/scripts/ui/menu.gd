@@ -2,6 +2,7 @@ extends Control
 ## 主選單。
 
 signal start_battle
+signal start_versus
 signal open_workshop
 
 
@@ -10,7 +11,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 14)
 	vb.custom_minimum_size = Vector2(420, 0)
 	center.add_child(vb)
 
@@ -34,7 +35,8 @@ func _ready() -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
 
-	_button(vb, "Battle: %s" % enemy.name, func(): start_battle.emit())
+	_button(vb, "Fight: %s" % enemy.name, func(): start_battle.emit())
+	_button(vb, "Local 2P Versus", func(): start_versus.emit())
 	_button(vb, "Workshop", func(): open_workshop.emit())
 	if Game.cleared > 0:
 		_button(vb, "Stage select: %d" % (Game.stage + 1), _cycle_stage)

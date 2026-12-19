@@ -1,7 +1,7 @@
 extends Node
 ## 自動導覽 + 截圖（開發用）：
 ## xvfb-run godot --path . res://tests/tour.tscn -- <output_dir>
-## 依序開啟 Menu → Workshop（加元件）→ Battle（打幾回合），各存一張 PNG。
+## 依序開啟 Menu → Workshop → AI vs AI 對戰 → 手機觸控版面，各存一張 PNG。
 
 var out_dir := "user://tour"
 
@@ -39,20 +39,21 @@ func _ready() -> void:
 		{"name": "Needle", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"]},
 		{"name": "Coil Gun", "parts": ["bat_9v", "inductor", "cap", "fuse"]},
 	]
-	main.show_battle()
-	await _frames(3)
-	var bt = main.current
-	bt.engine.rng.seed = 7
-	for k in [0, 1, 0, 3, 0]:
-		if bt.engine.winner != BattleEngine.Result.NONE:
-			break
-		var act: int = k
-		if bt.engine.why_not(0, act) != "":
-			act = BattleEngine.Act.RECHARGE
-		await bt._on_action(act)
-	await _shot("4_battle")
+	main.show_battle("demo")
+	await _seconds(2.5)
+	await _shot("4_fight_a")
+	await _seconds(3.0)
+	await _shot("5_fight_b")
+
+	main.show_battle("cpu", true)   # 強制顯示手機觸控按鈕
+	await _seconds(1.0)
+	await _shot("6_mobile_touch")
 	print("TOUR OK")
 	get_tree().quit()
+
+
+func _seconds(t: float) -> void:
+	await get_tree().create_timer(t).timeout
 
 
 func _frames(n: int) -> void:

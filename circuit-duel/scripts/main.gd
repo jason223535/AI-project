@@ -3,9 +3,8 @@ extends Control
 
 const MenuScreen := preload("res://scripts/ui/menu.gd")
 const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
-const BattleScreen := preload("res://scripts/ui/battle.gd")
 
-var current: Control
+var current: Node
 
 
 func _ready() -> void:
@@ -17,17 +16,19 @@ func _ready() -> void:
 	show_menu()
 
 
-func _swap(screen: Control) -> void:
+func _swap(screen: Node) -> void:
 	if current:
 		current.queue_free()
 	current = screen
 	add_child(screen)
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if screen is Control:
+		(screen as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func show_menu() -> void:
 	var m := MenuScreen.new()
-	m.start_battle.connect(show_battle)
+	m.start_battle.connect(show_battle.bind("cpu"))
+	m.start_versus.connect(show_battle.bind("2p"))
 	m.open_workshop.connect(show_workshop)
 	_swap(m)
 
@@ -38,12 +39,41 @@ func show_workshop() -> void:
 	_swap(w)
 
 
-func show_battle() -> void:
-	var b := BattleScreen.new()
-	b.leave.connect(show_menu)
-	b.retry.connect(show_battle)
-	b.to_workshop.connect(show_workshop)
-	_swap(b)
+## mode: "cpu" = 玩家 vs AI（關卡）、"2p" = 同機雙人、"demo" = AI vs AI（展示/截圖）
+func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
+	var enemy: Dictionary = Game.current_enemy()
+	var touch := (DisplayServer.is_touchscreen_available() or force_touch) and mode != "demo"
+	var p1_ctrl: FighterController
+	var p2_ctrl: FighterController
+	match mode:
+		"2p":
+			p1_ctrl = HumanController.new(["p1"] as Array[String])
+			p2_ctrl = HumanController.new(["p2"] as Array[String])
+			touch = false
+		"demo":
+			p1_ctrl = AIController.new(0.7)
+			p2_ctrl = AIController.new(enemy.ai)
+		_:
+			# 單人：兩組鍵位都可以操作 P1
+			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
+			p2_ctrl = AIController.new(enemy.ai)
+	var hint := "Move A/D or ←/→ · Jump W/↑/Space (double jump) · Drop S/↓ · Fire J,K · Guard L · Esc menu"
+	if mode == "2p":
+		hint = "P1: A/D W S · J K L     P2: ←/→ ↑ ↓ · , . /  (or Numpad 1 2 3)     Gamepads supported"
+	var a := Arena.new()
+	a.setup({
+		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,
+		"p1": {"name": "Volt", "tag": "P1", "color": Color("#4ecdc4"), "weapons": Game.weapons, "controller": p1_ctrl},
+		"p2": {"name": enemy.name if mode != "2p" else "Ampere", "tag": "CPU" if mode != "2p" else "P2",
+			"color": Color(enemy.color) if mode != "2p" else Color("#ff9f43"), "weapons": enemy.weapons, "controller": p2_ctrl},
+	})
+	a.finished.connect(func(w: int):
+		if mode == "cpu" and w == 0:
+			Game.on_battle_won())
+	a.menu_pressed.connect(show_menu)
+	a.workshop_pressed.connect(show_workshop)
+	a.retry_pressed.connect(show_battle.bind(mode))
+	_swap(a)
 
 
 ## 大字體、大按鈕：同一套 UI 可在 Steam (滑鼠) 與手機 (觸控) 使用。

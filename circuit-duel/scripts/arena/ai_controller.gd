@@ -1,0 +1,92 @@
+class_name AIController
+extends FighterController
+## 即時 AI：保持射程、對齊高度開火、看到來襲電弧就跳/防禦、追上平台。
+## difficulty 0~1：影響反應時間與閃避機率。
+
+var difficulty := 0.5
+var rng := RandomNumberGenerator.new()
+var _think := 0.0
+var _plan_move := 0.0
+var _want := -1
+var _guard_t := 0.0
+var _dodge_cd := 0.0
+
+
+func _init(diff: float = 0.5, rng_seed: int = -1) -> void:
+	difficulty = diff
+	if rng_seed >= 0:
+		rng.seed = rng_seed
+	else:
+		rng.randomize()
+
+
+func update(f: Node, delta: float) -> void:
+	var me: Fighter = f
+	var o: Fighter = me.opponent
+	jump = false
+	drop = false
+	fire = [false, false]
+	_think -= delta
+	_dodge_cd -= delta
+	_guard_t -= delta
+	if o == null or o.ko:
+		move_x = 0.0
+		guard = false
+		return
+	var dx := o.position.x - me.position.x
+	var dy := o.position.y - me.position.y
+	var dir := signf(dx) if dx != 0.0 else 1.0
+
+	# 閃避：只對每顆來襲電弧判斷一次（_dodge_cd 限頻）
+	if _dodge_cd <= 0.0 and me.arena.incoming_threat(me):
+		_dodge_cd = 0.45
+		if rng.randf() < 0.25 + difficulty * 0.6:
+			if (me.is_on_floor() or me.air_jumps > 0) and rng.randf() < 0.7:
+				jump = true
+			elif me.energy > 3.0:
+				_guard_t = 0.35
+
+	if _think <= 0.0:
+		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
+		var dist := absf(dx)
+		if dist > 470.0:
+			_plan_move = dir
+		elif dist < 230.0:
+			_plan_move = -dir
+			# 被逼到牆邊 → 跳過對手
+			if (me.position.x < 120.0 and dir > 0.0) or (me.position.x > 1160.0 and dir < 0.0):
+				_plan_move = dir
+				jump = me.is_on_floor()
+		else:
+			_plan_move = rng.randf_range(-0.6, 0.6)
+		if dy < -110.0 and o.is_on_floor() and me.is_on_floor() and rng.randf() < 0.6:
+			jump = true
+		elif dy > 110.0 and me.is_on_floor() and rng.randf() < 0.6:
+			drop = true
+		_want = _pick_weapon(me)
+
+	move_x = _plan_move
+	guard = _guard_t > 0.0
+	if _want >= 0 and not guard and absf(dy) < 50.0 and me.can_fire(_want):
+		if signf(dx) != float(me.facing):
+			move_x = dir * 0.3   # 先轉身
+		fire[_want] = true
+		_want = -1
+
+
+func _pick_weapon(me: Fighter) -> int:
+	var best := -1
+	var best_score := 0.0
+	for k in me.weapons.size():
+		if not me.can_fire(k):
+			continue
+		var s: Dictionary = me.weapons[k].stats
+		if s.backfire >= me.hp:
+			continue
+		var score: float = s.damage - s.backfire * (2.0 if me.hp < 45.0 else 1.0)
+		if s.tags.has("dot"):
+			score += s.damage * 0.4
+		if score > best_score:
+			best_score = score
+			best = k
+	return best

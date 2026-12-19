@@ -1,0 +1,378 @@
+class_name Arena
+extends Node2D
+## 對戰場地：1280×720 世界座標，置中於任意比例螢幕（Steam 16:9、手機 19.5:9 都可）。
+## setup(cfg) 後再 add_child。cfg：
+##   p1 / p2: {name, tag, color, weapons, controller: FighterController}
+##   time_limit: 秒   touch: 是否顯示觸控按鈕   sim: 測試模式（無結算 UI）
+
+signal finished(winner: int)        # 0 = P1, 1 = P2, -1 = 平手
+signal menu_pressed
+signal retry_pressed
+signal workshop_pressed
+
+const W := 1280.0
+const H := 720.0
+const FLOOR_Y := 620.0
+const PLATFORMS := [Rect2(200, 455, 250, 18), Rect2(830, 455, 250, 18), Rect2(515, 300, 250, 18)]
+
+var cfg := {}
+var fighters: Array[Fighter] = []
+var effects: Effects
+var time_left := 90.0
+var over := false
+var winner := -1
+var _shake := 0.0
+var _rng := RandomNumberGenerator.new()
+
+# HUD
+var hud: CanvasLayer
+var _bars: Array[Dictionary] = []
+var _timer_label: Label
+var _banner: Label
+var _result_box: VBoxContainer
+
+
+func setup(c: Dictionary) -> void:
+	cfg = c
+
+
+func _ready() -> void:
+	InputSetup.ensure()
+	time_left = float(cfg.get("time_limit", 90.0))
+	_build_world()
+	effects = Effects.new()
+	add_child(effects)
+	var spawns := [Vector2(260, FLOOR_Y), Vector2(1020, FLOOR_Y)]
+	for i in 2:
+		var p: Dictionary = cfg["p1" if i == 0 else "p2"]
+		var f := Fighter.new()
+		f.setup(p.name, p.tag, p.color, p.weapons, p.controller, 1 if i == 0 else -1)
+		f.position = spawns[i]
+		f.arena = self
+		f.knocked_out.connect(_on_ko)
+		add_child(f)
+		fighters.append(f)
+	fighters[0].opponent = fighters[1]
+	fighters[1].opponent = fighters[0]
+	_build_hud()
+	_relayout()
+	get_viewport().size_changed.connect(_relayout)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+# ---------- 世界 ----------
+
+func _build_world() -> void:
+	var solids := [Rect2(-200, FLOOR_Y, W + 400, 200), Rect2(-60, -400, 60, 1100), Rect2(W, -400, 60, 1100)]
+	for r in solids:
+		_static_rect(r, Fighter.LAYER_FLOOR, false)
+	for r in PLATFORMS:
+		_static_rect(r, Fighter.LAYER_PLATFORM, true)
+
+
+func _static_rect(r: Rect2, layer: int, one_way: bool) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 0
+	body.set_collision_layer_value(layer, true)
+	body.collision_mask = 0
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = r.size
+	cs.shape = shape
+	cs.position = r.get_center()
+	cs.one_way_collision = one_way
+	body.add_child(cs)
+	add_child(body)
+
+
+func _draw() -> void:
+	# 背景：深色 + PCB 走線裝飾 + 示波器正弦
+	draw_rect(Rect2(-1000, -1000, W + 2000, H + 2000), Color("#0d1a1f"))
+	for x in range(0, int(W) + 1, 40):
+		for y in range(0, int(FLOOR_Y), 40):
+			draw_rect(Rect2(x - 1, y - 1, 2, 2), Color("#15303a"))
+	var traces := [[Vector2(0, 120), Vector2(180, 120), Vector2(240, 180), Vector2(420, 180)],
+		[Vector2(W, 90), Vector2(1080, 90), Vector2(1020, 150), Vector2(860, 150)],
+		[Vector2(80, 560), Vector2(80, 380), Vector2(140, 320)], [Vector2(1200, 560), Vector2(1200, 360), Vector2(1140, 300)]]
+	for t in traces:
+		draw_polyline(PackedVector2Array(t), Color("#1d4a52"), 4.0, true)
+		draw_circle(t[-1], 7, Color("#1d4a52"))
+	var wave := PackedVector2Array()
+	var ph := Time.get_ticks_msec() / 400.0
+	for i in 65:
+		var x := 340.0 + i * 9.0
+		wave.append(Vector2(x, 150 + sin(i * 0.35 + ph) * 18.0))
+	draw_polyline(wave, Color("#2a6b4f"), 2.0, true)
+	# 地板
+	draw_rect(Rect2(-1000, FLOOR_Y, W + 2000, 400), Color("#102a20"))
+	draw_rect(Rect2(-1000, FLOOR_Y, W + 2000, 6), Color("#d9a441"))
+	for x in range(20, int(W), 80):
+		draw_rect(Rect2(x, FLOOR_Y + 20, 40, 10), Color("#1a4030"))
+	# 平台（像 PCB 上的元件）
+	for r in PLATFORMS:
+		draw_rect(r, Color("#1f2b4a"))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), Color("#d9a441"))
+		for x in range(int(r.position.x) + 12, int(r.end.x) - 6, 22):
+			draw_line(Vector2(x, r.end.y), Vector2(x, r.end.y + 10), Color("#8a8f9e"), 3.0)
+
+
+# ---------- 遊戲流程 ----------
+
+func spawn_bolt(from: Fighter, stats: Dictionary, pos: Vector2, v: Vector2) -> void:
+	var b := Bolt.new()
+	b.setup(from, stats, pos, v)
+	add_child(b)
+	effects.burst(pos, b.col, 6, 160.0)
+
+
+## AI 閃避用：是否有對手的電弧正飛向 f。
+func incoming_threat(f: Fighter) -> bool:
+	for b in get_tree().get_nodes_in_group("bolts"):
+		var bolt := b as Bolt
+		if bolt == null or bolt.shooter == f or bolt.is_queued_for_deletion():
+			continue
+		var dx := f.position.x - bolt.position.x
+		if signf(dx) == signf(bolt.vel.x) and absf(dx) < 300.0 and absf(bolt.position.y - (f.position.y - 45.0)) < 60.0:
+			return true
+	return false
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _process(delta: float) -> void:
+	_shake = maxf(0.0, _shake - delta * 30.0)
+	var base := (get_viewport_rect().size - Vector2(W, H)) / 2.0
+	position = base + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
+	queue_redraw()
+	if not over:
+		time_left -= delta
+		if time_left <= 0.0:
+			time_left = 0.0
+			var a := fighters[0].hp
+			var b := fighters[1].hp
+			_end(0 if a > b else (1 if b > a else -1), "TIME!")
+	_update_hud()
+	if Input.is_action_just_pressed("ui_cancel") and not cfg.get("sim", false):
+		menu_pressed.emit()
+
+
+func _on_ko(f: Fighter) -> void:
+	if over:
+		return
+	effects.burst(f.position + Vector2(0, -50), Color("#fff3a0"), 40, 420.0)
+	shake(14.0)
+	_end(1 - fighters.find(f), "K.O.!")
+
+
+func _end(w: int, text: String) -> void:
+	over = true
+	winner = w
+	if cfg.get("sim", false):
+		finished.emit(w)
+		return
+	_banner.text = text
+	_banner.visible = true
+	Engine.time_scale = 0.3
+	await get_tree().create_timer(1.2, true, false, true).timeout
+	Engine.time_scale = 1.0
+	if not is_inside_tree():
+		return
+	finished.emit(w)
+	_show_result(w)
+
+
+func _show_result(w: int) -> void:
+	_banner.text = "DRAW" if w < 0 else "%s WINS" % fighters[w].display_name
+	for c in _result_box.get_children():
+		c.queue_free()
+	var p1_won := w == 0
+	var opts := [["Next battle" if p1_won and cfg.get("mode") == "cpu" else "Rematch", func(): retry_pressed.emit()],
+		["Workshop", func(): workshop_pressed.emit()], ["Menu", func(): menu_pressed.emit()]]
+	for o in opts:
+		var b := Button.new()
+		b.text = o[0]
+		b.custom_minimum_size = Vector2(320, 64)
+		b.pressed.connect(o[1])
+		_result_box.add_child(b)
+	_result_box.visible = true
+	(_result_box.get_child(0) as Button).grab_focus()
+
+
+# ---------- HUD ----------
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(root)
+
+	var top := HBoxContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 16
+	top.offset_right = -16
+	top.offset_top = 12
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	for i in 2:
+		if i == 1:
+			_timer_label = Label.new()
+			_timer_label.custom_minimum_size = Vector2(110, 0)
+			_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_timer_label.add_theme_font_size_override("font_size", 40)
+			top.add_child(_timer_label)
+		top.add_child(_player_bar(i))
+
+	_banner = Label.new()
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_banner.offset_top = -170
+	_banner.add_theme_font_size_override("font_size", 72)
+	_banner.add_theme_color_override("font_color", Color("#ffd23f"))
+	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.visible = false
+	root.add_child(_banner)
+
+	_result_box = VBoxContainer.new()
+	_result_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_result_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_result_box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_result_box.offset_top = 10
+	_result_box.add_theme_constant_override("separation", 12)
+	_result_box.visible = false
+	root.add_child(_result_box)
+
+	var touch: bool = cfg.get("touch", false)
+	if not touch and not cfg.get("sim", false):
+		var hint := Label.new()
+		hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		hint.offset_top = -34
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.add_theme_font_size_override("font_size", 16)
+		hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+		hint.text = cfg.get("hint", "")
+		root.add_child(hint)
+	if touch:
+		_build_touch()
+
+
+func _player_bar(i: int) -> Control:
+	var f := fighters[i]
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.09, 0.17, 0.75)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	panel.add_child(vb)
+	var name_l := Label.new()
+	name_l.text = "%s  %s" % [f.tag, f.display_name]
+	name_l.add_theme_color_override("font_color", f.color)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	vb.add_child(name_l)
+	var d := {}
+	d.hp = _bar(vb, Fighter.MAX_HP, Color("#ff6b6b"), 16, i == 1)
+	d.en = _bar(vb, Fighter.MAX_ENERGY, Color("#4ecdc4"), 8, i == 1)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	vb.add_child(row)
+	d.views = []
+	d.cds = []
+	for k in f.weapons.size():
+		var box := VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 0)
+		row.add_child(box)
+		var cv := CircuitView.new()
+		cv.compact = true
+		cv.interactive = false
+		cv.custom_minimum_size = Vector2(0, 46)
+		cv.set_circuit(f.weapons[k].parts)
+		box.add_child(cv)
+		var cd := Label.new()
+		cd.add_theme_font_size_override("font_size", 14)
+		box.add_child(cd)
+		d.views.append(cv)
+		d.cds.append(cd)
+	_bars.append(d)
+	return panel
+
+
+func _bar(parent: Control, max_v: float, col: Color, h: int, flip: bool) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.max_value = max_v
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, h)
+	b.fill_mode = ProgressBar.FILL_END_TO_BEGIN if flip else ProgressBar.FILL_BEGIN_TO_END
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.set_corner_radius_all(4)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#0f1226")
+	bg.set_corner_radius_all(4)
+	b.add_theme_stylebox_override("fill", fill)
+	b.add_theme_stylebox_override("background", bg)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(b)
+	return b
+
+
+func _update_hud() -> void:
+	if _timer_label == null:
+		return
+	_timer_label.text = str(ceili(time_left))
+	for i in 2:
+		var f := fighters[i]
+		var d: Dictionary = _bars[i]
+		d.hp.value = f.hp
+		d.en.value = f.energy
+		for k in d.views.size():
+			var s: Dictionary = f.weapons[k].stats
+			var ready := f.can_fire(k)
+			d.views[k].modulate = Color.WHITE if ready else Color(1, 1, 1, 0.4)
+			var state := "%d dmg" % s.damage
+			if f.cooldowns[k] > 0.0:
+				state = "%.1fs" % f.cooldowns[k]
+			elif f.energy < s.energy:
+				state = "need %d en" % s.energy
+			d.cds[k].text = "%s  ·  %s" % [f.weapons[k].name, state]
+
+
+func _build_touch() -> void:
+	var layer := Node2D.new()
+	layer.name = "Touch"
+	hud.add_child(layer)
+	var defs := [["p1_left", "◀", 62, Color("#9aa3d6")], ["p1_right", "▶", 62, Color("#9aa3d6")],
+		["p1_down", "▼", 40, Color("#9aa3d6")],
+		["p1_jump", "JUMP", 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
+		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", "GUARD", 48, Color("#9ad7ff")]]
+	for d in defs:
+		var b := TouchButton.new().make(d[0], d[1], d[2], d[3])
+		b.name = d[0]
+		layer.add_child(b)
+
+
+func _relayout() -> void:
+	if hud == null or not hud.has_node("Touch"):
+		return
+	var vs := get_viewport_rect().size
+	var t := hud.get_node("Touch")
+	var pos := {
+		"p1_left": Vector2(90, vs.y - 100), "p1_right": Vector2(230, vs.y - 100), "p1_down": Vector2(160, vs.y - 205),
+		"p1_jump": Vector2(vs.x - 100, vs.y - 100), "p1_fire1": Vector2(vs.x - 240, vs.y - 120),
+		"p1_fire2": Vector2(vs.x - 130, vs.y - 245), "p1_guard": Vector2(vs.x - 270, vs.y - 250),
+	}
+	for k in pos:
+		(t.get_node(k) as Node2D).position = pos[k]
