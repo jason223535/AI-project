@@ -63,6 +63,10 @@ func _ready() -> void:
 		b.tooltip_text = c.desc
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color(c.color))
+		if not Game.is_unlocked(id):
+			b.disabled = true
+			b.text = "%s\nClear stage %d" % [c.name, Game.UNLOCKS[id]]
+			b.tooltip_text = "Locked. " + c.desc
 		grid.add_child(b)
 
 	# --- bench (center) ---

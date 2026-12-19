@@ -3,6 +3,8 @@ extends Node2D
 ## 對戰場地：1280×720 世界座標，置中於任意比例螢幕（Steam 16:9、手機 19.5:9 都可）。
 ## setup(cfg) 後再 add_child。cfg：
 ##   p1 / p2: {name, tag, color, weapons, controller: FighterController}
+##   p1 / p2 另可帶 hp_mult（Boss 血量倍率）
+##   arena: 場地 id（見 ArenaLayouts）   title: 開場顯示的關卡名稱
 ##   time_limit: 秒   touch: 是否顯示觸控按鈕   sim: 測試模式（無結算 UI）
 
 signal finished(winner: int)        # 0 = P1, 1 = P2, -1 = 平手
@@ -13,9 +15,14 @@ signal workshop_pressed
 const W := 1280.0
 const H := 720.0
 const FLOOR_Y := 620.0
-const PLATFORMS := [Rect2(200, 455, 250, 18), Rect2(830, 455, 250, 18), Rect2(515, 300, 250, 18)]
 
 var cfg := {}
+var layout_id := "lab"
+var layout: Dictionary = {}
+var movers: Array = []      # {body, size, base, axis, dist, period}
+var hazards: Array = []     # {rect, idle, warn, on, dmg, tick, t, tick_t, state}
+var result_note := ""       # 結算時額外顯示（例如解鎖的元件）
+var _clock := 0.0
 var fighters: Array[Fighter] = []
 var effects: Effects
 var time_left := 90.0
@@ -42,6 +49,8 @@ func setup(c: Dictionary) -> void:
 func _ready() -> void:
 	InputSetup.ensure()
 	time_left = float(cfg.get("time_limit", 90.0))
+	layout_id = cfg.get("arena", "lab")
+	layout = ArenaLayouts.get_layout(layout_id)
 	_build_world()
 	effects = Effects.new()
 	add_child(effects)
@@ -49,7 +58,7 @@ func _ready() -> void:
 	for i in 2:
 		var p: Dictionary = cfg["p1" if i == 0 else "p2"]
 		var f := Fighter.new()
-		f.setup(p.name, p.tag, p.color, p.weapons, p.controller, 1 if i == 0 else -1)
+		f.setup(p.name, p.tag, p.color, p.weapons, p.controller, 1 if i == 0 else -1, float(p.get("hp_mult", 1.0)))
 		f.position = spawns[i]
 		f.arena = self
 		f.knocked_out.connect(_on_ko)
@@ -69,7 +78,13 @@ func _ready() -> void:
 func _countdown() -> void:
 	locked = true
 	_banner.visible = true
-	for word in ["READY", "3", "2", "1"]:
+	var title: String = cfg.get("title", "")
+	for word in ["TITLE", "READY", "3", "2", "1"]:
+		if word == "TITLE":
+			if title != "":
+				_banner.text = title
+				await get_tree().create_timer(1.1).timeout
+			continue
 		if word == "READY":
 			_banner.text = "READY"
 			await get_tree().create_timer(0.6).timeout
@@ -99,7 +114,60 @@ func flash_screen(col: Color, alpha: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	frozen = maxf(0.0, frozen - delta)
+	if frozen > 0.0:
+		frozen = maxf(0.0, frozen - delta)
+		return
+	_clock += delta
+	for m in movers:
+		var off: Vector2 = m.axis * sin(_clock * TAU / m.period) * m.dist
+		(m.body as AnimatableBody2D).position = m.base + off
+	if not locked and not over:
+		for h in hazards:
+			_update_hazard(h, delta)
+
+
+## 高壓電弧柱：idle → warn（閃爍預警）→ on（放電，範圍內每 tick 受傷並被彈開）。
+func _update_hazard(h: Dictionary, delta: float) -> void:
+	h.t += delta
+	var cycle: float = h.idle + h.warn + h.on
+	var t: float = fmod(h.t, cycle)
+	var state := "idle"
+	if t >= h.idle + h.warn:
+		state = "on"
+	elif t >= h.idle:
+		state = "warn"
+	if state != h.state:
+		h.state = state
+		if state == "warn":
+			Sfx.play("beep", 0.7, -10.0, 0.0)
+		elif state == "on":
+			Sfx.play("crackle", 0.8, 0.0, 0.0)
+			shake(5.0)
+			h.tick_t = 0.0
+	if state != "on":
+		return
+	h.tick_t -= delta
+	if h.tick_t > 0.0:
+		return
+	h.tick_t = h.tick
+	var r: Rect2 = h.rect
+	for f in fighters:
+		if not f.ko and f.hurtbox().intersects(r):
+			var dir := signf(f.position.x - r.get_center().x)
+			f.take_hit({"damage": h.dmg, "tags": {}}, dir if dir != 0.0 else 1.0)
+			effects.burst(f.position + Vector2(0, -50), Color("#bfe9ff"), 12, 260.0)
+
+
+## AI 用：若站在（或靠近）即將/正在放電的電弧柱裡，回傳該往哪邊逃（-1 / 1），否則 0。
+func hazard_escape(f: Fighter) -> float:
+	for h in hazards:
+		if h.state == "idle":
+			continue
+		var r: Rect2 = (h.rect as Rect2).grow_individual(50, 0, 50, 0)
+		if f.hurtbox().intersects(r):
+			var dir := signf(f.position.x - r.get_center().x)
+			return dir if dir != 0.0 else 1.0
+	return 0.0
 
 
 func _exit_tree() -> void:
@@ -112,8 +180,31 @@ func _build_world() -> void:
 	var solids := [Rect2(-200, FLOOR_Y, W + 400, 200), Rect2(-60, -400, 60, 1100), Rect2(W, -400, 60, 1100)]
 	for r in solids:
 		_static_rect(r, Fighter.LAYER_FLOOR, false)
-	for r in PLATFORMS:
+	for r in layout.platforms:
 		_static_rect(r, Fighter.LAYER_PLATFORM, true)
+	for m in layout.movers:
+		var rect: Rect2 = m.rect
+		var body := AnimatableBody2D.new()
+		body.sync_to_physics = true
+		body.collision_layer = 0
+		body.set_collision_layer_value(Fighter.LAYER_PLATFORM, true)
+		body.collision_mask = 0
+		body.position = rect.get_center()
+		var cs := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = rect.size
+		cs.shape = shape
+		cs.one_way_collision = true
+		body.add_child(cs)
+		add_child(body)
+		movers.append({"body": body, "size": rect.size, "base": rect.get_center(),
+			"axis": m.axis, "dist": m.dist, "period": m.period})
+	for h in layout.hazards:
+		var d: Dictionary = h.duplicate()
+		d.t = 0.0
+		d.tick_t = 0.0
+		d.state = "idle"
+		hazards.append(d)
 
 
 func _static_rect(r: Rect2, layer: int, one_way: bool) -> void:
@@ -132,34 +223,47 @@ func _static_rect(r: Rect2, layer: int, one_way: bool) -> void:
 
 
 func _draw() -> void:
-	# 背景：深色 + PCB 走線裝飾 + 示波器正弦
-	draw_rect(Rect2(-1000, -1000, W + 2000, H + 2000), Color("#0d1a1f"))
-	for x in range(0, int(W) + 1, 40):
-		for y in range(0, int(FLOOR_Y), 40):
-			draw_rect(Rect2(x - 1, y - 1, 2, 2), Color("#15303a"))
-	var traces := [[Vector2(0, 120), Vector2(180, 120), Vector2(240, 180), Vector2(420, 180)],
-		[Vector2(W, 90), Vector2(1080, 90), Vector2(1020, 150), Vector2(860, 150)],
-		[Vector2(80, 560), Vector2(80, 380), Vector2(140, 320)], [Vector2(1200, 560), Vector2(1200, 360), Vector2(1140, 300)]]
-	for t in traces:
-		draw_polyline(PackedVector2Array(t), Color("#1d4a52"), 4.0, true)
-		draw_circle(t[-1], 7, Color("#1d4a52"))
-	var wave := PackedVector2Array()
-	var ph := Time.get_ticks_msec() / 400.0
-	for i in 65:
-		var x := 340.0 + i * 9.0
-		wave.append(Vector2(x, 150 + sin(i * 0.35 + ph) * 18.0))
-	draw_polyline(wave, Color("#2a6b4f"), 2.0, true)
-	# 地板
-	draw_rect(Rect2(-1000, FLOOR_Y, W + 2000, 400), Color("#102a20"))
-	draw_rect(Rect2(-1000, FLOOR_Y, W + 2000, 6), Color("#d9a441"))
-	for x in range(20, int(W), 80):
-		draw_rect(Rect2(x, FLOOR_Y + 20, 40, 10), Color("#1a4030"))
-	# 平台（像 PCB 上的元件）
-	for r in PLATFORMS:
-		draw_rect(r, Color("#1f2b4a"))
-		draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), Color("#d9a441"))
-		for x in range(int(r.position.x) + 12, int(r.end.x) - 6, 22):
-			draw_line(Vector2(x, r.end.y), Vector2(x, r.end.y + 10), Color("#8a8f9e"), 3.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	ArenaLayouts.draw_backdrop(self, layout_id, layout, t)
+	for r in layout.platforms:
+		ArenaLayouts.draw_platform(self, r, layout, false)
+	for m in movers:
+		var c: Vector2 = (m.body as Node2D).position
+		ArenaLayouts.draw_platform(self, Rect2(c - m.size / 2.0, m.size), layout, true)
+	for h in hazards:
+		_draw_hazard(h, t)
+
+
+## 電弧柱外觀：上下兩個絕緣礙子；預警時細線閃爍，放電時粗大鋸齒閃電。
+func _draw_hazard(h: Dictionary, t: float) -> void:
+	var r: Rect2 = h.rect
+	var cx := r.get_center().x
+	# 絕緣礙子（一串碟片）
+	for k in 5:
+		var y := r.position.y - 70.0 + k * 13.0
+		draw_rect(Rect2(cx - 18 + k % 2 * 3, y, 36 - k % 2 * 6, 8), Color("#c9d3e6"))
+	draw_rect(Rect2(cx - 6, r.position.y - 6, 12, 10), Color("#8a8f9e"))
+	draw_rect(Rect2(cx - 30, r.end.y - 10, 60, 10), Color("#8a8f9e"))
+	var state: String = h.state
+	if state == "idle":
+		return
+	var top := Vector2(cx, r.position.y)
+	var bottom := Vector2(cx, r.end.y)
+	if state == "warn":
+		if int(t * 12.0) % 2 == 0:
+			draw_line(top, bottom, Color(1, 0.9, 0.4, 0.5), 2.0)
+		draw_rect(r, Color(1, 0.85, 0.3, 0.06))
+		return
+	draw_rect(r, Color(0.7, 0.9, 1.0, 0.10))
+	for strand in 3:
+		var pts := PackedVector2Array()
+		var n := 14
+		for k in n + 1:
+			var y := lerpf(top.y, bottom.y, float(k) / n)
+			var jitter := 0.0 if k == 0 or k == n else _rng.randf_range(-r.size.x * 0.45, r.size.x * 0.45)
+			pts.append(Vector2(cx + jitter, y))
+		draw_polyline(pts, Color(0.75, 0.9, 1.0, 0.35), 9.0, true)
+		draw_polyline(pts, Color.WHITE, 2.5, true)
 
 
 # ---------- 遊戲流程 ----------
@@ -235,6 +339,8 @@ func _end(w: int, text: String) -> void:
 
 func _show_result(w: int) -> void:
 	_banner.text = "DRAW" if w < 0 else "%s WINS" % fighters[w].display_name
+	if result_note != "" and w == 0:
+		_banner.text += "\n" + result_note
 	for c in _result_box.get_children():
 		c.queue_free()
 	var p1_won := w == 0
@@ -291,6 +397,7 @@ func _build_hud() -> void:
 	_banner.add_theme_color_override("font_color", Color("#ffd23f"))
 	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
 	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.visible = false
 	root.add_child(_banner)
 
@@ -336,7 +443,7 @@ func _player_bar(i: int) -> Control:
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(name_l)
 	var d := {}
-	d.hp = _bar(vb, Fighter.MAX_HP, Color("#ff6b6b"), 16, i == 1)
+	d.hp = _bar(vb, f.max_hp, Color("#ff6b6b"), 16, i == 1)
 	d.en = _bar(vb, Fighter.MAX_ENERGY, Color("#4ecdc4"), 8, i == 1)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)

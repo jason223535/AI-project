@@ -35,6 +35,7 @@ var controller: FighterController
 var opponent: Fighter
 var arena: Node                  # Arena：spawn_bolt / effects / shake
 
+var max_hp := MAX_HP
 var hp := MAX_HP
 var energy := START_ENERGY
 var facing := 1
@@ -58,7 +59,9 @@ var _fall_speed := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(fname: String, ftag: String, col: Color, weapon_defs: Array, ctrl: FighterController, face: int) -> void:
+func setup(fname: String, ftag: String, col: Color, weapon_defs: Array, ctrl: FighterController, face: int, hp_mult: float = 1.0) -> void:
+	max_hp = MAX_HP * hp_mult
+	hp = max_hp
 	display_name = fname
 	tag = ftag
 	color = col

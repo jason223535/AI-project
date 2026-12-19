@@ -55,6 +55,31 @@ func _ready() -> void:
 	main.show_battle("cpu", true)   # 強制顯示手機觸控按鈕
 	await _seconds(1.0)
 	await _shot("6_mobile_touch")
+
+	# 關卡選擇（假設已清到第 5 關）
+	var saved_cleared: int = Game.cleared
+	Game.cleared = 5
+	main.show_stage_select()
+	await _shot("7_stage_select")
+
+	# 變電所：等電弧柱放電時截圖
+	Game.stage = 4
+	main.show_battle("demo")
+	arena = main.current
+	t = 0.0
+	while t < 15.0 and not (arena.hazards.size() > 0 and arena.hazards[0].state == "on"):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _seconds(0.3)
+	await _shot("8_substation_arc")
+
+	# 資料中心：移動平台
+	Game.stage = 7
+	main.show_battle("demo")
+	await _seconds(5.0)
+	await _shot("9_datacenter")
+	Game.cleared = saved_cleared
+	Game.stage = 0
 	print("TOUR OK")
 	get_tree().quit()
 

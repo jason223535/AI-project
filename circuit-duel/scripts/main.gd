@@ -3,6 +3,7 @@ extends Control
 
 const MenuScreen := preload("res://scripts/ui/menu.gd")
 const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
+const StageSelectScreen := preload("res://scripts/ui/stage_select.gd")
 
 var current: Node
 
@@ -30,7 +31,18 @@ func show_menu() -> void:
 	m.start_battle.connect(show_battle.bind("cpu"))
 	m.start_versus.connect(show_battle.bind("2p"))
 	m.open_workshop.connect(show_workshop)
+	m.open_stages.connect(show_stage_select)
 	_swap(m)
+
+
+func show_stage_select() -> void:
+	var st := StageSelectScreen.new()
+	st.back.connect(show_menu)
+	st.picked.connect(func(i: int):
+		Game.stage = i
+		Game.save_game()
+		show_battle("cpu"))
+	_swap(st)
 
 
 func show_workshop() -> void:
@@ -52,24 +64,30 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 			touch = false
 		"demo":
 			p1_ctrl = AIController.new(0.7)
-			p2_ctrl = AIController.new(enemy.ai)
+			p2_ctrl = AIController.new(enemy.ai, -1, enemy.style)
 		_:
 			# 單人：兩組鍵位都可以操作 P1
 			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
-			p2_ctrl = AIController.new(enemy.ai)
+			p2_ctrl = AIController.new(enemy.ai, -1, enemy.style)
 	var hint := "Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu"
 	if mode == "2p":
 		hint = "P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported"
 	var a := Arena.new()
 	a.setup({
 		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,
+		"arena": enemy.arena, "title": Game.stage_title(Game.stage) if mode != "2p" else "",
 		"p1": {"name": "Volt", "tag": "P1", "color": Color("#4ecdc4"), "weapons": Game.weapons, "controller": p1_ctrl},
 		"p2": {"name": enemy.name if mode != "2p" else "Ampere", "tag": "CPU" if mode != "2p" else "P2",
-			"color": Color(enemy.color) if mode != "2p" else Color("#ff9f43"), "weapons": enemy.weapons, "controller": p2_ctrl},
+			"color": Color(enemy.color) if mode != "2p" else Color("#ff9f43"), "weapons": enemy.weapons, "controller": p2_ctrl,
+			"hp_mult": float(enemy.get("hp", 1.0)) if mode != "2p" else 1.0},
 	})
 	a.finished.connect(func(w: int):
 		if mode == "cpu" and w == 0:
-			Game.on_battle_won())
+			var names: Array = []
+			for id in Game.on_battle_won():
+				names.append(ComponentDB.get_item(id).name)
+			if not names.is_empty():
+				a.result_note = "Unlocked: " + ", ".join(names))
 	a.menu_pressed.connect(show_menu)
 	a.workshop_pressed.connect(show_workshop)
 	a.retry_pressed.connect(show_battle.bind(mode))

@@ -19,7 +19,7 @@ godot --headless --path . --import
 godot --headless --path . -s tests/run_tests.gd
 ```
 
-即時對戰平衡模擬（AI vs AI 真實物理，`--fixed-fps` 讓它比即時快很多）：
+即時對戰平衡模擬（AI vs AI 真實物理，`--fixed-fps` 讓它比即時快很多；同時檢查 9 關敵人武器合法、玩家進度配裝只用已解鎖元件）：
 
 ```bash
 godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
@@ -69,16 +69,17 @@ python3 tools/package_web.py build/web dist/web
 |---|---|
 | `scripts/components.gd` | 元件資料（電壓、電阻、點數、效果）——**調平衡改這裡** |
 | `scripts/circuit.gd` | 元件列表 → V / R / I / P → 傷害、能量、反噬 |
-| `scripts/arena/arena.gd` | 對戰場地、HUD、回合流程、觸控按鈕版面 |
+| `scripts/arena/arena.gd` | 對戰場地、HUD、回合流程、觸控按鈕版面、移動平台與電弧柱機關 |
+| `scripts/arena/arena_layouts.gd` | 3 個場地（PCB Lab / Substation / Data Center）的平台、機關、背景繪製 |
 | `scripts/arena/fighter.gd` | 角色：移動/跳躍/防禦/開火/受擊 + 程序化繪圖 |
 | `scripts/arena/bolt.gd` · `effects.gd` | 電弧投射物、火花與傷害數字 |
 | `scripts/arena/*controller.gd` | 控制器介面：玩家 (InputMap) / AI |
 | `scripts/arena/input_setup.gd` | 鍵盤、手把對應（P1/P2） |
 | `scripts/audio/sfx_bank.gd` | 程序化合成音效（無音檔）：開火、命中、格擋、過載電弧、K.O.… |
 | `scripts/audio/sfx.gd` | Autoload `Sfx`：播放器池、所有按鈕自動 click 音 |
-| `scripts/game_state.gd` | Autoload `Game`：配裝、關卡、存檔 `user://save.json` |
+| `scripts/game_state.gd` | Autoload `Game`：9 關資料（敵人、場地、AI 風格）、元件解鎖、存檔 `user://save.json` |
 | `scripts/main.gd` | 畫面切換 + 觸控友善 Theme |
 | `scripts/ui/circuit_view.gd` | 電路圖繪製（IEC 60617 風格符號、電流光點動畫、過載火花），工坊與對戰 HUD 共用 |
-| `scripts/ui/*.gd` | Menu / Workshop 畫面（全程式建立 UI） |
+| `scripts/ui/*.gd` | Menu / Workshop / Stage Select 畫面（全程式建立 UI） |
 | `tests/` | Headless 測試與截圖導覽 |
 | `docs/GDD.md` | 遊戲設計與上架 roadmap |

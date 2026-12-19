@@ -2,8 +2,16 @@ class_name AIController
 extends FighterController
 ## 即時 AI：保持射程、對齊高度開火、看到來襲電弧就跳/防禦、追上平台。
 ## difficulty 0~1：影響反應時間與閃避機率。
+## profile（個性）：
+##   range  [近, 遠]  偏好的交戰距離（rusher 近、sniper 遠）
+##   guard  0~1       閃避時選擇防禦而非跳躍的傾向
+##   jump   0~1       平時亂跳/上平台的傾向
 
 var difficulty := 0.5
+var near := 230.0
+var far := 470.0
+var guard_bias := 0.3
+var jump_bias := 0.6
 var rng := RandomNumberGenerator.new()
 var _think := 0.0
 var _plan_move := 0.0
@@ -12,8 +20,13 @@ var _guard_t := 0.0
 var _dodge_cd := 0.0
 
 
-func _init(diff: float = 0.5, rng_seed: int = -1) -> void:
+func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
 	difficulty = diff
+	var rg: Array = profile.get("range", [230.0, 470.0])
+	near = float(rg[0])
+	far = float(rg[1])
+	guard_bias = float(profile.get("guard", 0.3))
+	jump_bias = float(profile.get("jump", 0.6))
 	if rng_seed >= 0:
 		rng.seed = rng_seed
 	else:
@@ -41,7 +54,7 @@ func update(f: Node, delta: float) -> void:
 	if _dodge_cd <= 0.0 and me.arena.incoming_threat(me):
 		_dodge_cd = 0.45
 		if rng.randf() < 0.25 + difficulty * 0.6:
-			if (me.is_on_floor() or me.air_jumps > 0) and rng.randf() < 0.7:
+			if (me.is_on_floor() or me.air_jumps > 0) and rng.randf() > guard_bias:
 				jump = true
 			elif me.energy > 3.0:
 				_guard_t = 0.35
@@ -49,9 +62,9 @@ func update(f: Node, delta: float) -> void:
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
 		var dist := absf(dx)
-		if dist > 470.0:
+		if dist > far:
 			_plan_move = dir
-		elif dist < 230.0:
+		elif dist < near:
 			_plan_move = -dir
 			# 被逼到牆邊 → 跳過對手
 			if (me.position.x < 120.0 and dir > 0.0) or (me.position.x > 1160.0 and dir < 0.0):
@@ -59,13 +72,19 @@ func update(f: Node, delta: float) -> void:
 				jump = me.is_on_floor()
 		else:
 			_plan_move = rng.randf_range(-0.6, 0.6)
-		if dy < -110.0 and o.is_on_floor() and me.is_on_floor() and rng.randf() < 0.6:
+		if dy < -110.0 and o.is_on_floor() and me.is_on_floor() and rng.randf() < jump_bias:
 			jump = true
+		elif me.is_on_floor() and rng.randf() < jump_bias * 0.15:
+			jump = true   # 偶爾亂跳，難以瞄準
 		elif dy > 110.0 and me.is_on_floor() and rng.randf() < 0.6:
 			drop = true
 		_want = _pick_weapon(me)
 
 	move_x = _plan_move
+	# 場地危險：電弧柱預警/放電中 → 優先逃離
+	var esc: float = me.arena.hazard_escape(me) if me.arena.has_method("hazard_escape") else 0.0
+	if esc != 0.0:
+		move_x = esc
 	guard = _guard_t > 0.0
 	if _want >= 0 and not guard and absf(dy) < 50.0 and me.can_fire(_want):
 		if signf(dx) != float(me.facing):

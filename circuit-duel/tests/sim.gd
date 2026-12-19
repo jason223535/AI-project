@@ -1,50 +1,77 @@
 extends Node
-## 即時對戰平衡模擬：AI vs AI，實際跑物理。
+## 即時對戰平衡模擬：AI vs AI，實際跑物理（含移動平台、電弧柱）。
 ## godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
-## --fixed-fps 讓每幀固定 1/60 秒且不等真實時間，headless 下跑得比即時快很多。
+## 玩家方使用「到該關為止已解鎖元件」組出的合理配裝，模擬正常的遊戲進度。
 
-const N := 12    # 每組對戰場數
+const N := 10    # 每關場數
 
-var builds := {
-	"default": [
-		{"name": "Pocket Zapper", "parts": ["bat_9v"]},
-		{"name": "Flashbang", "parts": ["bat_3v", "bat_3v", "led"]},
-	],
-	"tuned": [
-		{"name": "Rail", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
-		{"name": "Needle", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"]},
-	],
-}
+## 第 i 關時玩家可能的配裝（只用 cleared = i 時已解鎖的元件）
+const PROGRESSION := [
+	[["bat_9v", "bat_9v", "res_2"], ["bat_9v", "bat_9v", "fuse", "led"]],
+	[["bat_9v", "bat_9v", "res_2", "diode"], ["bat_9v", "bat_9v", "fuse", "led"]],
+	[["bat_9v", "bat_9v", "res_2", "diode", "led"], ["bat_9v", "bat_9v", "res_2", "cap"]],
+	[["bat_9v", "bat_9v", "heatsink", "diode"], ["bat_9v", "bat_9v", "res_2", "cap"]],
+	[["bat_9v", "bat_9v", "heatsink", "diode"], ["bat_9v", "bat_9v", "res_2", "inductor"]],
+	[["bat_24v", "res_2", "heatsink", "diode"], ["bat_9v", "bat_9v", "heatsink", "diode"]],
+	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
+	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
+	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
+]
+
 var failures := 0
 
 
+func check(cond: bool, label: String) -> void:
+	if not cond:
+		failures += 1
+		print("  FAIL ", label)
+
+
 func _ready() -> void:
-	for build_name in builds:
-		for stage in Game.STAGES.size():
-			var enemy: Dictionary = Game.STAGES[stage]
-			var wins := 0
-			var total_t := 0.0
-			var timeouts := 0
-			for g in N:
-				var a := Arena.new()
-				a.setup({"sim": true, "time_limit": 99.0,
-					"p1": {"name": "P1", "tag": "P1", "color": Color.CYAN, "weapons": builds[build_name],
-						"controller": AIController.new(0.7, g * 2)},
-					"p2": {"name": enemy.name, "tag": "CPU", "color": Color.RED, "weapons": enemy.weapons,
-						"controller": AIController.new(enemy.ai, g * 2 + 1)}})
-				add_child(a)
-				var w: int = await a.finished
-				total_t += 99.0 - a.time_left
-				if a.time_left <= 0.0:
-					timeouts += 1
-				if w == 0:
-					wins += 1
-				a.queue_free()
-				await get_tree().process_frame
-			print("  %-8s vs stage %d (%s): P1 win %3.0f%%  avg %4.1fs  timeouts %d/%d" % [
-				build_name, stage + 1, enemy.name, 100.0 * wins / N, total_t / N, timeouts, N])
-			if timeouts > N / 2:
-				failures += 1
-				print("  FAIL too many timeouts (fighters not engaging)")
+	print("== Stage data ==")
+	check(Game.STAGES.size() == PROGRESSION.size(), "progression table covers all stages")
+	for i in Game.STAGES.size():
+		var st: Dictionary = Game.STAGES[i]
+		check(ArenaLayouts.LAYOUTS.has(st.arena), "stage %d arena exists" % (i + 1))
+		for w in st.weapons:
+			var s := Circuit.analyze(w.parts)
+			check(s.valid, "stage %d weapon %s valid (%s)" % [i + 1, w.name, ", ".join(s.errors)])
+		for parts in PROGRESSION[i]:
+			check(Circuit.analyze(parts).valid, "progression build %d valid" % i)
+			for id in parts:
+				check(int(Game.UNLOCKS[id]) <= i, "build for stage %d uses unlocked %s" % [i + 1, id])
+	for w in Game.default_weapons():
+		for id in w.parts:
+			check(int(Game.UNLOCKS[id]) == 0, "default weapon uses starter part %s" % id)
+	print("  %s" % ("ok" if failures == 0 else "errors above"))
+
+	print("== Balance sim (P1 AI 0.7 with progression build) ==")
+	for i in Game.STAGES.size():
+		var enemy: Dictionary = Game.STAGES[i]
+		var weapons := [{"name": "A", "parts": PROGRESSION[i][0]}, {"name": "B", "parts": PROGRESSION[i][1]}]
+		var wins := 0
+		var total_t := 0.0
+		var timeouts := 0
+		var hazard_hits := 0
+		for g in N:
+			var a := Arena.new()
+			a.setup({"sim": true, "time_limit": 99.0, "arena": enemy.arena,
+				"p1": {"name": "P1", "tag": "P1", "color": Color.CYAN, "weapons": weapons,
+					"controller": AIController.new(0.7, g * 2)},
+				"p2": {"name": enemy.name, "tag": "CPU", "color": Color.RED, "weapons": enemy.weapons,
+					"hp_mult": float(enemy.get("hp", 1.0)),
+					"controller": AIController.new(enemy.ai, g * 2 + 1, enemy.style)}})
+			add_child(a)
+			var w: int = await a.finished
+			total_t += 99.0 - a.time_left
+			if a.time_left <= 0.0:
+				timeouts += 1
+			if w == 0:
+				wins += 1
+			a.queue_free()
+			await get_tree().process_frame
+		print("  stage %d %-15s %-11s P1 win %3.0f%%  avg %4.1fs  timeouts %d/%d" % [
+			i + 1, enemy.name, enemy.arena, 100.0 * wins / N, total_t / N, timeouts, N])
+		check(timeouts <= N / 2, "stage %d: fighters engage (timeouts %d)" % [i + 1, timeouts])
 	print("SIM %s" % ("PASS" if failures == 0 else "FAIL"))
 	get_tree().quit(1 if failures > 0 else 0)
