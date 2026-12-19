@@ -456,3 +456,69 @@ def o_parts(save):
     _dip(ax[5], 2, 0.75, 0.8, fc="#eeeeea", text=None)
     ax[5].text(0, -0.1, "AQY\n212", ha="center", va="center", fontsize=7.5, color="#333", linespacing=1.15, zorder=4)
     save(fig, "o_parts")
+
+
+# ==================== 變壓器 ====================
+
+STEEL = "#7d8287"
+
+
+def t_parts(save):
+    labels = ["EI 矽鋼片變壓器\n(工頻)", "環形變壓器\n(工頻)", "EE 鐵氧體變壓器\n(開關電源)", "小型脈衝 / 驅動變壓器\n(SMD)",
+              "比流器 (CT)\n(導線穿過中心)", "PCB 安裝型工頻變壓器\n(封膠)"]
+    fig, ax = _grid(4, labels)
+
+    # EI 變壓器:矽鋼片疊成的外框、中間露出線包、上方固定鐵片
+    a = ax[0]
+    _box(a, -0.8, -0.55, 1.6, 1.2, STEEL)
+    for y in np.linspace(-0.5, 0.6, 12):
+        a.plot([-0.8, 0.8], [y, y], color="#5a5f63", lw=0.4, zorder=3)
+    _box(a, -0.45, -0.55, 0.9, 1.2, COPPER, ec="#6e4318", z=4)
+    a.text(0, 0.05, "230V/12V\n20VA", ha="center", va="center", fontsize=6.5, color="#3a2410", linespacing=1.15, zorder=5)
+    _box(a, -0.95, -0.75, 1.9, 0.2, "#9aa0a5", z=5)
+
+    # 環形變壓器:外層包黃色絕緣帶,中間有固定孔
+    a = ax[1]
+    a.add_patch(Circle((0, 0.05), 0.75, fc="#d9c27a", ec=INK, lw=0.8, zorder=2))
+    a.add_patch(Circle((0, 0.05), 0.3, fc="white", ec=INK, lw=0.8, zorder=3))
+    for t in np.linspace(0, 2 * np.pi, 28, endpoint=False):
+        a.plot([0.32 * np.cos(t), 0.73 * np.cos(t)], [0.05 + 0.32 * np.sin(t), 0.05 + 0.73 * np.sin(t)],
+               color="#b9a35e", lw=0.6, zorder=3)
+    for dx, c in ((-0.2, "#c0392b"), (0.0, "#222"), (0.2, "#2c5aa0")):
+        a.plot([dx, dx + 0.1], [-0.7, -1.0], color=c, lw=1.6, zorder=1)
+
+    # EE 鐵氧體變壓器:黑色磁芯上下夾住線架,線架兩側排針
+    a = ax[2]
+    _box(a, -0.7, -0.35, 1.4, 0.75, "#e9e2cf")
+    _box(a, -0.55, 0.4, 1.1, 0.3, FERRITE)
+    _box(a, -0.55, -0.65, 1.1, 0.3, FERRITE)
+    _box(a, -0.55, -0.35, 1.1, 0.75, "#d4a06a", ec="#6e4318", z=2)
+    a.add_patch(Rectangle((-0.55, -0.05), 1.1, 0.1, fc="#f2d64b", ec="none", zorder=3))
+    for x in np.linspace(-0.6, 0.6, 5):
+        _lead(a, [x, x], [-0.95, -0.65])
+
+    # 小型 SMD 脈衝變壓器
+    a = ax[3]
+    for x in np.linspace(-0.45, 0.45, 4):
+        _box(a, x - 0.05, 0.3, 0.1, 0.15, METAL, z=1)
+        _box(a, x - 0.05, -0.45, 0.1, 0.15, METAL, z=1)
+    _box(a, -0.6, -0.32, 1.2, 0.64, "#2b2b2b", r=0.04)
+    a.text(0, 0, "PE-6", ha="center", va="center", fontsize=7.5, color="#ccc", zorder=4)
+
+    # 比流器:環形本體,導線從中心穿過
+    a = ax[4]
+    a.add_patch(Circle((0, 0.1), 0.65, fc="#2b2b2b", ec=INK, lw=0.8, zorder=2))
+    a.add_patch(Circle((0, 0.1), 0.28, fc="white", ec=INK, lw=0.8, zorder=3))
+    a.plot([-1, 1], [0.1, 0.1], color=COPPER, lw=4, zorder=4, solid_capstyle="butt")
+    a.text(0, 0.48, "1:1000", ha="center", va="center", fontsize=6.5, color="#ccc", zorder=4)
+    for x in (-0.15, 0.15):
+        _lead(a, [x, x], [-0.95, -0.5])
+
+    # PCB 安裝型工頻變壓器:封膠塑膠殼
+    a = ax[5]
+    _box(a, -0.75, -0.55, 1.5, 1.15, "#3a3a3a", r=0.04)
+    a.text(0, 0.05, "2×9V\n3.2VA", ha="center", va="center", fontsize=7, color="#ddd", linespacing=1.15, zorder=4)
+    for x in (-0.55, -0.3, 0.3, 0.55):
+        _lead(a, [x, x], [-0.95, -0.55])
+
+    save(fig, "t_parts")

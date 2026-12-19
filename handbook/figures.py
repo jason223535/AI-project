@@ -1368,6 +1368,240 @@ def o_circuits():
     save_sd(d, "o_fb")
 
 
+# ==================== 變壓器 ====================
+
+def t_parts():
+    parts.t_parts(save)
+
+
+def t_symbols():
+    """空心、鐵芯(含同名端圓點)、兩組次級。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        y = -1.05
+        d.add(elm.Transformer(t1=4, t2=4, core=False).at((0, 0)))
+        d.add(elm.Label().at((0.5, y)).label("空心"))
+        t = d.add(elm.Transformer(t1=4, t2=4).at((3.0, 0)))
+        d.add(elm.Dot(radius=0.08).at((t.p1[0] + 0.3, t.p1[1] + 0.15)))
+        d.add(elm.Dot(radius=0.08).at((t.s1[0] - 0.3, t.s1[1] + 0.15)))
+        d.add(elm.Label().at((3.5, y)).label("鐵芯,圓點為同名端"))
+        t3 = d.add(elm.Transformer(t1=4, t2=[3, 3]).at((7.0, 0)))
+        d.add(elm.Label().at((7.5, y)).label("兩組次級"))
+    save_sd(d, "t_symbols")
+
+def t_model():
+    """變壓器等效電路:繞組電阻、漏感、激磁電感、鐵損電阻,中間是理想變壓器。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=1.6)
+        d.add(elm.Dot(open=True))
+        d.add(elm.ResistorIEC().right().label("$R_1$"))
+        d.add(elm.Inductor2(loops=3).right().label("$L_{lk1}$"))
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(2.0))
+        b = d.add(elm.Dot())
+        T = d.add(elm.Transformer(t1=4, t2=4).anchor("p1").at((b.center[0] + 1.4, b.center[1])))
+        d.add(elm.Line().at(b.center).to(T.p1))
+        yb = T.p2[1]
+        d.add(elm.Inductor2(loops=3).down().at(a.center).toy(yb).label("$L_m$", loc="bottom"))
+        a2 = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().down().at(b.center).toy(yb).label("$R_c$", loc="top"))
+        b2 = d.add(elm.Dot())
+        d.add(elm.Line().left().at(a2.center).length(3.2))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Line().at(a2.center).to(b2.center))
+        d.add(elm.Line().at(b2.center).to(T.p2))
+        d.add(elm.Label().at(((T.p1[0] + T.s1[0]) / 2, T.p2[1] - 0.5)).label("理想 $N_1 : N_2$"))
+        d.add(elm.Inductor2(loops=3).right().at(T.s1).label("$L_{lk2}$"))
+        d.add(elm.ResistorIEC().right().label("$R_2$"))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Line().right().at(T.s2).tox(d.here[0]))
+        d.add(elm.Dot(open=True))
+    save_sd(d, "t_model")
+
+
+def t_bh():
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.7))
+    ax = axs[0]
+    H = np.linspace(-1, 1, 400)
+    Bs = 1.7
+    for sgn, ls in ((1, "-"), (-1, "-")):
+        ax.plot(H, Bs * np.tanh(4 * (H + sgn * 0.08)), color=C[0], lw=1.6)
+    ax.axhline(Bs, color=C[1], lw=0.8, ls="--")
+    ax.text(-0.95, Bs + 0.08, "飽和 $B_{sat}$", fontsize=8, color=C[1])
+    ax.axhline(0, color="#999", lw=0.6)
+    ax.axvline(0, color="#999", lw=0.6)
+    ax.set_xlabel("磁場強度 H(∝ 激磁電流)")
+    ax.set_ylabel("磁通密度 B (T)")
+    ax.set_ylim(-2.1, 2.1)
+    ax.set_xticks([])
+    ax.set_title("(a) 矽鋼片的 B-H 曲線(示意)", fontsize=9.5, loc="left")
+    ax = axs[1]
+    t = np.linspace(0, 2, 600)
+    for i, (Bp, lab) in enumerate([(1.35, "正常:峰值磁通 1.35 T"), (1.62, "磁通增加 20%:進入飽和")]):
+        B = Bp * np.sin(2 * np.pi * t)
+        Hm = 0.08 * B + 0.0006 * np.sinh(5.0 * B)
+        ax.plot(t, Hm, color=C[i], ls=LS[i], lw=1.6, label=lab)
+    ax.set_xlabel("時間(週期)")
+    ax.set_ylabel("激磁電流(相對)")
+    ax.set_yticks([])
+    ax.legend(loc="upper right", frameon=False, fontsize=7.5)
+    ax.set_ylim(-1.3, 1.9)
+    ax.set_title("(b) 激磁電流波形", fontsize=9.5, loc="left")
+    fig.subplots_adjust(wspace=0.3)
+    save(fig, "t_bh")
+
+
+def t_winding():
+    """繞線窗剖面:一般繞法與三明治繞法。"""
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.6))
+    cols = {"P": "#b8732e", "S": "#2c5aa0", "T": "#f2d64b"}
+    names = {"P": "一次側", "S": "二次側"}
+    for ax, order, title in ((axs[0], ["P", "T", "S"], "(a) 一般繞法:P → S"),
+                             (axs[1], ["P", "T", "S", "T", "P"], "(b) 三明治繞法:½P → S → ½P")):
+        ax.set_xlim(0, 5)
+        ax.set_ylim(-0.6, 3.3)
+        ax.axis("off")
+        ax.set_title(title, fontsize=9.5, loc="left")
+        ax.add_patch(Rectangle((0.2, 0), 0.8, 3.0, fc=FERRITE_C, ec=C[0], lw=0.6))
+        ax.add_patch(Rectangle((4.2, 0), 0.6, 3.0, fc=FERRITE_C, ec=C[0], lw=0.6))
+        ax.add_patch(Rectangle((1.0, 0), 3.2, 0.12, fc=FERRITE_C, ec="none"))
+        ax.add_patch(Rectangle((1.0, 2.88), 3.2, 0.12, fc=FERRITE_C, ec="none"))
+        ax.add_patch(Rectangle((1.05, 0.15), 0.1, 2.7, fc="#e9e2cf", ec=C[0], lw=0.5))
+        x = 1.18
+        widths = {"P": 0.55 if len(order) == 3 else 0.3, "S": 0.55, "T": 0.07}
+        for k in order:
+            w = widths[k]
+            if k == "T":
+                ax.add_patch(Rectangle((x, 0.15), w, 2.7, fc=cols["T"], ec=C[0], lw=0.4))
+            else:
+                ax.add_patch(Rectangle((x, 0.15), 0.18, 2.7, fc="#f0ead8", ec="none"))
+                ax.add_patch(Rectangle((x + w - 0.0, 0.15), 0.0, 2.7, fc="none", ec="none"))
+                ax.add_patch(Rectangle((x, 0.45), w, 2.1, fc=cols[k], ec=C[0], lw=0.4, alpha=0.85))
+                ax.text(x + w / 2, 1.5, names[k], rotation=90, ha="center", va="center", fontsize=7.5, color="white")
+            x += w + 0.02
+        ax.text(0.6, -0.3, "中柱", ha="center", fontsize=7.5)
+        ax.text(2.6, -0.3, "線架、擋牆與層間絕緣膠帶(黃)", ha="center", fontsize=7.5)
+    axs[0].annotate("擋牆膠帶\n(拉開爬電距離)", xy=(1.3, 0.3), xytext=(2.9, 0.9), fontsize=7.5,
+                    arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
+    fig.subplots_adjust(wspace=0.08)
+    save(fig, "t_winding")
+
+
+FERRITE_C = "#5a5a5a"
+
+
+def t_flyback_wave():
+    fig, ax = plt.subplots(figsize=(6.4, 2.6))
+    T = 10.0
+    t = np.linspace(0, 2 * T, 2000)
+    Vin, Vor = 375, 100
+    v = np.zeros_like(t)
+    for k in range(2):
+        t0 = k * T
+        on = (t >= t0) & (t < t0 + 4)
+        off = (t >= t0 + 4) & (t < t0 + 8.5)
+        dead = (t >= t0 + 8.5) & (t < t0 + T)
+        v[on] = 5
+        tt = t[off] - (t0 + 4)
+        v[off] = Vin + Vor + 170 * np.exp(-tt / 0.35) * np.cos(2 * np.pi * tt / 0.5)
+        td = t[dead] - (t0 + 8.5)
+        v[dead] = Vin + Vor * np.cos(2 * np.pi * td / 2.6) * np.exp(-td / 3)
+    ax.plot(t, v, color=C[0], lw=1.3)
+    ax.axhline(Vin, color="#999", lw=0.8, ls=":")
+    ax.axhline(Vin + Vor, color="#999", lw=0.8, ls=":")
+    ax.text(0.2, Vin + 8, "$V_{in}$ = 375 V", fontsize=8, color="#555")
+    ax.text(0.2, Vin + Vor + 8, "$V_{in}$ + $V_{OR}$ = 475 V", fontsize=8, color="#555")
+    ax.annotate("漏感造成的尖峰", xy=(4.15, 640), xytext=(5.3, 690), fontsize=8, color=C[1],
+                arrowprops=dict(arrowstyle="-", color=C[1], lw=0.7))
+    ax.text(2, 40, "MOSFET 導通", ha="center", fontsize=8)
+    ax.text(6.2, 530, "二次側導通", ha="center", fontsize=8)
+    ax.set_ylim(0, 760)
+    ax.set_xlim(0, 20)
+    ax.set_xticks([])
+    ax.set_xlabel("時間")
+    ax.set_ylabel("$V_{DS}$ (V)")
+    save(fig, "t_flyback_wave")
+
+
+def t_rect():
+    """電容輸入型整流:變壓器電流是窄而高的脈衝。"""
+    fig, ax = plt.subplots(figsize=(6.4, 2.5))
+    t = np.linspace(0, 2, 2000)
+    ph = (t * 360) % 180                       # 每半週的相位(度)
+    vs = np.abs(np.sin(2 * np.pi * t)) * 17
+    a1, a2 = 62.0, 90.0                        # 導通區間
+    vpk, vmin = 17 - 1.4, 17 * np.sin(np.radians(a1)) - 1.4
+    vc = np.where((ph >= a1) & (ph <= a2), vs - 1.4,
+                  np.where(ph > a2, vpk - (vpk - vmin) * (ph - a2) / (180 - a2 + a1),
+                           vpk - (vpk - vmin) * (ph + 180 - a2) / (180 - a2 + a1)))
+    i = np.where((ph >= a1) & (ph <= a2 + 6), np.sin(np.pi * (ph - a1) / (a2 + 6 - a1)), 0)
+    ax.plot(t, vs, color="#999", lw=0.9, ls=":", label="整流前 |v|")
+    ax.plot(t, vc, color=C[0], lw=1.5, label="電容電壓")
+    ax2 = ax.twinx()
+    ax2.fill_between(t, 0, i, color=C[1], alpha=0.35, lw=0)
+    ax2.plot(t, i, color=C[1], lw=1.0, label="變壓器電流")
+    ax2.set_ylim(0, 2.4)
+    ax2.set_yticks([])
+    ax.set_ylim(0, 22)
+    ax.set_xticks([0, 0.5, 1, 1.5, 2])
+    ax.set_xticklabels(["0", "½", "1", "1½", "2"])
+    ax.set_xlabel("時間(電網週期)")
+    ax.set_ylabel("電壓 (V)")
+    ax.text(0.27, 3.0, "電流只在峰值附近流,\n脈衝窄、峰值高", fontsize=8, color=C[1])
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, loc="upper right", frameon=False, fontsize=7.5, ncol=3)
+    save(fig, "t_rect")
+
+def t_circuits():
+    """(a) 工頻變壓器 + 橋式整流、(b) 比流器加負載電阻。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        T = d.add(elm.Transformer(t1=4, t2=4).label("230 V : 12 V", loc="top", ofst=0.3))
+        d.add(elm.Line().left().at(T.p1).length(0.8))
+        d.add(elm.Dot(open=True).label("L", loc="left"))
+        d.add(elm.Line().left().at(T.p2).length(0.8))
+        d.add(elm.Dot(open=True).label("N", loc="left"))
+        R = d.add(elm.Rectifier().anchor("W").at((T.s1[0] + 1.8, (T.s1[1] + T.s2[1]) / 2)))
+        d.add(elm.Line().at(T.s1).to((R.N[0], T.s1[1])))
+        d.add(elm.Line().at((R.N[0], T.s1[1])).to(R.N))
+        d.add(elm.Line().at(T.s2).to((R.S[0], T.s2[1])))
+        d.add(elm.Line().at((R.S[0], T.s2[1])).to(R.S))
+        top = R.E[1] + 1.3
+        d.add(elm.Line().at(R.E).to((R.E[0], top)))
+        d.add(elm.Line().right().at((R.E[0], top)).length(1.2))
+        c = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True).label("DC 約 15 V", loc="right"))
+        bot = R.W[1] - 1.3 - 1.6
+        d.add(elm.Capacitor(polar=True).down().at(c.center).toy(bot).label("C", loc="bottom"))
+        g = d.add(elm.Dot())
+        d.add(elm.Line().left().tox(R.W[0] - 0.4))
+        d.add(elm.Line().up().toy(R.W[1]))
+        d.add(elm.Line().right().to(R.W))
+        d.add(elm.Line().right().at(g.center).length(1.0))
+        d.add(elm.Dot(open=True))
+    save_sd(d, "t_psu")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        T = d.add(elm.Transformer(t1=1, t2=8))
+        d.add(elm.Line().left().at(T.p1).length(1.0))
+        d.add(elm.Dot(open=True).label("$I_p$", loc="left"))
+        d.add(elm.Line().left().at(T.p2).length(1.0))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Line().right().at(T.s1).length(1.0))
+        a = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().down().toy(T.s2[1]).label("$R_b$ 負載電阻", loc="bottom"))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().left().to(T.s2))
+        d.add(elm.Line().right().at(a.center).length(1.2))
+        d.add(elm.Dot(open=True).label("$V_{out}$", loc="right"))
+        d.add(elm.Line().right().at(b.center).length(1.2))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Label().at(((T.p1[0] + T.s1[0]) / 2, T.s1[1] + 0.45)).label("1 : N"))
+    save_sd(d, "t_ct")
+
+
 def f_parts():
     parts.f_parts(save)
 
@@ -1388,7 +1622,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits,
        f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits,
        x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter,
-       o_parts, o_symbols, o_structure, o_ctr, o_aging, o_speed, o_circuits]
+       o_parts, o_symbols, o_structure, o_ctr, o_aging, o_speed, o_circuits,
+       t_parts, t_symbols, t_model, t_bh, t_winding, t_flyback_wave, t_rect, t_circuits]
 
 
 def main():

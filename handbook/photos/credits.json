@@ -298,5 +298,53 @@
   "artist": "155LA3",
   "license": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:%D0%A2%D0%9E-6,3-7_%D0%BE%D0%BF%D1%82%D0%BE%D1%82%D0%B8%D1%80%D0%B8%D1%81%D1%82%D0%BE%D1%80,_%D0%9E%D0%BF%D1%82%D1%80%D0%BE%D0%BD_%D0%A1%D1%82%D0%B0%D0%B2%D1%80%D0%BE%D0%BF%D0%BE%D0%BB%D1%8C_1979_(01).jpg"
+ },
+ "t_ei": {
+  "title": "File:Picarditrafo1.jpg",
+  "artist": "JohanP(nl.wikipedia)",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Picarditrafo1.jpg"
+ },
+ "t_eilam": {
+  "title": "File:EI-transformer core interleaved with flux paths.png",
+  "artist": "Constant314",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:EI-transformer_core_interleaved_with_flux_paths.png"
+ },
+ "t_tor": {
+  "title": "File:40VA toroid transformer (Торэл ТТП-40) 03(DXO).jpg",
+  "artist": "Retired electrician",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:40VA_toroid_transformer_(%D0%A2%D0%BE%D1%80%D1%8D%D0%BB_%D0%A2%D0%A2%D0%9F-40)_03(DXO).jpg"
+ },
+ "t_tors": {
+  "title": "File:Toroidal transformer.jpg",
+  "artist": "Olle Norell",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Toroidal_transformer.jpg"
+ },
+ "t_smpsx": {
+  "title": "File:Main Transformer SPI 8TG00048 1FC 0310 of a PC PSU IMG11706.jpg",
+  "artist": "Hans Haase",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Main_Transformer_SPI_8TG00048_1FC_0310_of_a_PC_PSU_IMG11706.jpg"
+ },
+ "t_pot": {
+  "title": "File:Small potted pcb transformer.jpg",
+  "artist": "Petteri Aimonen",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Small_potted_pcb_transformer.jpg"
+ },
+ "t_ct": {
+  "title": "File:Type AD16-22 indicator meter with stock current transformer (1).jpg",
+  "artist": "Retired electrician",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Type_AD16-22_indicator_meter_with_stock_current_transformer_(1).jpg"
+ },
+ "t_lan": {
+  "title": "File:Ethernet transformer cross section (top).png",
+  "artist": "TubeTimeUS",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ethernet_transformer_cross_section_(top).png"
  }
 }
