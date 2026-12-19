@@ -14,53 +14,53 @@ const STAGES := [
 			{"name": "Zapper", "parts": ["bat_9v", "res_2"]},
 			{"name": "Blinker", "parts": ["bat_3v", "led"]},
 		]},
-	{"name": "Coil Knight", "arena": "lab", "color": "#ac92ec", "ai": 0.4, "hp": 1.0,
+	{"name": "Coil Knight", "arena": "lab", "color": "#ac92ec", "ai": 0.3, "hp": 1.0,
 		"style": {"range": [140, 300], "guard": 0.3, "jump": 0.5},
 		"weapons": [
-			{"name": "Coil Lance", "parts": ["bat_9v", "inductor", "res_2"]},
-			{"name": "Piercer", "parts": ["bat_9v", "diode", "bat_3v"]},
+			{"name": "Coil Lance", "parts": ["bat_9v", "inductor", "res_2"], "emitter": "baton"},
+			{"name": "Piercer", "parts": ["bat_9v", "diode"]},
 		]},
-	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.5, "hp": 1.3, "boss": true,
+	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.55, "hp": 1.4, "boss": true,
 		"style": {"range": [260, 480], "guard": 0.8, "jump": 0.3},
 		"weapons": [
-			{"name": "Breaker", "parts": ["bat_9v", "bat_9v", "res_2", "diode"]},
+			{"name": "Breaker", "parts": ["bat_9v", "bat_9v", "res_2", "diode"], "emitter": "baton"},
 			{"name": "Strobe Bank", "parts": ["bat_9v", "cap", "fuse", "led"]},
 		]},
-	{"name": "Arc Welder", "arena": "substation", "color": "#ff9f43", "ai": 0.5, "hp": 1.0,
+	{"name": "Arc Welder", "arena": "substation", "color": "#ff9f43", "ai": 0.42, "hp": 1.0,
 		"style": {"range": [120, 260], "guard": 0.2, "jump": 0.8},
 		"weapons": [
-			{"name": "Welding Arc", "parts": ["bat_24v", "res_5", "fuse"]},
-			{"name": "Choke Coil", "parts": ["bat_9v", "inductor", "inductor"]},
+			{"name": "Welding Arc", "parts": ["bat_24v", "res_5", "fuse"], "emitter": "baton"},
+			{"name": "Choke Coil", "parts": ["bat_9v", "inductor", "inductor"], "emitter": "tesla"},
 		]},
 	{"name": "Line Sniper", "arena": "substation", "color": "#a0d468", "ai": 0.68, "hp": 1.0,
 		"style": {"range": [400, 680], "guard": 0.5, "jump": 0.5},
 		"weapons": [
 			{"name": "HV Rail", "parts": ["bat_24v", "res_2", "heatsink", "diode"]},
-			{"name": "Line Tap", "parts": ["bat_9v", "bat_9v", "res_2", "inductor"]},
+			{"name": "Line Tap", "parts": ["bat_9v", "bat_9v", "res_2", "inductor"], "emitter": "mine"},
 		]},
-	{"name": "Overvolt Titan", "arena": "substation", "color": "#e9573f", "ai": 0.7, "hp": 1.4, "boss": true,
+	{"name": "Overvolt Titan", "arena": "substation", "color": "#e9573f", "ai": 0.75, "hp": 1.5, "boss": true,
 		"style": {"range": [260, 500], "guard": 0.5, "jump": 0.4},
 		"weapons": [
 			{"name": "Titan Cannon", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
-			{"name": "Surge Bank", "parts": ["bat_9v", "bat_9v", "cap", "fuse"]},
+			{"name": "Surge Bank", "parts": ["bat_9v", "bat_9v", "heatsink", "diode"], "emitter": "tesla"},
 		]},
 	{"name": "Ripple Drone", "arena": "datacenter", "color": "#5d9cec", "ai": 0.65, "hp": 1.0,
 		"style": {"range": [380, 640], "guard": 0.2, "jump": 0.9},
 		"weapons": [
 			{"name": "Ripple Gun", "parts": ["bat_9v", "bat_9v", "cap", "heatsink"]},
-			{"name": "Glint", "parts": ["bat_9v", "led", "diode"]},
+			{"name": "Glint", "parts": ["bat_9v", "led", "diode"], "emitter": "mine"},
 		]},
 	{"name": "Choke Mk.II", "arena": "datacenter", "color": "#967adc", "ai": 0.75, "hp": 1.0,
 		"style": {"range": [120, 280], "guard": 0.4, "jump": 0.6},
 		"weapons": [
-			{"name": "Flux Hammer", "parts": ["bat_24v", "inductor", "res_2", "heatsink"]},
-			{"name": "Flicker", "parts": ["bat_9v", "bat_9v", "fuse", "led"]},
+			{"name": "Flux Hammer", "parts": ["bat_9v", "bat_9v", "inductor", "res_2"], "emitter": "baton"},
+			{"name": "Flicker", "parts": ["bat_9v", "bat_9v", "fuse", "led"], "emitter": "tesla"},
 		]},
 	{"name": "Mainframe", "arena": "datacenter", "color": "#ec87c0", "ai": 0.8, "hp": 1.4, "boss": true,
 		"style": {"range": [260, 520], "guard": 0.6, "jump": 0.5},
 		"weapons": [
 			{"name": "Core Laser", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
-			{"name": "Daemon", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"]},
+			{"name": "Daemon", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"], "emitter": "tesla"},
 		]},
 ]
 
@@ -74,6 +74,7 @@ var weapons: Array = []
 var stage := 0
 var cleared := 0
 var sound_on := true
+var unlock_all := false   # 測試開關：暫時解鎖全部關卡/元件，不改 cleared
 
 
 func _ready() -> void:
@@ -99,7 +100,7 @@ func _setup_font() -> void:
 func default_weapons() -> Array:
 	return [
 		{"name": "Pocket Zapper", "parts": ["bat_9v"]},
-		{"name": "Flashbang", "parts": ["bat_3v", "bat_3v", "led"]},
+		{"name": "Stun Baton", "parts": ["bat_9v"], "emitter": "baton"},
 	]
 
 
@@ -107,7 +108,7 @@ func current_enemy() -> Dictionary:
 	return STAGES[clampi(stage, 0, STAGES.size() - 1)]
 
 
-## 回傳這場勝利新解鎖的元件 id。
+## 回傳這場勝利新解鎖的元件與輸出裝置名稱（英文原文，顯示時再翻譯）。
 func on_battle_won() -> Array:
 	var before := cleared
 	cleared = maxi(cleared, stage + 1)
@@ -116,16 +117,24 @@ func on_battle_won() -> Array:
 	var newly: Array = []
 	for id in UNLOCKS:
 		if UNLOCKS[id] > before and UNLOCKS[id] <= cleared:
-			newly.append(id)
+			newly.append(ComponentDB.get_item(id).name)
+	for id in EmitterDB.ITEMS:
+		var u: int = EmitterDB.ITEMS[id].unlock
+		if u > before and u <= cleared:
+			newly.append(EmitterDB.ITEMS[id].name)
 	return newly
 
 
 func is_unlocked(id: String) -> bool:
-	return int(UNLOCKS.get(id, 0)) <= cleared
+	return unlock_all or int(UNLOCKS.get(id, 0)) <= cleared
+
+
+func emitter_unlocked(id: String) -> bool:
+	return unlock_all or int(EmitterDB.get_item(id).unlock) <= cleared
 
 
 func stage_unlocked(i: int) -> bool:
-	return i <= cleared
+	return unlock_all or i <= cleared
 
 
 func stage_title(i: int) -> String:
@@ -144,7 +153,7 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared, "sound": sound_on, "lang": I18n.lang}, "\t"))
+		"stage": stage, "cleared": cleared, "sound": sound_on, "lang": I18n.lang, "test_unlock_all": unlock_all}, "\t"))
 
 
 func load_game() -> void:
@@ -162,6 +171,7 @@ func load_game() -> void:
 	stage = int(data.get("stage", 0))
 	cleared = int(data.get("cleared", 0))
 	sound_on = bool(data.get("sound", true))
+	unlock_all = bool(data.get("test_unlock_all", false))
 	var lang := str(data.get("lang", I18n.lang))
 	if lang in I18n.LANGS:
 		I18n.lang = lang

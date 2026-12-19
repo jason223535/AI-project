@@ -1,6 +1,7 @@
 class_name AIController
 extends FighterController
 ## 即時 AI：保持射程、對齊高度開火、看到來襲電弧就跳/防禦、追上平台。
+## 依輸出裝置選武器：近戰/線圈會貼近、地雷在對手接近時放、會跳過對手的地雷。
 ## difficulty 0~1：影響反應時間與閃避機率。
 ## profile（個性）：
 ##   range  [近, 遠]  偏好的交戰距離（rusher 近、sniper 遠）
@@ -18,6 +19,7 @@ var _plan_move := 0.0
 var _want := -1
 var _guard_t := 0.0
 var _dodge_cd := 0.0
+var _retreat_t := 0.0          # 躲對手近戰/線圈前搖：往後退
 
 
 func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
@@ -42,6 +44,7 @@ func update(f: Node, delta: float) -> void:
 	_think -= delta
 	_dodge_cd -= delta
 	_guard_t -= delta
+	_retreat_t -= delta
 	if o == null or o.ko:
 		move_x = 0.0
 		guard = false
@@ -58,6 +61,16 @@ func update(f: Node, delta: float) -> void:
 				jump = true
 			elif me.energy > 3.0:
 				_guard_t = 0.35
+
+	# 對手近戰/線圈前搖中、打得到我 → 防禦或後退（+跳）
+	if _dodge_cd <= 0.0 and o.threatens(me):
+		_dodge_cd = 0.45
+		if rng.randf() < 0.2 + difficulty * 0.55:
+			if rng.randf() < guard_bias and me.energy > 3.0:
+				_guard_t = 0.4
+			else:
+				_retreat_t = 0.35
+				jump = me.is_on_floor() and rng.randf() < 0.5
 
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
@@ -78,22 +91,48 @@ func update(f: Node, delta: float) -> void:
 			jump = true   # 偶爾亂跳，難以瞄準
 		elif dy > 110.0 and me.is_on_floor() and rng.randf() < 0.6:
 			drop = true
-		_want = _pick_weapon(me)
+		_want = _pick_weapon(me, dist, dy)
+		# 選到近戰或線圈 → 改成貼近到作用距離內
+		if _want >= 0:
+			var ws: Dictionary = me.weapons[_want].stats
+			if ws.emitter in ["baton", "tesla"]:
+				var want_d: float = ws.reach * 0.7
+				_plan_move = dir if dist > want_d else rng.randf_range(-0.3, 0.3)
 
 	move_x = _plan_move
+	if _retreat_t > 0.0:
+		move_x = -dir
 	# 場地危險：電弧柱預警/放電中 → 優先逃離
 	var esc: float = me.arena.hazard_escape(me) if me.arena.has_method("hazard_escape") else 0.0
 	if esc != 0.0:
 		move_x = esc
+	# 前方有對手的地雷 → 跳過去
+	if absf(move_x) > 0.2 and me.is_on_floor() and me.arena.has_method("mine_ahead") \
+			and me.arena.mine_ahead(me, move_x) and rng.randf() < 0.2 + difficulty * 0.5:
+		jump = true
 	guard = _guard_t > 0.0
-	if _want >= 0 and not guard and absf(dy) < 50.0 and me.can_fire(_want):
+	if _want >= 0 and not guard and _in_range(me, _want, dx, dy) and me.can_fire(_want):
 		if signf(dx) != float(me.facing):
 			move_x = dir * 0.3   # 先轉身
 		fire[_want] = true
 		_want = -1
 
 
-func _pick_weapon(me: Fighter) -> int:
+## 這把武器現在打不打得到。
+func _in_range(me: Fighter, k: int, dx: float, dy: float) -> bool:
+	var s: Dictionary = me.weapons[k].stats
+	match s.emitter:
+		"baton":
+			return absf(dx) <= s.reach + 12.0 and absf(dy) < 70.0
+		"tesla":
+			return Vector2(dx, dy).length() <= s.reach - 8.0
+		"mine":
+			return me.is_on_floor() and absf(dx) > 150.0 and absf(dx) < 340.0 and absf(dy) < 60.0
+		_:
+			return absf(dy) < 50.0
+
+
+func _pick_weapon(me: Fighter, dist: float, dy: float) -> int:
 	var best := -1
 	var best_score := 0.0
 	for k in me.weapons.size():
@@ -105,6 +144,14 @@ func _pick_weapon(me: Fighter) -> int:
 		var score: float = s.damage - s.backfire * (2.0 if me.hp < 45.0 else 1.0)
 		if s.tags.has("dot"):
 			score += s.damage * 0.4
+		# 距離適性：太遠的近戰/線圈打折（但不是零，AI 會走過去）
+		match s.emitter:
+			"baton", "tesla":
+				score *= 1.0 if dist <= s.reach else (0.6 if dist < s.reach * 2.5 else 0.2)
+			"mine":
+				score *= 0.75 if dist > 150.0 and dist < 340.0 else 0.1
+			_:
+				score *= 1.0 if absf(dy) < 50.0 else 0.7
 		if score > best_score:
 			best_score = score
 			best = k

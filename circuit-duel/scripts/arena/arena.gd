@@ -275,6 +275,32 @@ func spawn_bolt(from: Fighter, stats: Dictionary, pos: Vector2, v: Vector2) -> v
 	effects.burst(pos, b.col, 6, 160.0)
 
 
+## 拋出地雷（拋物線落到前方約 150–260 px）；同一人超過上限就移除最舊的。
+func spawn_mine(from: Fighter, stats: Dictionary, pos: Vector2) -> void:
+	var mine_list: Array = []
+	for m in get_tree().get_nodes_in_group("mines"):
+		if m.placer == from and not m.is_queued_for_deletion():
+			mine_list.append(m)
+	while mine_list.size() >= EmitterDB.MAX_MINES:
+		mine_list.pop_front().queue_free()
+	var m := Mine.new()
+	m.setup(from, stats, pos, Vector2(from.facing * 430.0, -520.0))
+	add_child(m)
+	Sfx.play("beep", 1.4, -10.0)
+
+
+## AI 用：前進方向上是否有對手已啟動的地雷（要跳過）。
+func mine_ahead(f: Fighter, dir: float) -> bool:
+	for m in get_tree().get_nodes_in_group("mines"):
+		var mine := m as Mine
+		if mine == null or mine.placer == f or not mine.armed():
+			continue
+		var dx := mine.position.x - f.position.x
+		if signf(dx) == signf(dir) and absf(dx) < float(mine.stats.reach) + 90.0 and absf(mine.position.y - f.position.y) < 60.0:
+			return true
+	return false
+
+
 ## AI 閃避用：是否有對手的電弧正飛向 f。
 func incoming_threat(f: Fighter) -> bool:
 	for b in get_tree().get_nodes_in_group("bolts"):
@@ -459,7 +485,7 @@ func _player_bar(i: int) -> Control:
 		cv.compact = true
 		cv.interactive = false
 		cv.custom_minimum_size = Vector2(0, 46)
-		cv.set_circuit(f.weapons[k].parts)
+		cv.set_circuit(f.weapons[k].parts, f.weapons[k].stats.emitter)
 		box.add_child(cv)
 		var cd := Label.new()
 		cd.add_theme_font_size_override("font_size", 14)

@@ -6,6 +6,8 @@ var _sparks: Array = []   # {p, v, life, max, col}
 var _texts: Array = []    # {t, p, life, col, size}
 var _rings: Array = []    # {p, r, life, max, col}
 var _dust: Array = []     # {p, v, life, max, r}
+var _zaps: Array = []     # {a, b, life, max, col}  閃電線
+var _swings: Array = []   # {p, dir, r, life, max, col}  揮擊弧
 var _rng := RandomNumberGenerator.new()
 
 
@@ -44,6 +46,16 @@ func dust(pos: Vector2, strength: float) -> void:
 			"life": life, "max": life, "r": _rng.randf_range(3, 7)})
 
 
+## 兩點之間的鋸齒閃電（特斯拉線圈）。
+func zap(a: Vector2, b: Vector2, col: Color) -> void:
+	_zaps.append({"a": a, "b": b, "life": 0.16, "max": 0.16, "col": col})
+
+
+## 電擊棒的揮擊弧。
+func swing(pos: Vector2, dir: int, reach: float, col: Color) -> void:
+	_swings.append({"p": pos, "dir": dir, "r": reach, "life": 0.16, "max": 0.16, "col": col})
+
+
 func popup(pos: Vector2, text: String, col: Color, size: int = 22) -> void:
 	_texts.append({"t": text, "p": pos + Vector2(_rng.randf_range(-10, 10), 0), "life": 0.9, "col": col, "size": size})
 
@@ -67,6 +79,12 @@ func _process(delta: float) -> void:
 		d.p += d.v * delta
 		d.v *= 0.92
 	_dust = _dust.filter(func(d): return d.life > 0.0)
+	for z in _zaps:
+		z.life -= delta
+	_zaps = _zaps.filter(func(z): return z.life > 0.0)
+	for w in _swings:
+		w.life -= delta
+	_swings = _swings.filter(func(w): return w.life > 0.0)
 	queue_redraw()
 
 
@@ -78,6 +96,23 @@ func _draw() -> void:
 		var k: float = 1.0 - r.life / r.max          # 0 → 1
 		var rad: float = r.r * (0.3 + 0.7 * sqrt(k))
 		draw_arc(r.p, rad, 0, TAU, 32, Color(r.col, r.col.a * (1.0 - k)), 3.0 + 4.0 * (1.0 - k), true)
+	for w in _swings:
+		var k: float = w.life / w.max
+		var a0 := -1.6 if w.dir > 0 else PI + 1.6
+		var a1 := 0.5 if w.dir > 0 else PI - 0.5
+		draw_arc(w.p, w.r * 0.85, a0, a1, 16, Color(w.col, 0.35 * k), 16.0, true)
+		draw_arc(w.p, w.r * 0.85, a0, a1, 16, Color(1, 1, 1, 0.8 * k), 3.0, true)
+	for z in _zaps:
+		var k: float = z.life / z.max
+		var pts := PackedVector2Array()
+		var n := 8
+		var d: Vector2 = z.b - z.a
+		var nrm := d.orthogonal().normalized()
+		for i in n + 1:
+			var j := 0.0 if i == 0 or i == n else _rng.randf_range(-14.0, 14.0)
+			pts.append(z.a + d * (float(i) / n) + nrm * j)
+		draw_polyline(pts, Color(z.col, 0.35 * k), 7.0, true)
+		draw_polyline(pts, Color(1, 1, 1, k), 2.0, true)
 	for s in _sparks:
 		var a: float = s.life / s.max
 		draw_line(s.p, s.p - s.v * 0.035, Color(s.col, a), 2.0, true)

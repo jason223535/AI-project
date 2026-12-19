@@ -38,7 +38,7 @@ func _ready() -> void:
 
 	Game.weapons = [
 		{"name": "Needle", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"]},
-		{"name": "Coil Gun", "parts": ["bat_9v", "inductor", "cap", "fuse"]},
+		{"name": "Coil Baton", "parts": ["bat_9v", "inductor", "cap", "fuse"], "emitter": "baton"},
 	]
 	main.show_battle("demo")
 	await _seconds(0.9)
@@ -59,9 +59,21 @@ func _ready() -> void:
 
 	# 關卡選擇（假設已清到第 5 關）
 	var saved_cleared: int = Game.cleared
+	var saved_unlock: bool = Game.unlock_all
 	Game.cleared = 5
+	Game.unlock_all = false
 	main.show_stage_select()
 	await _shot("7_stage_select")
+	main.current._toggle_test()
+	await _shot("7b_stage_select_test")
+
+	# 工坊：輸出裝置（測試開關開著 → 全部可選）
+	main.show_workshop()
+	await _frames(3)
+	main.current._on_emitter("tesla")
+	await _shot("7c_workshop_tesla")
+	main.current._on_emitter("mine")
+	await _shot("7d_workshop_mine")
 
 	# 變電所：等電弧柱放電時截圖
 	Game.stage = 4
@@ -74,15 +86,37 @@ func _ready() -> void:
 	await _seconds(0.3)
 	await _shot("8_substation_arc")
 
-	# 資料中心：移動平台
+	# 資料中心：移動平台 + 線圈蓄電（Choke Mk.II）
 	Game.stage = 7
 	main.show_battle("demo")
-	await _seconds(5.0)
-	await _shot("9_datacenter")
+	arena = main.current
+	t = 0.0
+	while t < 20.0 and not (t > 4.0 and _charging(arena)):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _shot("9_datacenter_tesla")
+
+	# 地雷（Ripple Drone）
+	Game.stage = 6
+	main.show_battle("demo")
+	t = 0.0
+	while t < 20.0 and get_tree().get_nodes_in_group("mines").filter(func(m): return m.landed).is_empty():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _seconds(0.4)
+	await _shot("10_mine")
+	Game.unlock_all = saved_unlock
 	Game.cleared = saved_cleared
 	Game.stage = 0
 	print("TOUR OK")
 	get_tree().quit()
+
+
+func _charging(arena: Node) -> bool:
+	for f in arena.fighters:
+		if f.windup > 0.08 and f.windup_stats.get("emitter", "") == "tesla":
+			return true
+	return false
 
 
 func _seconds(t: float) -> void:

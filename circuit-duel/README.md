@@ -75,6 +75,8 @@ python3 tools/package_web.py build/web dist/web
 | 武器 1 / 武器 2 / 防禦 | J / K / L | , . / （或 Numpad 1 2 3） |
 | 手把 | 第 1 支：搖桿移動、A 跳、X/B 武器、RB 防禦 | 第 2 支 |
 
+測試後面關卡：「選擇關卡」右上角開「測試：全部解鎖」（不影響真正進度）。
+
 單人模式兩組鍵位都能操作 P1；觸控裝置自動顯示虛擬按鈕。Esc 回選單。
 
 打擊回饋：命中時 hit-stop（0.035–0.12 s，依傷害）、擠壓伸展、方向性火花、衝擊環、重擊白閃、震畫面；手把震動（真人玩家）；手機震動需在 Android export preset 勾選 `VIBRATE` 權限。
@@ -84,11 +86,12 @@ python3 tools/package_web.py build/web dist/web
 | 路徑 | 用途 |
 |---|---|
 | `scripts/components.gd` | 元件資料（電壓、電阻、點數、效果）——**調平衡改這裡** |
-| `scripts/circuit.gd` | 元件列表 → V / R / I / P → 傷害、能量、反噬 |
+| `scripts/circuit.gd` | 元件列表 + 輸出裝置 → V / R / I / P → 傷害、能量、反噬 |
+| `scripts/emitters.gd` | 輸出裝置：電弧槍 / 電擊棒 / 特斯拉線圈 / 電容地雷（倍率、距離、解鎖） |
 | `scripts/arena/arena.gd` | 對戰場地、HUD、回合流程、觸控按鈕版面、移動平台與電弧柱機關 |
 | `scripts/arena/arena_layouts.gd` | 3 個場地（PCB Lab / Substation / Data Center）的平台、機關、背景繪製 |
 | `scripts/arena/fighter.gd` | 角色：移動/跳躍/防禦/開火/受擊 + 程序化繪圖 |
-| `scripts/arena/bolt.gd` · `effects.gd` | 電弧投射物、火花與傷害數字 |
+| `scripts/arena/bolt.gd` · `mine.gd` · `effects.gd` | 電弧彈、地雷、火花/閃電/揮擊弧與傷害數字 |
 | `scripts/arena/*controller.gd` | 控制器介面：玩家 (InputMap) / AI |
 | `scripts/arena/input_setup.gd` | 鍵盤、手把對應（P1/P2） |
 | `scripts/audio/sfx_bank.gd` | 程序化合成音效（無音檔）：開火、命中、格擋、過載電弧、K.O.… |

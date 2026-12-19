@@ -19,6 +19,7 @@ const FLOW_OVER := Color("#ff5a5a")
 var parts: Array = []
 var stats: Dictionary = {}
 var interactive := true
+var emitter := "gun"         # 輸出裝置 (EmitterDB)
 var compact := false          # 對戰畫面用的小尺寸版（不顯示文字標籤）
 
 var _phase := 0.0
@@ -26,16 +27,17 @@ var _hover := -1
 var _rng := RandomNumberGenerator.new()
 
 
-func set_circuit(p: Array) -> void:
+func set_circuit(p: Array, em: String = "gun") -> void:
 	parts = p
-	stats = Circuit.analyze(p)
+	emitter = em
+	stats = Circuit.analyze(p, em)
 	queue_redraw()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
 	if stats.is_empty():
-		stats = Circuit.analyze(parts)
+		stats = Circuit.analyze(parts, emitter)
 
 
 func _process(delta: float) -> void:
@@ -216,9 +218,7 @@ func _draw_output(c: Vector2, live: bool) -> void:
 		draw_circle(c, rad * 1.5, Color(col, 0.22 * glow * pulse))
 	draw_circle(c, rad, BG)
 	draw_arc(c, rad, 0, TAU, 32, col, 2.0 if compact else 3.0, true)
-	var k := rad * 0.7
-	draw_line(c + Vector2(-k, -k), c + Vector2(k, k), col, 2.0, true)
-	draw_line(c + Vector2(-k, k), c + Vector2(k, -k), col, 2.0, true)
+	_draw_emitter_icon(c, rad, col)
 	if stats.get("overload", false) and live:
 		for n in 7:
 			var a := _rng.randf() * TAU
@@ -226,7 +226,8 @@ func _draw_output(c: Vector2, live: bool) -> void:
 			var p1 := p0 + Vector2.from_angle(a + _rng.randf_range(-0.6, 0.6)) * _rng.randf_range(6, 22)
 			draw_line(p0, p1, Color("#fff3a0"), 2.0, true)
 	if not compact:
-		var label := I18n.t("OUTPUT  %d dmg") % stats.damage if stats.get("valid", false) else I18n.t("OUTPUT")
+		var em_name := I18n.t(EmitterDB.get_item(emitter).name)
+		var label := "%s  %s" % [em_name, I18n.t("%d dmg") % stats.damage] if stats.get("valid", false) else em_name
 		_text(label, c + Vector2(0, rad + 22), 16, col)
 
 
@@ -322,3 +323,26 @@ func _text(t: String, center: Vector2, fsize: int, col: Color) -> void:
 	var font := get_theme_default_font()
 	var wdt := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
 	draw_string(font, Vector2(center.x - wdt * 0.5, center.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+
+
+## 輸出端圖示：gun = lamp (⊗)、baton = 電擊棒、tesla = 線圈、mine = 地雷。
+func _draw_emitter_icon(c: Vector2, rad: float, col: Color) -> void:
+	var k := rad * 0.7
+	match emitter:
+		"baton":
+			draw_line(c + Vector2(-k, k), c + Vector2(k * 0.4, -k * 0.4), col, 3.0, true)
+			draw_polyline(PackedVector2Array([c + Vector2(k * 0.2, -k), c + Vector2(k * 0.6, -k * 0.3),
+				c + Vector2(k * 0.3, -k * 0.2), c + Vector2(k * 0.8, k * 0.3)]), col, 2.0, true)
+		"tesla":
+			for i in 3:
+				var y := c.y - k + i * k * 0.8
+				draw_arc(Vector2(c.x, y), k * 0.6, PI, TAU, 10, col, 2.0, true)
+			draw_line(c + Vector2(0, k * 0.6), c + Vector2(0, k), col, 2.0, true)
+		"mine":
+			draw_circle(c, k * 0.6, col)
+			for i in 4:
+				var a := i * TAU / 4.0 + PI / 4.0
+				draw_line(c + Vector2.from_angle(a) * k * 0.6, c + Vector2.from_angle(a) * k, col, 2.0, true)
+		_:
+			draw_line(c + Vector2(-k, -k), c + Vector2(k, k), col, 2.0, true)
+			draw_line(c + Vector2(-k, k), c + Vector2(k, -k), col, 2.0, true)

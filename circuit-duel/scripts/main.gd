@@ -84,8 +84,8 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 	a.finished.connect(func(w: int):
 		if mode == "cpu" and w == 0:
 			var names: Array = []
-			for id in Game.on_battle_won():
-				names.append(I18n.t(ComponentDB.get_item(id).name))
+			for n in Game.on_battle_won():
+				names.append(I18n.t(n))
 			if not names.is_empty():
 				a.result_note = I18n.t("Unlocked: ") + ", ".join(names))
 	a.menu_pressed.connect(show_menu)

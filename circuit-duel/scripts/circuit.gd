@@ -11,6 +11,7 @@ extends RefCounted
 ##   P = I² · R                    （輸出功率）
 ##   Damage = P · DAMAGE_PER_W · Π gain （Capacitor 也是乘數）
 ##   Energy = 1 + ceil(P·gain / 40) + 額外消耗
+##   輸出裝置 (EmitterDB)：傷害 × dmg、能量 + energy、冷卻 × cd
 
 const R_INTERNAL := 2.0       # 內阻 (Ω)
 const I_MAX_BASE := 6.0       # 基本安全電流 (A)
@@ -20,7 +21,8 @@ const DAMAGE_PER_W := 0.25
 const BACKFIRE_K := 0.25      # 反噬 = (I - I_max) · V · K
 
 
-static func analyze(parts: Array) -> Dictionary:
+static func analyze(parts: Array, emitter: String = "gun") -> Dictionary:
+	var em := EmitterDB.get_item(emitter)
 	var v := 0.0
 	var r := R_INTERNAL
 	var i_max := I_MAX_BASE
@@ -55,8 +57,8 @@ static func analyze(parts: Array) -> Dictionary:
 	if tags.has("fuse"):
 		i_eff = minf(i, i_max)
 	var p := i_eff * i_eff * r
-	var damage := roundi(p * DAMAGE_PER_W * gain)
-	var energy := 1 + ceili(p * gain / 40.0) + extra_energy
+	var damage := roundi(p * DAMAGE_PER_W * gain * float(em.dmg))
+	var energy := maxi(1, 1 + ceili(p * gain / 40.0) + extra_energy + int(em.energy))
 	var backfire := 0
 	if overload and not tags.has("fuse"):
 		backfire = roundi((i - i_max) * v * BACKFIRE_K)
@@ -68,4 +70,5 @@ static func analyze(parts: Array) -> Dictionary:
 		"backfire": backfire, "overload": overload and not tags.has("fuse"),
 		"clamped": overload and tags.has("fuse"),
 		"cost": cost, "tags": tags, "valid": valid, "errors": errors,
+		"emitter": emitter if EmitterDB.ITEMS.has(emitter) else "gun", "cd_mult": float(em.cd), "reach": float(em.reach),
 	}

@@ -23,6 +23,14 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color("#ffd23f"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	# 測試開關：暫時解鎖全部（不改真正進度），方便直接測後面的關卡
+	var test := Button.new()
+	test.text = I18n.t("Test: unlock all") + "  " + (I18n.t("ON") if Game.unlock_all else I18n.t("OFF"))
+	test.custom_minimum_size = Vector2(0, 56)
+	test.add_theme_font_size_override("font_size", 18)
+	test.add_theme_color_override("font_color", Color("#ff9f43") if Game.unlock_all else Color("#9aa3d6"))
+	test.pressed.connect(_toggle_test)
+	header.add_child(test)
 	var bk := Button.new()
 	bk.text = I18n.t("Back")
 	bk.custom_minimum_size = Vector2(120, 56)
@@ -57,7 +65,12 @@ func _ready() -> void:
 	for id in Game.UNLOCKS:
 		if not Game.is_unlocked(id):
 			locked.append(I18n.t("%s (stage %d)") % [I18n.t(ComponentDB.get_item(id).name), Game.UNLOCKS[id]])
+	for id in EmitterDB.ITEMS:
+		if not Game.emitter_unlocked(id):
+			locked.append(I18n.t("%s (stage %d)") % [I18n.t(EmitterDB.ITEMS[id].name), EmitterDB.ITEMS[id].unlock])
 	tip.text = I18n.t("All components unlocked.") if locked.is_empty() else I18n.t("Clear stages to unlock: ") + ", ".join(locked)
+	if Game.unlock_all:
+		tip.text = I18n.t("Test mode: everything unlocked. Your real progress is kept (cleared %d / %d).") % [Game.cleared, Game.STAGES.size()]
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.add_theme_font_size_override("font_size", 16)
 	tip.add_theme_color_override("font_color", Color("#9aa3d6"))
@@ -88,3 +101,11 @@ func _card(i: int, st: Dictionary) -> Button:
 		b.add_theme_stylebox_override("normal", sb)
 	b.pressed.connect(func(): picked.emit(i))
 	return b
+
+
+func _toggle_test() -> void:
+	Game.unlock_all = not Game.unlock_all
+	Game.save_game()
+	for c in get_children():
+		c.queue_free()
+	_ready()

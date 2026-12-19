@@ -37,6 +37,7 @@ func _init() -> void:
 		print("  %-45s V=%4.0f R=%3.0f I=%5.2f P=%6.1f dmg=%3d en=%2d backfire=%d" % [
 			str(parts), t.v, t.r, t.i, t.p, t.damage, t.energy, t.backfire])
 
+	_test_emitters()
 	_test_i18n()
 	print("\n%s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
@@ -60,6 +61,9 @@ func _test_i18n() -> void:
 		keys.append_array([c.name, c.desc])
 		if not c.short.begins_with("+") and not c.short.ends_with("V") and not c.short.begins_with("x"):
 			keys.append(c.short)
+	for id in EmitterDB.ITEMS:
+		var e: Dictionary = EmitterDB.ITEMS[id]
+		keys.append_array([e.name, e.short, e.desc])
 	for a in ArenaLayouts.LAYOUTS:
 		keys.append(ArenaLayouts.LAYOUTS[a].name)
 	var missing: Array = []
@@ -81,3 +85,19 @@ func _gd_files(dir: String) -> Array:
 	for d in DirAccess.get_directories_at(dir):
 		out.append_array(_gd_files(dir.path_join(d)))
 	return out
+
+
+## 輸出裝置倍率：同一個電路，不同打法。
+func _test_emitters() -> void:
+	print("== emitters ==")
+	var parts := ["bat_9v", "bat_9v", "res_2"]   # 18V / 4Ω = 4.5A, P = 81W, 基礎傷害 20
+	var gun := Circuit.analyze(parts)
+	var baton := Circuit.analyze(parts, "baton")
+	var tesla := Circuit.analyze(parts, "tesla")
+	var mine := Circuit.analyze(parts, "mine")
+	check(gun.damage == 20 and gun.emitter == "gun", "gun default x1.0 (got %d)" % gun.damage)
+	check(baton.damage == 30 and baton.energy == gun.energy - 1, "baton x1.5 dmg, -1 energy")
+	check(tesla.damage == 15 and tesla.energy == gun.energy + 1, "tesla x0.75 dmg, +1 energy")
+	check(mine.damage == 32 and mine.reach > 0.0, "mine x1.6 dmg with trigger radius")
+	check(Circuit.analyze(["bat_3v"], "baton").energy >= 1, "energy never below 1")
+	check(Circuit.analyze(parts, "nope").emitter == "gun", "unknown emitter falls back to gun")

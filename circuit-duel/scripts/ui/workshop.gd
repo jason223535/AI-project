@@ -6,6 +6,7 @@ signal back
 var weapons: Array = []      # 編輯中的副本，按 Save 才寫回 Game
 var sel := 0                 # 正在編輯第幾把武器
 var tab_buttons: Array[Button] = []
+var emitter_buttons := {}    # 輸出裝置 id → Button
 var name_edit: LineEdit
 var circuit_view: CircuitView
 var budget_label: Label
@@ -87,13 +88,35 @@ func _ready() -> void:
 	name_edit.max_length = 20
 	name_edit.text_changed.connect(func(t): weapons[sel].name = t)
 	bench.add_child(name_edit)
+	# 輸出裝置：決定這把武器怎麼打（槍 / 近戰 / 範圍 / 地雷）
+	var em_row := HBoxContainer.new()
+	em_row.add_theme_constant_override("separation", 6)
+	bench.add_child(em_row)
+	for id in EmitterDB.all_ids():
+		var e := EmitterDB.get_item(id)
+		var eb := Button.new()
+		eb.toggle_mode = true
+		eb.custom_minimum_size = Vector2(0, 50)
+		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eb.add_theme_font_size_override("font_size", 16)
+		eb.add_theme_color_override("font_color", Color(e.color))
+		eb.add_theme_color_override("font_pressed_color", Color("#14182b"))
+		eb.text = I18n.t(e.name)
+		eb.tooltip_text = I18n.t(e.desc)
+		if not Game.emitter_unlocked(id):
+			eb.disabled = true
+			eb.text = "%s\n%s" % [I18n.t(e.name), I18n.t("Clear stage %d") % e.unlock]
+			eb.add_theme_font_size_override("font_size", 13)
+		eb.pressed.connect(_on_emitter.bind(id))
+		em_row.add_child(eb)
+		emitter_buttons[id] = eb
 	var hint := Label.new()
 	hint.text = I18n.t("Series circuit  ·  tap a component to remove it")
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#9aa3d6"))
 	bench.add_child(hint)
 	circuit_view = CircuitView.new()
-	circuit_view.custom_minimum_size = Vector2(0, 300)
+	circuit_view.custom_minimum_size = Vector2(0, 250)
 	circuit_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	circuit_view.part_clicked.connect(_on_remove)
 	bench.add_child(circuit_view)
@@ -130,6 +153,15 @@ func _parts() -> Array:
 	return weapons[sel].parts
 
 
+func _emitter() -> String:
+	return str(weapons[sel].get("emitter", "gun"))
+
+
+func _on_emitter(id: String) -> void:
+	weapons[sel].emitter = id
+	_refresh()
+
+
 func _on_tab(k: int) -> void:
 	sel = k
 	msg_label.text = ""
@@ -141,7 +173,7 @@ func _on_add(id: String) -> void:
 	if parts.size() >= Circuit.MAX_SLOTS:
 		msg_label.text = I18n.t("All %d slots are full. Tap a slot to remove a part.") % Circuit.MAX_SLOTS
 		return
-	var cost: int = Circuit.analyze(parts).cost + int(ComponentDB.get_item(id).cost)
+	var cost: int = Circuit.analyze(parts, _emitter()).cost + int(ComponentDB.get_item(id).cost)
 	if cost > Circuit.BUDGET:
 		msg_label.text = I18n.t("Not enough build points (%d / %d).") % [cost, Circuit.BUDGET]
 		return
@@ -162,7 +194,7 @@ func _on_reset() -> void:
 
 func _on_save() -> void:
 	for w in weapons:
-		if not Circuit.analyze(w.parts).valid:
+		if not Circuit.analyze(w.parts, w.get("emitter", "gun")).valid:
 			msg_label.text = I18n.t("'%s' has no power source – add a battery before saving.") % w.name
 			return
 	Game.weapons = weapons.duplicate(true)
@@ -178,9 +210,11 @@ func _refresh() -> void:
 	name_edit.text = weapons[sel].name
 
 	var parts := _parts()
-	circuit_view.set_circuit(parts)
+	circuit_view.set_circuit(parts, _emitter())
+	for id in emitter_buttons:
+		emitter_buttons[id].button_pressed = id == _emitter()
 
-	var s := Circuit.analyze(parts)
+	var s := Circuit.analyze(parts, _emitter())
 	budget_label.text = I18n.t("Build points: %d / %d     Slots: %d / %d") % [s.cost, Circuit.BUDGET, parts.size(), Circuit.MAX_SLOTS]
 	stats_label.text = _stats_text(s)
 
@@ -198,6 +232,8 @@ func _stats_text(s: Dictionary) -> String:
 		return t
 	t += "%s : [b]%d[/b]\n" % [I18n.t("Damage"), s.damage]
 	t += "%s : %d\n" % [I18n.t("Energy"), s.energy]
+	var e := EmitterDB.get_item(s.emitter)
+	t += "[color=%s]%s[/color]\n[font_size=15]%s[/font_size]\n" % [e.color, I18n.t(e.name), I18n.t(e.desc)]
 	if s.overload:
 		t += "[color=#ff6b6b]%s[/color]\n" % (I18n.t("OVERLOAD! Backfire %d HP per shot") % s.backfire)
 	if s.clamped:

@@ -3,19 +3,20 @@ extends Node
 ## godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
 ## 玩家方使用「到該關為止已解鎖元件」組出的合理配裝，模擬正常的遊戲進度。
 
-const N := 10    # 每關場數
+const N := 16    # 每關場數
 
 ## 第 i 關時玩家可能的配裝（只用 cleared = i 時已解鎖的元件）
+## 每項：[[parts, emitter], [parts, emitter]]
 const PROGRESSION := [
-	[["bat_9v", "bat_9v", "res_2"], ["bat_9v", "bat_9v", "fuse", "led"]],
-	[["bat_9v", "bat_9v", "res_2", "diode"], ["bat_9v", "bat_9v", "fuse", "led"]],
-	[["bat_9v", "bat_9v", "res_2", "diode", "led"], ["bat_9v", "bat_9v", "res_2", "cap"]],
-	[["bat_9v", "bat_9v", "heatsink", "diode"], ["bat_9v", "bat_9v", "res_2", "cap"]],
-	[["bat_9v", "bat_9v", "heatsink", "diode"], ["bat_9v", "bat_9v", "res_2", "inductor"]],
-	[["bat_24v", "res_2", "heatsink", "diode"], ["bat_9v", "bat_9v", "heatsink", "diode"]],
-	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
-	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
-	[["bat_24v", "res_2", "heatsink", "transistor"], ["bat_9v", "bat_9v", "res_2", "diode", "led"]],
+	[[["bat_9v", "bat_9v", "res_2"], "gun"], [["bat_9v", "bat_9v", "fuse", "led"], "baton"]],
+	[[["bat_9v", "bat_9v", "res_2", "diode"], "gun"], [["bat_9v", "bat_9v", "fuse", "led"], "baton"]],
+	[[["bat_9v", "bat_9v", "res_2", "diode", "led"], "gun"], [["bat_9v", "bat_9v", "res_2", "cap"], "tesla"]],
+	[[["bat_9v", "bat_9v", "heatsink", "diode"], "gun"], [["bat_9v", "bat_9v", "res_2", "cap"], "baton"]],
+	[[["bat_9v", "bat_9v", "heatsink", "diode"], "gun"], [["bat_9v", "bat_9v", "res_2", "inductor"], "mine"]],
+	[[["bat_24v", "res_2", "heatsink", "diode"], "gun"], [["bat_9v", "bat_9v", "heatsink", "diode"], "baton"]],
+	[[["bat_24v", "res_2", "heatsink", "transistor"], "gun"], [["bat_9v", "bat_9v", "res_2", "diode", "led"], "tesla"]],
+	[[["bat_24v", "res_2", "heatsink", "transistor"], "gun"], [["bat_9v", "bat_9v", "res_2", "diode", "led"], "tesla"]],
+	[[["bat_24v", "res_2", "heatsink", "transistor"], "gun"], [["bat_9v", "bat_9v", "res_2", "diode", "led"], "tesla"]],
 ]
 
 var failures := 0
@@ -34,11 +35,12 @@ func _ready() -> void:
 		var st: Dictionary = Game.STAGES[i]
 		check(ArenaLayouts.LAYOUTS.has(st.arena), "stage %d arena exists" % (i + 1))
 		for w in st.weapons:
-			var s := Circuit.analyze(w.parts)
+			var s := Circuit.analyze(w.parts, w.get("emitter", "gun"))
 			check(s.valid, "stage %d weapon %s valid (%s)" % [i + 1, w.name, ", ".join(s.errors)])
-		for parts in PROGRESSION[i]:
-			check(Circuit.analyze(parts).valid, "progression build %d valid" % i)
-			for id in parts:
+		for b in PROGRESSION[i]:
+			check(Circuit.analyze(b[0], b[1]).valid, "progression build %d valid" % i)
+			check(int(EmitterDB.get_item(b[1]).unlock) <= i, "build for stage %d uses unlocked emitter %s" % [i + 1, b[1]])
+			for id in b[0]:
 				check(int(Game.UNLOCKS[id]) <= i, "build for stage %d uses unlocked %s" % [i + 1, id])
 	for w in Game.default_weapons():
 		for id in w.parts:
@@ -48,7 +50,8 @@ func _ready() -> void:
 	print("== Balance sim (P1 AI 0.7 with progression build) ==")
 	for i in Game.STAGES.size():
 		var enemy: Dictionary = Game.STAGES[i]
-		var weapons := [{"name": "A", "parts": PROGRESSION[i][0]}, {"name": "B", "parts": PROGRESSION[i][1]}]
+		var weapons := [{"name": "A", "parts": PROGRESSION[i][0][0], "emitter": PROGRESSION[i][0][1]},
+			{"name": "B", "parts": PROGRESSION[i][1][0], "emitter": PROGRESSION[i][1][1]}]
 		var wins := 0
 		var total_t := 0.0
 		var timeouts := 0
@@ -73,5 +76,11 @@ func _ready() -> void:
 		print("  stage %d %-15s %-11s P1 win %3.0f%%  avg %4.1fs  timeouts %d/%d" % [
 			i + 1, enemy.name, enemy.arena, 100.0 * wins / N, total_t / N, timeouts, N])
 		check(timeouts <= N / 2, "stage %d: fighters engage (timeouts %d)" % [i + 1, timeouts])
+	print("== Emitter usage (all fighters) ==")
+	for e in Fighter.usage:
+		var u: Dictionary = Fighter.usage[e]
+		print("  %-6s fired %5d  hit %5d  (%3.0f%%)" % [e, u.fire, u.hit, 100.0 * u.hit / maxf(1.0, u.fire)])
+	for e in EmitterDB.ITEMS:
+		check(Fighter.usage.has(e) and Fighter.usage[e].hit > 0, "emitter %s used and lands hits" % e)
 	print("SIM %s" % ("PASS" if failures == 0 else "FAIL"))
 	get_tree().quit(1 if failures > 0 else 0)
