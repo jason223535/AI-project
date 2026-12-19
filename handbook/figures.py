@@ -920,6 +920,266 @@ def f_circuits():
     save_sd(d, "f_usb")
 
 
+# ==================== X / Y 電容 ====================
+
+def x_parts():
+    parts.x_parts(save)
+
+
+def x_position():
+    """X 電容跨在 L–N 之間,Y 電容從 L、N 接到 PE(機殼)。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        H = 4.0
+        d.add(elm.Dot(open=True).label("L", loc="left"))
+        d.add(elm.Line().right().length(2.0))
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(3.2))
+        c = d.add(elm.Dot())
+        d.add(elm.Line().right().length(2.6))
+        d.add(elm.Dot(open=True).label("至後級", loc="right"))
+        d.add(elm.Dot(open=True).at((0, -H)).label("N", loc="left"))
+        d.add(elm.Line().right().tox(a.center))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().right().tox(c.center))
+        e = d.add(elm.Dot())
+        d.add(elm.Line().right().length(2.6))
+        d.add(elm.Dot(open=True).label("至後級", loc="right"))
+        d.add(elm.Capacitor().down().at(a.center).to(b.center).label("$C_X$\n(L–N)", loc="bottom"))
+        d.add(elm.Capacitor().down().at(c.center).length(H / 2).label("$C_{Y1}$", loc="bottom"))
+        g = d.add(elm.Dot())
+        d.add(elm.Capacitor().up().at(e.center).to(g.center).label("$C_{Y2}$", loc="bottom"))
+        d.add(elm.Line().right().at(g.center).length(1.6))
+        d.add(elm.Ground().label("PE / 機殼", loc="right"))
+    save_sd(d, "x_position")
+
+
+def _mcap(ax, x, y1, y2, color="#1f1f1f", label=None, lx=0.22):
+    """matplotlib 畫垂直電容符號:兩塊極板在中點。"""
+    m = (y1 + y2) / 2
+    s = 1 if y1 > y2 else -1
+    ax.plot([x, x], [y1, m + 0.07 * s], color=color, lw=1.2)
+    ax.plot([x, x], [m - 0.07 * s, y2], color=color, lw=1.2)
+    for yy in (m + 0.07, m - 0.07):
+        ax.plot([x - 0.16, x + 0.16], [yy, yy], color=color, lw=1.6)
+    if label:
+        ax.text(x + lx, m, label, va="center", fontsize=8, color=color)
+
+
+def _arrow(ax, x0, y0, x1, y1, color, ls="-"):
+    ax.annotate("", xy=(x1, y1), xytext=(x0, y0),
+                arrowprops=dict(arrowstyle="-|>", color=color, lw=1.3, ls=ls, mutation_scale=11))
+
+
+def x_noise():
+    """差模與共模雜訊的路徑,以及 X、Y 電容各自處理哪一種。"""
+    fig, axs = plt.subplots(1, 2, figsize=(7.4, 2.9))
+    yL, yN, yG = 2.0, 1.2, 0.0
+    for ax, title in zip(axs, ["(a) 差模雜訊:L 去、N 回", "(b) 共模雜訊:L、N 同向,經大地回來"]):
+        ax.set_xlim(-0.2, 6.4)
+        ax.set_ylim(-0.75, 2.75)
+        ax.axis("off")
+        ax.set_title(title, fontsize=9.5, loc="left")
+        ax.add_patch(FancyBboxPatch((0, 0.95), 1.15, 1.3, boxstyle="round,pad=0.02,rounding_size=0.05",
+                                    fc="#f3f3f3", ec=C[0], lw=0.8))
+        ax.text(0.57, 1.6, "開關\n電源", ha="center", va="center", fontsize=8.5, linespacing=1.2)
+        ax.add_patch(FancyBboxPatch((5.1, 0.95), 1.15, 1.3, boxstyle="round,pad=0.02,rounding_size=0.05",
+                                    fc="#f3f3f3", ec=C[0], lw=0.8))
+        ax.text(5.67, 1.6, "電網側\n(LISN)", ha="center", va="center", fontsize=8.5, linespacing=1.2)
+        for y, lab in ((yL, "L"), (yN, "N")):
+            ax.plot([1.15, 5.1], [y, y], color=C[0], lw=1.2)
+            ax.text(1.3, y + 0.08, lab, fontsize=8.5, va="bottom")
+        ax.plot([-0.1, 6.3], [yG, yG], color=C[2], lw=2.2)
+        ax.text(6.3, yG - 0.12, "大地 / PE", ha="right", va="top", fontsize=8, color=C[2])
+    # 差模
+    ax = axs[0]
+    _arrow(ax, 2.0, yL + 0.18, 2.8, yL + 0.18, C[1])
+    _arrow(ax, 4.6, yL + 0.18, 5.0, yL + 0.18, C[1])
+    _arrow(ax, 5.0, yN - 0.18, 4.6, yN - 0.18, C[1])
+    _arrow(ax, 2.8, yN - 0.18, 2.0, yN - 0.18, C[1])
+    _mcap(ax, 3.6, yL, yN, label="$C_X$")
+    _arrow(ax, 3.35, yL - 0.08, 3.35, yN + 0.1, C[1], ls="--")
+    ax.text(3.2, 0.55, "X 電容在源頭附近\n把差模電流短路回去", ha="center", va="center", fontsize=8, color=C[1], linespacing=1.3)
+    # 共模
+    ax = axs[1]
+    for y in (yL, yN):
+        _arrow(ax, 2.0, y + 0.18, 2.8, y + 0.18, C[1])
+        _arrow(ax, 4.3, y + 0.18, 4.9, y + 0.18, C[1])
+    ax.plot([5.67, 5.67], [0.95, yG], color=C[0], lw=1.0, ls=":")
+    _arrow(ax, 4.8, yG + 0.15, 3.9, yG + 0.15, C[1])
+    _mcap(ax, 0.57, 0.95, yG, color=C[2], label="$C_p$", lx=0.2)
+    ax.text(0.57, -0.42, "寄生電容\n(開關節點對散熱片)", ha="center", va="center", fontsize=7, color=C[2], linespacing=1.2)
+    _mcap(ax, 2.7, yN, yG, label="$C_Y$")
+    _mcap(ax, 3.5, yL, yG, label="$C_Y$")
+    ax.text(1.75, -0.42, "Y 電容讓共模電流就近回到\n機殼,不必繞到電網側", ha="left", va="center", fontsize=8,
+            color=C[1], linespacing=1.3)
+    fig.subplots_adjust(wspace=0.08)
+    save(fig, "x_noise")
+
+
+def x_impedance():
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
+    f = np.logspace(4, 8.3, 600)
+    w = 2 * np.pi * f
+    items = [("X2 0.47 µF(ESR 20 mΩ, ESL 12 nH)", 0.47e-6, 0.02, 12e-9),
+             ("Y 2.2 nF(ESR 0.2 Ω, ESL 6 nH)", 2.2e-9, 0.2, 6e-9)]
+    ax.axvspan(150e3, 30e6, color="#efe6e1", lw=0)
+    ax.text(2.1e6, 1.5e4, "傳導 EMI 量測頻段 150 kHz ~ 30 MHz", ha="center", fontsize=8, color=C[1])
+    for i, (lab, Cv, esr, esl) in enumerate(items):
+        z = np.abs(esr + 1j * (w * esl - 1 / (w * Cv)))
+        ax.loglog(f, z, color=C[i], ls=LS[i], lw=1.6, label=lab)
+        srf = 1 / (2 * np.pi * np.sqrt(esl * Cv))
+        ax.plot(srf, esr, "v", color=C[i], ms=5)
+        ax.text(srf, esr * 0.4, f"SRF ≈ {srf/1e6:.2g} MHz", ha="center", va="top", fontsize=7.5, color=C[i])
+    ax.set_ylim(3e-3, 1e5)
+    ax.set_xlabel("頻率 (Hz)")
+    ax.set_ylabel("|Z| (Ω)")
+    ax.legend(loc="lower left", frameon=False, fontsize=8)
+    save(fig, "x_impedance")
+
+
+def x_selfheal():
+    """金屬化薄膜的自癒:擊穿點周圍的金屬層蒸發,缺陷被隔離。"""
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.2))
+    film, metal = "#f3e6a6", "#555555"
+    for k, ax in enumerate(axs):
+        ax.set_xlim(0, 4)
+        ax.set_ylim(-0.55, 2.0)
+        ax.axis("off")
+        for j in range(3):
+            y = j * 0.6
+            ax.add_patch(Rectangle((0.2, y), 3.6, 0.5, fc=film, ec="#b9a95c", lw=0.6))
+            if k == 0 or j == 0:
+                ax.add_patch(Rectangle((0.2, y + 0.5), 3.6, 0.06, fc=metal, ec="none"))
+            else:
+                ax.add_patch(Rectangle((0.2, y + 0.5), 1.45, 0.06, fc=metal, ec="none"))
+                ax.add_patch(Rectangle((2.35, y + 0.5), 1.45, 0.06, fc=metal, ec="none"))
+    ax = axs[0]
+    ax.plot([2.0, 1.92, 2.08, 1.95, 2.0], [1.16, 1.3, 1.42, 1.56, 1.7], color=C[1], lw=1.8)
+    ax.plot(2.0, 1.43, marker=(8, 1, 0), ms=14, color=C[1])
+    ax.text(2.0, -0.35, "(a) 薄膜上的缺陷點擊穿,電流集中在一點", ha="center", fontsize=8.5)
+    ax.annotate("聚丙烯薄膜", xy=(3.3, 1.45), xytext=(3.8, 1.88), fontsize=7.5, ha="right", va="bottom",
+                arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
+    ax.annotate("蒸鍍金屬層\n(數十 nm)", xy=(0.5, 1.73), xytext=(0.2, 1.88), fontsize=7.5, va="bottom",
+                arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
+    ax = axs[1]
+    ax.plot(2.0, 1.43, "o", ms=4, color="#3a2a1a")
+    ax.annotate("金屬層蒸發的區域", xy=(2.0, 1.75), xytext=(2.6, 1.95), fontsize=7.5, color=C[1],
+                arrowprops=dict(arrowstyle="-", color=C[1], lw=0.6))
+    ax.text(2.0, -0.35, "(b) 周圍金屬層蒸發,缺陷點和電極斷開", ha="center", fontsize=8.5)
+    fig.subplots_adjust(wspace=0.05)
+    save(fig, "x_selfheal")
+
+
+def x_discharge():
+    fig, ax = plt.subplots(figsize=(6.4, 2.7))
+    t = np.linspace(0, 3, 400)
+    V0, Cv = 264 * np.sqrt(2), 1e-6
+    for i, R in enumerate([470e3, 1e6, 2.2e6]):
+        lab = f"R = {R/1e3:.0f} kΩ" if R < 1e6 else f"R = {R/1e6:.2g} MΩ"
+        ax.plot(t, V0 * np.exp(-t / (R * Cv)), color=C[i], ls=LS[i], lw=1.6, label=lab + f"(τ = {R*Cv:.2g} s)")
+    ax.axhline(60, color=C[1], lw=0.8, ls=":")
+    ax.axvline(1, color="#999", lw=0.8, ls=":")
+    ax.text(2.95, 66, "60 V", ha="right", fontsize=8, color=C[1])
+    ax.text(1.03, 330, "拔插頭後 1 s", fontsize=8, color="#555")
+    ax.set_xlabel("拔掉插頭後的時間 (s)")
+    ax.set_ylabel("插頭兩腳電壓 (V)")
+    ax.set_ylim(0, 400)
+    ax.set_xlim(0, 3)
+    ax.legend(loc="upper right", frameon=False, fontsize=8)
+    save(fig, "x_discharge")
+
+
+def _cmc(d, x0, yL, yN, length):
+    """L、N 兩條線上的共模電感,中間兩條線代表共用磁芯,圓點標同名端。"""
+    a = d.add(elm.Inductor2(loops=3).right().at((x0, yL)).length(length))
+    b = d.add(elm.Inductor2(loops=3).right().at((x0, yN)).length(length))
+    ym = (yL + yN) / 2
+    for dy in (-0.08, 0.08):
+        d.add(elm.Line().at((x0 + 0.3, ym + dy)).to((x0 + length - 0.3, ym + dy)).linewidth(1.2))
+    d.add(elm.Dot(radius=0.07).at((x0 + 0.2, yL + 0.45)))
+    d.add(elm.Dot(radius=0.07).at((x0 + 0.2, yN + 0.45)))
+    d.add(elm.Label().at((x0 + length / 2, ym - 0.45)).label("共模電感"))
+    return a.end, b.end
+
+
+def x_filter():
+    """(a) 兩級 EMI 濾波器、(b) 返馳式電源跨隔離的 Y 電容。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        H = 3.6
+        d.add(elm.Dot(open=True).label("L", loc="left"))
+        d.add(elm.FuseIEC().right().length(1.8).label("F"))
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.6))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().right().length(0.6))
+        d.add(elm.Dot(open=True).at((0, -H)).label("N", loc="left"))
+        d.add(elm.Line().right().tox(a.center))
+        a2 = d.add(elm.Dot())
+        d.add(elm.Line().right().tox(b.center))
+        b2 = d.add(elm.Dot())
+        d.add(elm.Line().right().length(0.6))
+        d.add(elm.ResistorIEC().down().at(a.center).to(a2.center).label("$R_{dis}$", loc="bottom"))
+        d.add(elm.Capacitor().down().at(b.center).to(b2.center).label("$C_{X1}$", loc="bottom"))
+        x0 = b.center[0] + 0.6
+        eL, eN = _cmc(d, x0, 0, -H, 2.4)
+        d.add(elm.Line().right().at(eL).length(0.6))
+        c = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.8))
+        e = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True).label("至整流", loc="right"))
+        d.add(elm.Line().right().at(eN).tox(c.center))
+        c2 = d.add(elm.Dot())
+        d.add(elm.Line().right().tox(e.center))
+        e2 = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Capacitor().down().at(c.center).to(c2.center).label("$C_{X2}$", loc="bottom"))
+        d.add(elm.Capacitor().down().at(e.center).length(H / 2).label("$C_{Y1}$", loc="bottom"))
+        g = d.add(elm.Dot())
+        d.add(elm.Capacitor().up().at(e2.center).to(g.center).label("$C_{Y2}$", loc="bottom"))
+        d.add(elm.Line().right().at(g.center).length(1.2))
+        d.add(elm.Ground().label("PE", loc="right"))
+    save_sd(d, "x_filter")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        T = d.add(elm.Transformer(t1=4, t2=4).anchor("p1").at((3.2, 0)))
+        yB = -4.2
+        d.add(elm.Dot(open=True).at((0, 0)).label("整流後\n直流 +", loc="left"))
+        d.add(elm.Line().right().to(T.p1))
+        d.add(elm.Capacitor(polar=True).down().at((1.0, 0)).to((1.0, yB)).label("$C_{bulk}$", loc="bottom"))
+        d.add(elm.Dot().at((1.0, 0)))
+        d.add(elm.Line().down().at(T.p2).length(0.4))
+        d.add(elm.Switch().down().label("Q", loc="bottom"))
+        d.add(elm.Line().down().toy(yB))
+        pg = d.add(elm.Dot())
+        d.add(elm.Line().left().tox(1.0))
+        d.add(elm.Line().left().length(1.0))
+        d.add(elm.Dot(open=True).label("直流 −", loc="left"))
+        d.add(elm.Line().right().at(T.s1).length(0.4))
+        d.add(elm.Diode().right())
+        o = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True).label("$V_{out}$", loc="right"))
+        d.add(elm.Capacitor(polar=True).down().at(o.center).toy(yB).label("$C_{out}$", loc="bottom"))
+        sg_r = d.add(elm.Dot())
+        d.add(elm.Line().down().at(T.s2).toy(yB))
+        sg = d.add(elm.Dot())
+        d.add(elm.Line().right().to(sg_r.center))
+        d.add(elm.Line().right().at(sg_r.center).length(1.0))
+        d.add(elm.Dot(open=True).label("輸出 −", loc="right"))
+        y2 = yB - 1.2
+        d.add(elm.Line().down().at(pg.center).toy(y2))
+        d.add(elm.Capacitor().right().tox(sg.center[0]).label("$C_Y$(Y1)", loc="bottom"))
+        d.add(elm.Line().up().toy(yB))
+        xm = (T.p1[0] + T.s1[0]) / 2
+        d.add(elm.Line().at((xm, 1.0)).to((xm, yB - 0.4)).linestyle("--").color("#8b3a1e").linewidth(1.0))
+        d.add(elm.Label().at((xm, 1.3)).label("隔離", color="#8b3a1e"))
+    save_sd(d, "x_flyback")
+
+
 def f_parts():
     parts.f_parts(save)
 
@@ -938,7 +1198,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        l_symbols, l_parts, l_model, l_impedance, l_rl_curve, l_sat, l_bead,
        l_circuits, l_buck_wave, l_lc_lpf,
        s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits,
-       f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits]
+       f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits,
+       x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter]
 
 
 def main():

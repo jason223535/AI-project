@@ -372,3 +372,56 @@ def f_parts(save):
         _box(a, x, -0.12, 0.18, 0.55, METAL, z=3)
 
     save(fig, "f_parts")
+
+
+# ==================== X / Y 電容 ====================
+
+def x_parts(save):
+    labels = ["X2 薄膜電容\n(方形塑殼)", "X2 薄膜電容\n(灰色款)", "Y1 陶瓷圓片電容\n(藍色、長引腳)", "Y2 薄膜電容",
+              "SMD 安規電容\n(大尺寸 MLCC)", "電源插座濾波器\n(內含 X、Y 電容)"]
+    fig, ax = _grid(4, labels)
+
+    # X2 薄膜:塑殼印等級與交流額定電壓
+    a = ax[0]
+    _lead(a, [-0.35, -0.35], [-0.95, -0.25])
+    _lead(a, [0.35, 0.35], [-0.95, -0.25])
+    _box(a, -0.72, -0.3, 1.44, 1.05, "#e3c443", r=0.04)
+    a.text(0, 0.22, "MKP X2\n0.47µF\n310V~", ha="center", va="center", fontsize=7.5, color="#3a3010", linespacing=1.15, zorder=4)
+
+    a = ax[1]
+    _lead(a, [-0.3, -0.3], [-0.95, -0.2])
+    _lead(a, [0.3, 0.3], [-0.95, -0.2])
+    _box(a, -0.6, -0.25, 1.2, 0.85, "#a9b0b5", r=0.04)
+    a.text(0, 0.18, "X2 104K\n275VAC", ha="center", va="center", fontsize=7.5, color="#202020", linespacing=1.2, zorder=4)
+
+    # Y1 陶瓷圓片:藍色、圓片較厚、引腳間距大
+    a = ax[2]
+    _lead(a, [-0.25, -0.25], [-0.95, 0.1])
+    _lead(a, [0.25, 0.25], [-0.95, 0.1])
+    a.add_patch(Circle((0, 0.38), 0.5, fc="#3b6fb6", ec=INK, lw=0.8, zorder=3))
+    a.text(0, 0.38, "Y1\n222M\n400V~", ha="center", va="center", fontsize=7, color="#f2f2f2", linespacing=1.1, zorder=4)
+
+    # Y2 薄膜:小方形塑殼
+    a = ax[3]
+    _lead(a, [-0.25, -0.25], [-0.95, -0.2])
+    _lead(a, [0.25, 0.25], [-0.95, -0.2])
+    _box(a, -0.5, -0.25, 1.0, 0.75, "#e3c443", r=0.04)
+    a.text(0, 0.12, "Y2\n4n7\n300V~", ha="center", va="center", fontsize=7, color="#3a3010", linespacing=1.1, zorder=4)
+
+    # SMD 安規電容:比一般 MLCC 長,拉開端電極距離
+    a = ax[4]
+    _box(a, -0.75, -0.1, 1.5, 0.55, "#c9a77a")
+    for x in (-0.75, 0.57):
+        _box(a, x, -0.1, 0.18, 0.55, METAL, z=3)
+
+    # 插座濾波器:金屬殼 + C14 插座輪廓
+    a = ax[5]
+    _box(a, -0.8, -0.6, 1.6, 1.3, "#c9cdd1", r=0.05)
+    a.add_patch(Polygon([(-0.45, 0.45), (0.45, 0.45), (0.45, -0.15), (0.25, -0.38), (-0.25, -0.38), (-0.45, -0.15)],
+                        closed=True, fc="#2a2a2a", ec=INK, lw=0.8, zorder=3))
+    for x, y in ((-0.22, 0.05), (0.22, 0.05), (0, 0.27)):
+        _box(a, x - 0.04, y - 0.09, 0.08, 0.18, METAL, z=4)
+    for x in (-0.68, 0.6):
+        a.add_patch(Circle((x, 0.05), 0.06, fc="#888", ec=INK, lw=0.6, zorder=3))
+
+    save(fig, "x_parts")

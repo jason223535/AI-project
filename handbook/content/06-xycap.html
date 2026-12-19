@@ -1,0 +1,181 @@
+<section class="chapter" data-title="X / Y 電容" data-en="SAFETY CAPACITORS (X / Y)">
+
+<p class="lead">X 電容和 Y 電容是接在市電上、用來壓 EMI 雜訊的電容。電路上它們就是普通的電容,特別的地方在於接的位置:它們直接面對電網的電壓和突波,壞掉的方式又直接關係到起火或觸電。所以它們依「壞掉時的後果」分類,做成專用的元件。</p>
+
+<h2 id="x-symbol">符號與外觀</h2>
+<p>X、Y 電容沒有專用的電路符號,畫法和一般無極性電容相同,靠元件代號和旁邊的標註區分,常見寫法是 C<sub>X</sub>、C<sub>Y</sub>,或在料號旁註明等級,例如「0.47 µF X2」、「2.2 nF Y1」。看線路圖時要注意它接在哪兩點之間,這比符號更能看出它的角色。</p>
+<figure>
+  <img class="w80" src="build/fig/x_parts.svg">
+  <figcaption>圖 6-1 X、Y 電容的外觀(示意,非等比例)。外殼上一定印有等級和交流額定電壓。</figcaption>
+</figure>
+<p>X 電容幾乎都是金屬化聚丙烯薄膜電容,方形塑膠殼,黃色、灰色或藍色都有,殼上印「X2」和交流電壓,例如 275 VAC、310 VAC。Y 電容最常見的是藍色或黃色的陶瓷圓片,圓片比一般陶瓷電容厚、引腳間距大,也有薄膜和大尺寸 SMD 的款式。很多 Y 電容同時標兩種等級,例如「X1/Y2」,表示它可以當 X1 用,也可以當 Y2 用。電源插座濾波器把 X、Y 電容和共模電感一起封在金屬殼裡,常裝在設備的電源入口。實物照片見照片 6-1。</p>
+
+<figure class="photos"><div class="grid">
+<div><img src="photos/x_knb.jpg"><span>X2 薄膜電容(0.1 µF 275 VAC)</span></div>
+<div><img src="photos/x_qew.jpg"><span>X2 薄膜電容(藍色款)</span></div>
+<div><img src="photos/x_yellow.jpg"><span>不同容值的 X2 電容</span></div>
+<div><img src="photos/x_wima.jpg"><span>金屬化紙 X2 電容(WIMA MP3)</span></div>
+<div><img src="photos/x_psu.jpg"><span>電源板:X2(藍)、Y(黃色圓片)、共模電感</span></div>
+<div><img src="photos/x_koweg.jpg"><span>X、Y 複合抑制電容(舊式)</span></div>
+<div><img src="photos/x_rifay.jpg"><span>RIFA 金屬化紙 Y 電容</span></div>
+<div><img src="photos/x_rifabad.jpg"><span>老化破裂的 RIFA X2 電容</span></div>
+</div><figcaption>照片 6-1 X、Y 電容的實物</figcaption></figure>
+
+<h2 id="x-position">X 與 Y 的差別:接在哪裡</h2>
+<figure>
+  <img class="w75" src="build/fig/x_position.svg">
+  <figcaption>圖 6-2 X 電容跨在 L、N 之間;Y 電容從 L 或 N 接到 PE(或機殼)。</figcaption>
+</figure>
+<p>X 電容接在火線和中性線之間 (Line-to-Line)。它如果短路,等於把電源兩條線直接短路,電流很大,前面的保險絲會熔斷,設備停機,但人摸到機殼不會有事。它的風險是起火:短路瞬間或保險絲還沒斷之前,電容本身可能燒起來。所以 X 電容的要求是耐得住突波、外殼用阻燃材料。</p>
+<p>Y 電容接在 L 或 N 與保護接地或機殼之間 (Line-to-Ground),或跨在一次側與二次側的隔離上。它如果短路,火線電壓會直接出現在機殼或使用者摸得到的二次側,而且保險絲看不出異常,不會斷。所以 Y 電容最重要的要求是不能短路:絕緣要厚,壞的時候要傾向開路。</p>
+<table style="break-inside:avoid">
+  <caption>表 6-1 X 電容與 Y 電容的比較</caption>
+  <thead><tr><th>項目</th><th>X 電容</th><th>Y 電容</th></tr></thead>
+  <tbody>
+    <tr><td>連接位置</td><td>L–N 之間</td><td>L–PE、N–PE,或一次側–二次側</td></tr>
+    <tr><td>主要處理</td><td>差模雜訊</td><td>共模雜訊</td></tr>
+    <tr><td>短路的後果</td><td>電源短路,保險絲熔斷;有起火風險</td><td>機殼或二次側帶電;保險絲不會斷,有觸電風險</td></tr>
+    <tr><td>常見容值</td><td>10 nF ~ 數 µF</td><td>100 pF ~ 數 nF</td></tr>
+    <tr><td>容值受限於</td><td>無功電流、放電時間</td><td>對地漏電流</td></tr>
+    <tr><td>常見結構</td><td>金屬化聚丙烯薄膜</td><td>陶瓷圓片、薄膜</td></tr>
+  </tbody>
+</table>
+
+<h2 id="x-noise">為什麼需要它們:差模與共模雜訊</h2>
+<p>開關電源的開關元件每秒切換幾萬到幾十萬次,產生的高頻雜訊會沿著電源線跑回電網,這叫傳導干擾。雜訊在電源線上有兩種走法,分別要用不同的電容處理。</p>
+<figure>
+  <img class="w100" src="build/fig/x_noise.svg">
+  <figcaption>圖 6-3 差模與共模雜訊的路徑(示意)。X 電容處理差模,Y 電容處理共模。</figcaption>
+</figure>
+<p>差模雜訊 (Differential Mode) 和正常的電源電流走同一個迴路:從 L 出去、從 N 回來。它主要來自輸入端整流後大電容上的漣波和開關電流。X 電容接在 L、N 之間,對高頻雜訊來說是低阻抗,讓雜訊在設備內部就繞回去,不跑到電網。</p>
+<p>共模雜訊 (Common Mode) 在 L、N 兩條線上同方向流動,再經由大地流回設備。它的來源是寄生電容:開關元件的汲極電壓每次切換都跳動幾百伏,透過它和散熱片、機殼之間幾十 pF 的寄生電容,把電流打進大地。Y 電容接在 L、N 和 PE 之間,給這個電流一條就近回到機殼的路,不必繞到電網那一側。</p>
+<p>電容對交流的阻抗是:</p>
+<div class="formula"><i>X</i><sub>C</sub> = 1 / (2π<i>fC</i>)
+  <span class="note">頻率越高、容值越大,阻抗越低</span></div>
+<p>在 50/60 Hz 下,0.47 µF 的阻抗大約 6 kΩ,2.2 nF 大約 1.2 MΩ,對市電來說幾乎是開路;到了 1 MHz,前者只剩 0.3 Ω,後者也只有 70 Ω 左右。電容在這裡的作用就是靠這個頻率差,只把高頻雜訊旁路掉。不過實際元件有引腳電感,超過自諧振頻率 (SRF) 之後阻抗反而上升,所以 X 電容的容值大,但對最高頻那一段的效果不一定比小電容好。</p>
+<figure>
+  <img class="w80" src="build/fig/x_impedance.svg">
+  <figcaption>圖 6-4 典型 X、Y 電容的阻抗頻率特性(示意)。X 電容的自諧振點落在 EMI 頻段中間,之後呈電感性。</figcaption>
+</figure>
+
+<h2 id="x-class">X、Y 的等級</h2>
+<p>X、Y 再依耐壓細分等級,數字越小等級越高。X 類依它在使用中可能遇到的突波峰值分級,出廠要通過對應的脈衝電壓試驗。Y 類除了脈衝電壓,還依它跨接的絕緣種類區分:Y1 可以跨接雙重或強化絕緣,例如一次側到二次側;Y2 只能跨接基本絕緣,例如 L 到 PE。下表是 IEC 60384-14 的分級概要:</p>
+<table>
+  <caption>表 6-2 X、Y 電容的等級(IEC 60384-14 概要,引用前請對照標準原文)</caption>
+  <thead><tr><th>等級</th><th>跨接的絕緣</th><th class="c">額定電壓</th><th class="c">使用中的突波峰值</th><th class="c">脈衝試驗電壓</th></tr></thead>
+  <tbody>
+    <tr><td>X1</td><td>—(L–N)</td><td class="c">—</td><td class="c">2.5 kV 以上、4 kV 以下</td><td class="c">4 kV</td></tr>
+    <tr><td>X2</td><td>—(L–N)</td><td class="c">—</td><td class="c">2.5 kV 以下</td><td class="c">2.5 kV</td></tr>
+    <tr><td>X3</td><td>—(L–N)</td><td class="c">—</td><td class="c">1.2 kV 以下</td><td class="c">無</td></tr>
+    <tr><td>Y1</td><td>雙重或強化絕緣</td><td class="c">500 V 以下</td><td class="c">—</td><td class="c">8 kV</td></tr>
+    <tr><td>Y2</td><td>基本或附加絕緣</td><td class="c">150 ~ 300 V</td><td class="c">—</td><td class="c">5 kV</td></tr>
+    <tr><td>Y3</td><td>基本或附加絕緣</td><td class="c">150 ~ 250 V</td><td class="c">—</td><td class="c">無</td></tr>
+    <tr><td>Y4</td><td>基本或附加絕緣</td><td class="c">150 V 以下</td><td class="c">—</td><td class="c">2.5 kV</td></tr>
+  </tbody>
+</table>
+<p>一般家電和資訊產品最常用的是 X2 和 Y1、Y2。X1 用在突波環境比較嚴苛的地方,例如工業設備或直接接在配電盤上的產品。Y 電容通常也能當同級的 X 電容用,所以常看到「X1/Y1」、「X1/Y2」這種雙重標示。</p>
+
+<h2 id="x-build">構造與自癒</h2>
+<p>X 電容用的金屬化薄膜,是在聚丙烯薄膜上蒸鍍一層只有幾十奈米厚的鋅或鋁當電極,再把兩層捲起來。薄膜難免有雜質或薄弱點,電壓高時這些點會先被擊穿。擊穿點的電流密度極高,周圍那一小片極薄的金屬層瞬間蒸發,缺陷點就和電極斷開了。電容損失一點點面積,也就是一點點容值,但恢復絕緣,繼續工作。這叫自癒 (Self-healing)。</p>
+<figure>
+  <img class="w90" src="build/fig/x_selfheal.svg">
+  <figcaption>圖 6-5 金屬化薄膜的自癒過程(示意)。</figcaption>
+</figure>
+<p>自癒讓薄膜電容在突波下多半是慢慢衰退,而不是立刻短路,這是它適合當 X 電容的原因。代價是容值會隨使用時間下降。每次自癒都吃掉一點面積;在高溫高濕的環境下,交流電場還會讓薄金屬層慢慢電化學腐蝕,容值掉得更快。所以 X 電容的 datasheet 常會標耐濕等級 (THB, Temperature Humidity Bias),用在潮濕環境的產品要特別看這一項。早期也有用金屬化紙的 X 電容,紙會吸濕,老化後外殼可能裂開冒煙,維修舊設備時常常要整批更換。</p>
+<p>陶瓷 Y 電容是一片厚的高介電係數陶瓷,兩面印銀電極,再焊引腳、包環氧樹脂。陶瓷片的厚度就是絕緣距離,所以 Y1 的圓片比同容值的一般陶瓷電容厚很多。這類陶瓷的介電係數受溫度和電壓影響大,容值變化可達數十個百分比,所以 Y 電容的容值公差通常是 ±20% (M)。</p>
+
+<h2 id="x-param">datasheet 上的參數</h2>
+<table>
+  <caption>表 6-3 X、Y 電容的主要參數</caption>
+  <thead><tr><th>參數</th><th>意義</th><th>注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>等級</td><td>X1/X2、Y1/Y2 等</td><td>依接法和絕緣種類選,不能降級使用</td></tr>
+    <tr><td>交流額定電壓</td><td>可長期施加的交流電壓,如 275 VAC、310 VAC</td><td>標交流值;要涵蓋電網上限</td></tr>
+    <tr><td>容值與公差</td><td>K = ±10%,M = ±20%</td><td>Y 陶瓷容值隨溫度、電壓變化大</td></tr>
+    <tr><td>dV/dt</td><td>可承受的電壓變化率</td><td>用在緩衝電路或降壓電容時要看</td></tr>
+    <tr><td>氣候類別</td><td>例如 40/110/56:最低溫/最高溫/濕熱天數</td><td>最高溫度要涵蓋元件實際溫度</td></tr>
+    <tr><td>耐濕等級</td><td>高溫高濕加電壓下的容值穩定度</td><td>潮濕環境或戶外產品要看</td></tr>
+    <tr><td>認證標誌</td><td>殼上印的各國認證標誌</td><td>代表元件本身通過安全試驗</td></tr>
+  </tbody>
+</table>
+<p>這裡的交流額定電壓不能換算成直流來比。一顆標 400 VDC 的一般薄膜電容,即使數字比 275 VAC 的峰值還大,也沒有經過 X 類的脈衝和耐久試驗,不能拿來代替 X 電容。</p>
+
+<h2 id="x-calc">漏電流與放電</h2>
+<h3>Y 電容的漏電流</h3>
+<p>Y 電容接在 L 和 PE 之間,在 50/60 Hz 下會一直有一點電流流進接地線,大小就是電壓除以容抗:</p>
+<div class="formula"><i>I</i> = 2π<i>fCV</i>
+  <span class="note">f:電網頻率;C:L 對 PE 的總電容;V:電網電壓</span></div>
+<p>接地完好時,這個電流經接地線流走,人感覺不到。接地線斷了,機殼就經由 Y 電容浮在某個電壓上,人摸到機殼,這個電流就改從人體流到地。所以 Y 電容的容值不能隨便加大,常見只有幾 nF。</p>
+<div class="box ex"><span class="t">算一次:Y 電容的漏電流</span>
+<p>L–PE 接一顆 2.2 nF 的 Y 電容,電網最高 264 V、60 Hz:</p>
+<p><i>I</i> = 2π × 60 × 2.2 nF × 264 V ≈ 0.22 mA。</p>
+<p>換成 4.7 nF,漏電流變成約 0.47 mA。設備裡如果還有電源插座濾波器、其他模組也各有 Y 電容,這些要全部加起來。接地斷開時,摸到機殼的電流大約就是這個值,因為人體阻抗只有幾 kΩ,比 Y 電容在 60 Hz 下約 1 MΩ 的阻抗小得多。</p></div>
+
+<h3>X 電容的殘留電壓</h3>
+<p>插頭拔掉的瞬間,如果市電剛好在峰值,X 電容上會留著 300 多伏的電壓,而且它直接接到插頭的兩支腳上,人摸到插頭會被電到。所以 X 電容旁邊通常並一顆放電電阻,讓電壓在拔掉後很快降下來。放電是 RC 指數衰減,降到目標電壓所需的時間是:</p>
+<div class="formula"><i>t</i> = <i>RC</i> · ln(<i>V</i><sub>0</sub> / <i>V</i><sub>1</sub>)
+  <span class="note">V<sub>0</sub>:拔掉時的電壓(最壞為電網峰值);V<sub>1</sub>:要降到的電壓</span></div>
+<figure>
+  <img class="w80" src="build/fig/x_discharge.svg">
+  <figcaption>圖 6-6 1 µF X 電容在 264 V 峰值拔插頭後的放電曲線。60 V 和 1 s 是常見的要求,實際值依產品標準而定。</figcaption>
+</figure>
+<div class="box ex"><span class="t">算一次:X 電容的放電電阻</span>
+<p>輸入端 X 電容總共 1 µF,電網最高 264 V,峰值約 373 V。要在 1 s 內降到 60 V 以下:</p>
+<p><i>RC</i> ≤ 1 s / ln(373 / 60) ≈ 0.55 s,所以 <i>R</i> ≤ 550 kΩ。</p>
+<p>選兩顆 270 kΩ 串聯,共 540 kΩ。用兩顆是因為單顆小型電阻的最高工作電壓可能不到 373 V,而且一顆短路時另一顆還在。這組電阻只要插著電就一直耗電:</p>
+<p><i>P</i> = 264² / 540 kΩ ≈ 0.13 W。</p>
+<p>對待機功耗要求嚴格的產品,0.13 W 已經不小。這時會改用 X 電容放電 IC:它偵測交流輸入是否還在,有電時把放電路徑切斷,偵測到插頭拔掉才接通放電。</p></div>
+<p>X 電容本身也會從電網抽無功電流。1 µF 在 264 V、60 Hz 下約 0.1 A,不消耗實功,但會讓待機時的輸入電流和功率因數變差。這也是 X 電容容值不宜過大的原因之一。</p>
+
+<h2 id="x-app">典型應用電路</h2>
+<figure>
+  <img class="w100" src="build/fig/x_filter.svg">
+  <figcaption>圖 6-7 兩級 EMI 濾波器。R<sub>dis</sub> 為 X 電容的放電電阻。</figcaption>
+</figure>
+<h3>(a) 電源輸入的 EMI 濾波器</h3>
+<p>最常見的配置是 X 電容、共模電感、X 電容、Y 電容依序排列。共模電感的兩組線圈同向繞在同一個磁芯上,正常的電源電流在磁芯中的磁通互相抵消,對它幾乎沒有阻抗;共模雜訊電流同向流動,磁通相加,看到很大的電感。共模電感和 Y 電容組成共模濾波器。共模電感的漏感則和 X 電容組成差模濾波器。保險絲要放在最前面,這樣任何一顆 X 電容短路時,保險絲都能切斷電源。</p>
+<p>Y 電容的接地端要直接、短短地接到機殼或 PE。這段線如果拉得很長,它的電感會在高頻抵消電容的作用,Y 電容就形同虛設。</p>
+<figure>
+  <img class="w75" src="build/fig/x_flyback.svg">
+  <figcaption>圖 6-8 返馳式電源跨在隔離兩側的 Y 電容。</figcaption>
+</figure>
+<h3>(b) 跨隔離的 Y 電容</h3>
+<p>隔離型開關電源的變壓器一次側和二次側之間有繞組間的寄生電容,一次側開關的電壓跳動會經由這個電容把共模電流打到二次側,再經由輸出線和使用者的設備流到地。在一次側的地和二次側的地之間跨一顆 Y 電容,給這個電流一條回到一次側的短路徑。這顆電容跨的是一次側到二次側的強化絕緣,所以要用 Y1;它的容值同樣決定了二次側對地的漏電流,手機充電器這類產品常見 1 ~ 2.2 nF。</p>
+<h3>其他用法</h3>
+<p>X2 電容也常用在兩種非濾波的位置:一是電容降壓電源,用 X2 電容串在市電上限流,給小電流電路供電;二是繼電器、開關接點旁的 RC 緩衝,用來吸收接點斷開時的火花。這兩種用法裡電容長期承受全電壓或高 dV/dt,容值衰退會直接影響功能,所以選型時要特別看耐濕和 dV/dt 規格。</p>
+
+<h2 id="x-fail">失效模式</h2>
+<table>
+  <thead><tr><th>失效模式</th><th>原因</th><th>現象 / 後果</th></tr></thead>
+  <tbody>
+    <tr><td>X 電容容值衰退</td><td>反覆自癒、高溫高濕下金屬層腐蝕</td><td>EMI 變差;降壓電源輸出電流不足</td></tr>
+    <tr><td>X 電容燒毀</td><td>突波超出等級、長期過電壓</td><td>冒煙、外殼燒焦,前級保險絲熔斷</td></tr>
+    <tr><td>Y 陶瓷片龜裂</td><td>彎腳、焊接熱應力、板子受力</td><td>漏電流變大或開路;濕氣進入後絕緣下降</td></tr>
+    <tr><td>Y 電容絕緣劣化</td><td>反覆突波、長期高溫</td><td>漏電流上升,嚴重時擊穿</td></tr>
+    <tr><td>放電電阻開路</td><td>電阻耐壓不足、長期過熱</td><td>拔插頭後插腳仍帶電</td></tr>
+    <tr><td>舊式紙質 X 電容破裂</td><td>紙介質吸濕老化</td><td>外殼裂開、冒煙,有焦味</td></tr>
+  </tbody>
+</table>
+<p>X 電容故障時,前面的保險絲會熔斷,所以維修時看到保險絲燒黑、X 電容外殼焦黑,通常是同一件事的兩面。Y 電容故障不一定看得出來,要用耐壓或絕緣電阻量測才知道。</p>
+
+<h2 id="x-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">用一般電容代替 X、Y 電容</span>
+<p>耐壓數字夠大的一般薄膜電容或 MLCC,沒有經過脈衝試驗、阻燃要求和耐久試驗。外觀和容值都一樣,也不能互換。替代料要對等級、交流額定電壓和認證,一樣都不能少。</p></div>
+<div class="box warn"><span class="t">Y 電容越大越好</span>
+<p>加大 Y 電容確實對共模雜訊有效,但漏電流會跟著等比例增加。容值要從漏電流的上限往回推,再把系統中所有 Y 電容加起來算。</p></div>
+<p>Y 電容的等級要對應它跨接的絕緣。接 L–PE 的位置用 Y2 可以,跨一次側到二次側就要 Y1。料表上只寫「Y 電容」不寫等級,維修或換料時很容易用錯。</p>
+<p>放電電阻常被忽略耐壓。0805、1206 這類小電阻的最高工作電壓多半只有一兩百伏,單顆接在 X 電容上可能被打穿,通常要兩到三顆串聯。</p>
+<p>X 電容要放在保險絲後面。放在保險絲前面,它短路時沒有任何東西能切斷電源。</p>
+<p>陶瓷 Y 電容的引腳不要貼著根部彎折。陶瓷片和引腳接合處受力容易產生裂紋,剛開始量不出問題,濕氣慢慢滲入後絕緣才變差。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>容抗</td><td>X<sub>C</sub> = 1 / (2πfC)</td></tr>
+  <tr><td>Y 電容漏電流</td><td>I = 2πfCV</td></tr>
+  <tr><td>X 電容放電時間</td><td>t = RC · ln(V<sub>0</sub> / V<sub>1</sub>);V<sub>0</sub> 取電網峰值</td></tr>
+  <tr><td>放電電阻上限</td><td>R ≤ t / (C · ln(V<sub>0</sub> / V<sub>1</sub>))</td></tr>
+  <tr><td>放電電阻損耗</td><td>P = V<sub>rms</sub>² / R</td></tr>
+  <tr><td>X 電容無功電流</td><td>I = 2πfCV</td></tr>
+</tbody></table></div>
+
+</section>
