@@ -1602,6 +1602,188 @@ def t_circuits():
     save_sd(d, "t_ct")
 
 
+# ==================== 二極體 ====================
+
+def d_parts():
+    parts.d_parts(save)
+
+
+def d_symbols():
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=1.8)
+        items = [(elm.Diode, "一般"), (elm.Zener, "齊納"), (elm.Schottky, "蕭特基"), (elm.LED, "LED"),
+                 (elm.Photodiode, "光二極體"), (elm.Varactor, "變容二極體")]
+        for i, (E, lab) in enumerate(items):
+            e = d.add(E().right().at((i * 2.6, 0)))
+            d.add(elm.Label().at((i * 2.6 + 0.9, -0.85)).label(lab))
+        d.add(elm.Label().at((0.0, 0.55)).label("A", fontsize=9))
+        d.add(elm.Label().at((1.8, 0.55)).label("K", fontsize=9))
+    save_sd(d, "d_symbols")
+
+
+def d_pn():
+    """PN 接面:無偏壓、順偏、逆偏時空乏區的寬度。"""
+    fig, axs = plt.subplots(1, 3, figsize=(7.4, 1.9))
+    for ax, (title, wd, note) in zip(axs, [("(a) 無偏壓", 0.5, "內建電位約 0.7 V"),
+                                           ("(b) 順向偏壓", 0.18, "空乏區變窄,電流流通"),
+                                           ("(c) 逆向偏壓", 1.0, "空乏區變寬,幾乎不導電")]):
+        ax.set_xlim(0, 4)
+        ax.set_ylim(-0.7, 1.4)
+        ax.axis("off")
+        ax.set_title(title, fontsize=9, loc="left")
+        ax.add_patch(Rectangle((0.2, 0), 1.8 - wd / 2, 1, fc="#f1d7c9", ec="none"))
+        ax.add_patch(Rectangle((2.0 + wd / 2, 0), 1.8 - wd / 2, 1, fc="#d5dfee", ec="none"))
+        ax.add_patch(Rectangle((2.0 - wd / 2, 0), wd, 1, fc="white", ec="#999", lw=0.6, ls="--"))
+        ax.add_patch(Rectangle((0.2, 0), 3.6, 1, fc="none", ec=C[0], lw=0.8))
+        ax.text(0.6, 0.5, "P", fontsize=11, ha="center", va="center", color=C[1])
+        ax.text(3.4, 0.5, "N", fontsize=11, ha="center", va="center", color="#2c5aa0")
+        ax.text(2.0, -0.3, note, ha="center", fontsize=7.5)
+        pr = np.linspace(0.9, 2.0 - wd / 2 - 0.12, 4)
+        nr = np.linspace(2.0 + wd / 2 + 0.12, 3.1, 4)
+        for k in range(4):
+            ax.plot(pr[k], 0.25 + 0.5 * (k % 2), "o", ms=3, mfc="white", mec=C[1], mew=0.8)
+            ax.plot(nr[k], 0.25 + 0.5 * (k % 2), "o", ms=3, color="#2c5aa0")
+    save(fig, "d_pn")
+
+
+def d_iv():
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.8))
+    ax = axs[0]
+    V = np.linspace(0, 1.3, 400)
+    for i, (lab, Is, n, Rs) in enumerate([("矽整流 (1N4007)", 5e-9, 1.9, 0.03), ("蕭特基 (SS34)", 5e-6, 1.2, 0.03)]):
+        I = np.zeros_like(V)
+        for k, v in enumerate(V):
+            lo, hi = 0, 10
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                if Is * (np.exp((v - mid * Rs) / (n * 0.02585)) - 1) > mid:
+                    lo = mid
+                else:
+                    hi = mid
+            I[k] = lo
+        ax.plot(V, I, color=C[i], ls=LS[i], lw=1.7, label=lab)
+    ax.set_xlabel("順向電壓 $V_F$ (V)")
+    ax.set_ylabel("順向電流 $I_F$ (A)")
+    ax.set_ylim(0, 3.2)
+    ax.text(0.56, 2.7, "蕭特基\n(SS34)", fontsize=8, color=C[1])
+    ax.text(1.1, 1.2, "矽整流\n(1N4007)", fontsize=8, color=C[0])
+    ax.set_xlim(0, 1.45)
+    ax.set_title("(a) 順向特性", fontsize=9.5, loc="left")
+    ax = axs[1]
+    v = np.linspace(-6, 1.0, 800)
+    i = np.where(v > 0, np.minimum(1e-3 * (np.exp(v / 0.08) - 1), 3), -0.05)
+    bd = v < -5
+    i[bd] = -0.05 - (-5 - v[bd]) * 3.2
+    ax.plot(v, i, color=C[0], lw=1.7)
+    ax.axhline(0, color="#999", lw=0.6)
+    ax.axvline(0, color="#999", lw=0.6)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_ylim(-3.2, 3.2)
+    ax.text(-0.3, 2.3, "順向導通\n(約 0.6 ~ 0.7 V 起)", fontsize=8, ha="right")
+    ax.text(-4.6, 0.25, "逆向:只有微小漏電流", fontsize=8)
+    ax.text(-5.9, -2.3, "崩潰\n$V_{BR}$", fontsize=8, color=C[1])
+    ax.set_xlabel("V")
+    ax.set_ylabel("I", rotation=0)
+    ax.set_title("(b) 完整 I-V 曲線(示意,不同比例)", fontsize=9.5, loc="left")
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    fig.subplots_adjust(wspace=0.3)
+    save(fig, "d_iv")
+
+
+def d_temp():
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.6))
+    ax = axs[0]
+    I = np.logspace(-3, 0.5, 200)
+    for i, (T, lab) in enumerate([(25, "25 °C"), (125, "125 °C")]):
+        Vf = 0.62 + 0.05 * np.log10(I / 1e-3) * 1.2 - 0.002 * (T - 25) + 0.03 * I
+        ax.semilogy(Vf, I, color=C[i], ls=LS[i], lw=1.6, label=lab)
+    ax.set_xlabel("$V_F$ (V)")
+    ax.set_ylabel("$I_F$ (A)")
+    ax.legend(loc="upper left", frameon=False, fontsize=8)
+    ax.set_title("(a) 溫度升高,V$_F$ 下降約 2 mV/°C", fontsize=9.5, loc="left")
+    ax = axs[1]
+    T = np.linspace(25, 150, 100)
+    ax.semilogy(T, 0.05 * 2 ** ((T - 25) / 10), color=C[1], lw=1.6, ls="--", label="蕭特基")
+    ax.semilogy(T, 0.0005 * 2 ** ((T - 25) / 10), color=C[0], lw=1.6, label="矽整流")
+    ax.set_xlabel("接面溫度 (°C)")
+    ax.set_ylabel("逆向漏電流 (mA)")
+    ax.legend(loc="upper left", frameon=False, fontsize=8)
+    ax.set_title("(b) 漏電流約每 10 °C 加倍(示意)", fontsize=9.5, loc="left")
+    fig.subplots_adjust(wspace=0.32)
+    save(fig, "d_temp")
+
+
+def d_trr():
+    fig, ax = plt.subplots(figsize=(6.4, 2.6))
+    t = np.linspace(0, 10, 1000)
+    i = np.ones_like(t) * 1.0
+    fall = (t >= 2)
+    i[fall] = 1.0 - (t[fall] - 2) * 0.9
+    t0 = 2 + 1.0 / 0.9
+    tp = 2 + 1.6 / 0.9
+    rec = t >= tp
+    i[rec] = -0.6 * np.exp(-(t[rec] - tp) / 0.6)
+    ax.plot(t, i, color=C[0], lw=1.7, label="一般快速二極體")
+    isch = np.where(t < 2, 1.0, np.maximum(1.0 - (t - 2) * 0.9, -0.05 * np.exp(-(t - t0) / 0.2)))
+    ax.plot(t, isch, color=C[1], lw=1.4, ls="--", label="蕭特基(只有接面電容的小電流)")
+    ax.axhline(0, color="#999", lw=0.6)
+    ax.fill_between(t, 0, i, where=(t > t0) & (i < 0), color=C[2], alpha=0.25, lw=0)
+    ax.annotate("", xy=(t0, -0.85), xytext=(tp + 1.4, -0.85), arrowprops=dict(arrowstyle="<->", lw=0.7))
+    ax.text((t0 + tp + 1.4) / 2, -0.98, "$t_{rr}$", ha="center", va="top", fontsize=9)
+    ax.annotate("$I_{RRM}$", xy=(tp, -0.6), xytext=(tp + 1.2, -0.45), fontsize=9,
+                arrowprops=dict(arrowstyle="-", lw=0.6))
+    ax.text(t0 + 0.2, -0.25, "$Q_{rr}$", fontsize=9, color="#444")
+    ax.set_ylim(-1.2, 1.3)
+    ax.set_xticks([])
+    ax.set_yticks([0])
+    ax.set_xlabel("時間")
+    ax.set_ylabel("二極體電流")
+    ax.legend(loc="upper right", frameon=False, fontsize=8)
+    save(fig, "d_trr")
+
+
+def d_circuits():
+    """(a) 反接保護、(b) 齊納穩壓、(c) 二極體 OR。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("+12 V 輸入", loc="left"))
+        d.add(elm.Schottky().right().label("D1"))
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True).label("至電路", loc="right"))
+        d.add(elm.Dot(open=True).at((0, -2)).label("GND", loc="left"))
+        d.add(elm.Line().right().length(3.0))
+        d.add(elm.Dot(open=True))
+    save_sd(d, "d_rev")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("$V_{in}$ 12 V", loc="left"))
+        d.add(elm.ResistorIEC().right().label("R 330 Ω"))
+        a = d.add(elm.Dot())
+        d.add(elm.Zener().down().reverse().label("5.1 V", loc="bottom"))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().right().at(a.center).length(1.6))
+        c = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().down().label("負載\n10 mA", loc="bottom"))
+        d.add(elm.Line().left().to(b.center))
+        d.add(elm.Line().left().tox(0))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Ground().at(b.center))
+    save_sd(d, "d_zreg")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("電源 A", loc="left"))
+        d.add(elm.Schottky().right())
+        a = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.0))
+        d.add(elm.Dot(open=True).label("負載", loc="right"))
+        d.add(elm.Dot(open=True).at((0, -1.6)).label("電源 B", loc="left"))
+        d.add(elm.Schottky().right())
+        d.add(elm.Line().up().to(a.center))
+    save_sd(d, "d_or")
+
+
 def f_parts():
     parts.f_parts(save)
 
@@ -1623,7 +1805,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits,
        x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter,
        o_parts, o_symbols, o_structure, o_ctr, o_aging, o_speed, o_circuits,
-       t_parts, t_symbols, t_model, t_bh, t_winding, t_flyback_wave, t_rect, t_circuits]
+       t_parts, t_symbols, t_model, t_bh, t_winding, t_flyback_wave, t_rect, t_circuits,
+       d_parts, d_symbols, d_pn, d_iv, d_temp, d_trr, d_circuits]
 
 
 def main():

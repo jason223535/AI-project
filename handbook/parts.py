@@ -522,3 +522,56 @@ def t_parts(save):
         _lead(a, [x, x], [-0.95, -0.55])
 
     save(fig, "t_parts")
+
+
+# ==================== 二極體 ====================
+
+def _axdiode(ax, body, band, w, h, text=None, tcol="#ddd", glass=False):
+    """軸向二極體:本體 + 陰極色帶(右側)。"""
+    _lead(ax, [-0.98, 0.98], [0.15, 0.15])
+    _box(ax, -w / 2, 0.15 - h / 2, w, h, body, r=min(h / 2, 0.12))
+    ax.add_patch(Rectangle((w / 2 - 0.16, 0.15 - h / 2), 0.1, h, fc=band, ec="none", zorder=3))
+    if glass:
+        ax.plot([-w / 2 + 0.08, w / 2 - 0.2], [0.15, 0.15], color="#444", lw=1.2, zorder=3)
+    if text:
+        ax.text(-0.06, 0.15, text, ha="center", va="center", fontsize=6.5, color=tcol, zorder=4)
+
+
+def d_parts(save):
+    labels = ["整流二極體 DO-41\n(1N4007,白帶 = 陰極)", "小訊號二極體 DO-35\n(1N4148,玻璃封裝)", "大電流整流 DO-201\n(1N5408)",
+              "SMD 二極體 SMA\n(色帶 = 陰極)", "SOT-23 雙二極體", "TO-220 雙蕭特基\n(共陰極)", "橋式整流器\n(四合一)", "LED 5 mm\n(長腳 = 陽極)"]
+    fig, ax = _grid(4, labels)
+    _axdiode(ax[0], "#222", "#ddd", 0.7, 0.36, "4007")
+    _axdiode(ax[1], "#e98b3a", "#222", 0.5, 0.22, glass=True)
+    _axdiode(ax[2], "#222", "#ddd", 0.9, 0.55, "5408")
+    a = ax[3]
+    for x in (-0.62, 0.48):
+        _box(a, x, -0.05, 0.14, 0.35, METAL, z=1)
+    _box(a, -0.5, -0.15, 1.0, 0.6, "#2b2b2b")
+    a.add_patch(Rectangle((0.28, -0.15), 0.1, 0.6, fc="#aaa", ec="none", zorder=3))
+    a.text(-0.1, 0.15, "SS34", ha="center", va="center", fontsize=7, color="#ccc", zorder=4)
+    a = ax[4]
+    for x, y in ((-0.22, -0.32), (0.22, -0.32), (0, 0.48)):
+        _box(a, x - 0.05, y, 0.1, 0.14, METAL, z=1)
+    _box(a, -0.38, -0.2, 0.76, 0.7, "#2b2b2b")
+    a.text(0, 0.15, "A7", ha="center", va="center", fontsize=7.5, color="#ccc", zorder=4)
+    a = ax[5]
+    _box(a, -0.42, 0.25, 0.84, 0.55, METAL, r=0.03)
+    a.add_patch(Circle((0, 0.55), 0.11, fc="white", ec=INK, lw=0.7, zorder=3))
+    _box(a, -0.42, -0.4, 0.84, 0.68, "#2b2b2b")
+    a.text(0, -0.08, "MBR\n20100", ha="center", va="center", fontsize=6.5, color="#ccc", linespacing=1.1, zorder=4)
+    for x in (-0.25, 0, 0.25):
+        _lead(a, [x, x], [-0.95, -0.4])
+    a = ax[6]
+    _box(a, -0.65, -0.3, 1.3, 0.75, "#2b2b2b", r=0.04)
+    a.text(0, 0.08, "~  +  −  ~", ha="center", va="center", fontsize=8, color="#ccc", zorder=4)
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        _lead(a, [x, x], [-0.95, -0.3])
+    a = ax[7]
+    _lead(a, [-0.15, -0.15], [-0.95, -0.15])
+    _lead(a, [0.15, 0.15], [-0.75, -0.15])
+    _box(a, -0.3, -0.15, 0.6, 0.6, "#d9534f", r=0.0)
+    a.add_patch(Circle((0, 0.45), 0.3, fc="#d9534f", ec=INK, lw=0.8, zorder=3))
+    a.add_patch(Rectangle((-0.3, 0.44), 0.6, 0.03, fc="#d9534f", ec="none", zorder=4))
+    _box(a, -0.36, -0.2, 0.72, 0.08, "#d9534f")
+    save(fig, "d_parts")

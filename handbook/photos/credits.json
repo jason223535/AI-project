@@ -346,5 +346,53 @@
   "artist": "TubeTimeUS",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Ethernet_transformer_cross_section_(top).png"
+ },
+ "d_1n4007": {
+  "title": "File:Diode 1N4007.jpg",
+  "artist": "Zxelt",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Diode_1N4007.jpg"
+ },
+ "d_cross": {
+  "title": "File:Silicon diode cross section.jpg",
+  "artist": "TubeTimeUS",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Silicon_diode_cross_section.jpg"
+ },
+ "d_1n4148": {
+  "title": "File:1N4148-Diodes 43066-480x360 (4791854132).jpg",
+  "artist": "Emilian Robert Vicol from Com. Balanesti, Romania",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:1N4148-Diodes_43066-480x360_(4791854132).jpg"
+ },
+ "d_zener": {
+  "title": "File:1N829 Zener Diode.jpg",
+  "artist": "Mister rf",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:1N829_Zener_Diode.jpg"
+ },
+ "d_glass": {
+  "title": "File:HP 5082-2800.jpg",
+  "artist": "Mister rf",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:HP_5082-2800.jpg"
+ },
+ "d_hbr": {
+  "title": "File:Jilin Sino-Microelectronics HBR2010E-0194.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Jilin_Sino-Microelectronics_HBR2010E-0194.jpg"
+ },
+ "d_mbr": {
+  "title": "File:HEC Compucase HEC-350AR-PTF - Diodes Incorporated MBR4045PT-93078.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:HEC_Compucase_HEC-350AR-PTF_-_Diodes_Incorporated_MBR4045PT-93078.jpg"
+ },
+ "d_kbp": {
+  "title": "File:KBP206G Bridge Rectifier-0193.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:KBP206G_Bridge_Rectifier-0193.jpg"
  }
 }

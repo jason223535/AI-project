@@ -1,0 +1,161 @@
+<section class="chapter" data-title="二極體" data-en="DIODE">
+
+<p class="lead">二極體是只讓電流往一個方向流的元件。順向時它導通,只留下零點幾伏的壓降;反向時它擋住,只漏一點點電流,直到電壓高過崩潰電壓為止。整流、保護、箝位、穩壓、發光、感光,都是這個單向特性的應用。</p>
+
+<h2 id="d-symbol">符號與外觀</h2>
+<figure>
+  <img class="w90" src="build/fig/d_symbols.svg">
+  <figcaption>圖 9-1 常見二極體的電路符號。三角形指的方向就是順向電流的方向,直線端是陰極 (K)。</figcaption>
+</figure>
+<p>二極體符號是一個三角形頂著一條直線,三角形那邊是陽極 (A),直線那邊是陰極 (K),電流從陽極流向陰極。其他種類在這個基本符號上加記號:齊納的直線兩端彎折,蕭特基的直線兩端彎成 S 形,LED 加向外的箭號,光二極體加向內的箭號,變容二極體則在陰極端加一個電容符號。</p>
+<figure>
+  <img class="w90" src="build/fig/d_parts.svg">
+  <figcaption>圖 9-2 常見二極體的外觀(示意,非等比例)。</figcaption>
+</figure>
+<p>元件上的色帶或白線一律代表陰極。插件的整流二極體多是黑色圓柱加一條白帶,1N4007 是最常見的型號;小訊號二極體 1N4148 是一顆小小的橘紅色玻璃管,看得到裡面的晶片。SMD 二極體在本體上印一條色帶標示陰極。大電流的蕭特基常做成 TO-220 封裝,裡面有兩顆二極體共用陰極。橋式整流器把四顆二極體封在一起,外殼上標 ~、+、−。LED 的長腳是陽極,圓頂邊緣有一個切平的地方是陰極。實物照片見照片 9-1。</p>
+<figure class="photos"><div class="grid"><div><img src="photos/d_1n4007.jpg"><span>1N4007 整流二極體(DO-41)</span></div><div><img src="photos/d_1n4148.jpg"><span>1N4148 小訊號二極體(玻璃 DO-35)</span></div><div><img src="photos/d_zener.jpg"><span>齊納二極體玻璃封裝特寫</span></div><div><img src="photos/d_glass.jpg"><span>玻璃封裝肖特基二極體特寫</span></div><div><img src="photos/d_cross.jpg"><span>整流二極體剖面(中間是矽晶片)</span></div><div><img src="photos/d_hbr.jpg"><span>TO-220 肖特基二極體</span></div><div><img src="photos/d_mbr.jpg"><span>TO-247 雙肖特基(鎖在散熱片上)</span></div><div><img src="photos/d_kbp.jpg"><span>KBP 單相橋式整流器</span></div></div><figcaption>照片 9-1 二極體的實物</figcaption></figure>
+
+<h2 id="d-principle">PN 接面的原理</h2>
+<figure>
+  <img class="w100" src="build/fig/d_pn.svg">
+  <figcaption>圖 9-3 PN 接面在不同偏壓下的空乏區(示意)。○ 為 P 型的電洞,● 為 N 型的電子。</figcaption>
+</figure>
+<p>矽本身導電性很差。摻入少量硼,晶格中多出可以移動的電洞,成為 P 型;摻入磷,多出可以移動的電子,成為 N 型。把兩者接在一起,接面附近的電子和電洞互相復合,留下一層沒有自由載子的區域,稱為空乏區。空乏區兩側帶著固定的正負電荷,形成約 0.7 V 的內建電位,擋住其餘的載子繼續越過。</p>
+<p>順向偏壓 (P 接正、N 接負) 時,外加電壓抵消內建電位,空乏區變窄,電壓超過約 0.6 V 之後,大量載子越過接面,電流隨電壓呈指數增加。逆向偏壓時,外加電壓和內建電位同向,空乏區變寬,只剩很小的漏電流。逆向電壓繼續升高到某個程度,空乏區裡的電場強到能讓載子撞出更多載子,電流突然大增,這叫崩潰 (Breakdown)。一般二極體崩潰時通常就壞了;齊納二極體和 TVS 則是設計成在崩潰區工作。</p>
+<figure>
+  <img class="w100" src="build/fig/d_iv.svg">
+  <figcaption>圖 9-4 二極體的電流-電壓特性(示意)。</figcaption>
+</figure>
+<p>順向電流和電壓的關係可以用蕭克萊方程式描述:</p>
+<div class="formula"><i>I</i> = <i>I</i><sub>S</sub> (e<sup><i>V</i> / (<i>n V</i><sub>T</sub>)</sup> − 1)
+  <span class="note">I<sub>S</sub>:飽和電流;n:理想因子 1 ~ 2;V<sub>T</sub> = kT/q ≈ 26 mV(室溫)</span></div>
+<p>實用上記住一件事就夠了:電流每增加十倍,順向電壓大約只增加 60 ~ 120 mV。所以矽二極體從 1 mA 到 1 A,V<sub>F</sub> 大約從 0.6 V 變成 0.9 ~ 1.0 V,大電流時再加上晶片和引腳的電阻壓降。</p>
+
+<h3>溫度的影響</h3>
+<figure>
+  <img class="w100" src="build/fig/d_temp.svg">
+  <figcaption>圖 9-5 溫度對順向電壓和逆向漏電流的影響(示意)。</figcaption>
+</figure>
+<p>溫度升高時,同樣電流下的順向電壓下降,大約每度降 2 mV;逆向漏電流則大約每升 10 °C 加倍。這兩個特性在後面會一再出現:前者讓並聯的二極體電流分配不均,後者讓蕭特基在高溫時漏電流大增。</p>
+
+<h2 id="d-param">datasheet 上的參數</h2>
+<table>
+  <caption>表 9-1 二極體的主要參數</caption>
+  <thead><tr><th>參數</th><th>意義</th><th>注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>V<sub>RRM</sub></td><td>可重複施加的最大逆向峰值電壓</td><td>要涵蓋最高輸入電壓與突波,留餘量</td></tr>
+    <tr><td>I<sub>F(AV)</sub></td><td>平均順向電流</td><td>在指定的引腳或外殼溫度下;實際要看散熱</td></tr>
+    <tr><td>I<sub>FSM</sub></td><td>非重複的突波電流(通常為 10 ms 半正弦波)</td><td>開機時大電容的充電湧浪要小於它</td></tr>
+    <tr><td>V<sub>F</sub></td><td>指定電流下的順向電壓</td><td>決定導通損耗;注意是 25 °C 還是高溫的值</td></tr>
+    <tr><td>I<sub>R</sub></td><td>逆向漏電流</td><td>高溫值可能比 25 °C 大上百倍</td></tr>
+    <tr><td>t<sub>rr</sub></td><td>反向恢復時間</td><td>開關電路的損耗和雜訊來源</td></tr>
+    <tr><td>C<sub>J</sub></td><td>接面電容</td><td>高頻、小訊號電路要看</td></tr>
+    <tr><td>T<sub>J</sub>、R<sub>θ</sub></td><td>最高接面溫度、熱阻</td><td>算溫升用;R<sub>θJA</sub> 受電路板銅箔影響很大</td></tr>
+  </tbody>
+</table>
+
+<h2 id="d-trr">反向恢復</h2>
+<p>PN 二極體導通時,接面兩側塞滿了越過接面的少數載子。電壓突然反向時,這些載子不會立刻消失,要先被反向電流抽走,二極體才真正截止。在這段時間裡,二極體反向導通,流過一個不小的反向電流,這段時間叫反向恢復時間 t<sub>rr</sub>,被抽走的電荷叫 Q<sub>rr</sub>。</p>
+<figure>
+  <img class="w80" src="build/fig/d_trr.svg">
+  <figcaption>圖 9-6 二極體關斷時的反向恢復電流(示意)。</figcaption>
+</figure>
+<p>在 50 Hz 整流電路中,幾 µs 的 t<sub>rr</sub> 無關緊要。但在開關電源裡,二極體每秒要關斷幾萬到幾十萬次,每次的反向電流都會流過開關元件,造成額外的損耗和電壓尖峰,也是 EMI 的主要來源之一。所以開關電路要用快速恢復或超快速恢復二極體。恢復的過程也有差別:反向電流平順衰減的稱為軟恢復,突然截斷的稱為硬恢復;硬恢復的 di/dt 很大,配合線路電感會產生振鈴。</p>
+
+<h2 id="d-schottky">蕭特基二極體</h2>
+<p>蕭特基二極體不是 PN 接面,而是金屬和 N 型半導體接觸形成的接面。它的導電只靠電子,沒有少數載子的儲存,所以幾乎沒有反向恢復,只剩接面電容充放電的小電流。它的位障也比 PN 接面低,順向電壓約 0.3 ~ 0.5 V,比矽整流低一半左右。</p>
+<p>代價是漏電流大,而且隨溫度急遽增加。一顆 40 V 的蕭特基在 125 °C 時漏電流可能有幾十 mA,乘上逆向電壓就是可觀的損耗。損耗讓溫度上升,溫度上升讓漏電流再增加,散熱不夠時會一路正回授到燒毀,這叫熱失控。一般矽蕭特基的耐壓大多在 200 V 以下;碳化矽 (SiC) 蕭特基則可以做到 650 ~ 1200 V,用在高壓的功率因數修正和逆變器。</p>
+
+<h2 id="d-zener">齊納二極體</h2>
+<p>齊納二極體刻意讓逆向崩潰發生在一個準確的電壓 V<sub>Z</sub>,並設計成可以長期在崩潰區工作。崩潰區的電流變化很大時,電壓只變一點點,所以它可以當簡單的穩壓或參考電壓。崩潰有兩種機制:5 V 以下主要是齊納效應,溫度係數為負;6 V 以上主要是累增崩潰,溫度係數為正。5.6 V 左右兩者相抵,溫度係數最接近零。</p>
+<p>齊納穩壓電路就是一顆串聯電阻加一顆齊納:</p>
+<div class="formula"><i>R</i> = (<i>V</i><sub>in(min)</sub> − <i>V</i><sub>Z</sub>) / (<i>I</i><sub>Z(min)</sub> + <i>I</i><sub>L(max)</sub>)
+  <span class="note">I<sub>Z(min)</sub>:齊納維持穩壓所需的最小電流,常取 1 ~ 5 mA</span></div>
+<figure>
+  <img class="w55" src="build/fig/d_zreg.svg">
+  <figcaption>圖 9-7 齊納穩壓電路。</figcaption>
+</figure>
+<div class="box ex"><span class="t">算一次:齊納穩壓</span>
+<p>輸入 11 ~ 13 V,要 5.1 V 給一個最大 10 mA 的負載,齊納最小電流取 5 mA:</p>
+<p><i>R</i> ≤ (11 − 5.1) / (5 + 10) mA ≈ 393 Ω,取 330 Ω。</p>
+<p>最壞情況是輸入 13 V 而負載拿掉,全部電流流進齊納:(13 − 5.1) / 330 Ω ≈ 24 mA,齊納功耗 5.1 × 24 mA ≈ 0.12 W,電阻功耗約 7.9² / 330 ≈ 0.19 W。選 500 mW 的齊納和 1/2 W 的電阻。</p>
+<p>這種電路效率低,輸出電壓也會隨電流和溫度變化幾個百分比,只適合小電流或當參考電壓。要更準的參考電壓,應該改用 TL431 這類並聯穩壓器或專用的基準電壓 IC。</p></div>
+
+<h2 id="d-led">LED</h2>
+<p>LED 是用砷化鎵、氮化鎵等化合物半導體做成的二極體,電子和電洞在接面復合時放出光。顏色由材料的能隙決定,順向電壓也跟著不同:紅、黃光約 1.8 ~ 2.2 V,綠、藍、白光約 2.8 ~ 3.4 V。LED 的亮度由電流決定,而且順向電壓稍微變一點,電流就變很多,所以一定要限流,不能直接接在電壓源上。最簡單的做法是串一顆電阻:5 V 推一顆紅色 LED、10 mA,<i>R</i> = (5 − 2.0) / 10 mA = 300 Ω。LED 的逆向耐壓通常只有 5 V 左右。</p>
+
+<h2 id="d-thermal">損耗與溫升</h2>
+<p>二極體導通時的損耗主要是順向壓降乘上電流:</p>
+<div class="formula"><i>P</i> ≈ <i>V</i><sub>F</sub> · <i>I</i><sub>F(AV)</sub> ,  <i>T</i><sub>J</sub> = <i>T</i><sub>A</sub> + <i>P</i> · <i>R</i><sub>θJA</sub>
+  <span class="note">電流波形接近脈衝時,再加上 I<sub>rms</sub>² × 動態電阻;蕭特基在高溫時還要加上漏電流損耗</span></div>
+<div class="box ex"><span class="t">算一次:SMD 蕭特基的溫升</span>
+<p>一顆 SMA 封裝的 3 A 蕭特基,實際平均電流 2 A,V<sub>F</sub> 約 0.45 V:<i>P</i> ≈ 0.9 W。</p>
+<p>SMA 在最小焊墊上的 R<sub>θJA</sub> 大約 80 ~ 100 °C/W,溫升 70 ~ 90 °C;機殼內 50 °C 時,接面溫度已經到 120 ~ 140 °C,接近上限,漏電流也會跟著變大。改用 SMC 封裝,或在陰極焊墊加大銅箔,R<sub>θJA</sub> 可以降到一半左右。datasheet 上的 3 A 是在理想散熱條件下的值,不是在任何板子上都能用到 3 A。</p></div>
+
+<h2 id="d-types">種類比較</h2>
+<table style="break-inside:avoid">
+  <caption>表 9-2 常見二極體比較(數值為典型範圍)</caption>
+  <thead><tr><th>種類</th><th>代表型號</th><th>V<sub>F</sub></th><th>t<sub>rr</sub></th><th>特點與用途</th></tr></thead>
+  <tbody>
+    <tr><td>一般整流</td><td>1N4007</td><td>約 1 V</td><td>數 µs</td><td>工頻整流;便宜、耐壓高</td></tr>
+    <tr><td>快速恢復</td><td>FR107</td><td>約 1.2 V</td><td>150 ~ 500 ns</td><td>中頻整流、緩衝電路</td></tr>
+    <tr><td>超快速恢復</td><td>UF4007、ES1J</td><td>約 1 ~ 1.7 V</td><td>25 ~ 75 ns</td><td>開關電源輸出、PFC</td></tr>
+    <tr><td>蕭特基</td><td>1N5819、SS34</td><td>0.3 ~ 0.5 V</td><td>幾乎無</td><td>低壓大電流整流、反接保護;漏電流大</td></tr>
+    <tr><td>SiC 蕭特基</td><td>650 V 等級</td><td>1.3 ~ 1.7 V</td><td>幾乎無</td><td>高壓 PFC、逆變器</td></tr>
+    <tr><td>小訊號開關</td><td>1N4148</td><td>約 0.7 V</td><td>約 4 ns</td><td>邏輯、箝位、小電流</td></tr>
+    <tr><td>齊納</td><td>BZX55、1N47xx</td><td>—</td><td>—</td><td>穩壓、參考電壓、箝位</td></tr>
+    <tr><td>TVS</td><td>SMBJ 系列</td><td>—</td><td>—</td><td>突波吸收(第 4 章)</td></tr>
+    <tr><td>LED / 光二極體</td><td>—</td><td>依顏色</td><td>—</td><td>發光、感光</td></tr>
+    <tr><td>變容二極體</td><td>—</td><td>—</td><td>—</td><td>利用接面電容隨逆向電壓變化,做調諧</td></tr>
+  </tbody>
+</table>
+
+<h2 id="d-app">典型應用電路</h2>
+<p><b>整流。</b>橋式整流把交流轉成單向的脈動直流,每半週有兩顆二極體串聯導通,所以壓降是兩倍的 V<sub>F</sub>,詳見第 8 章。開機時大電容的充電湧浪會流過整流二極體,I<sub>FSM</sub> 要能承受。</p>
+<figure>
+  <img class="w50" src="build/fig/d_rev.svg">
+  <figcaption>圖 9-8 串聯二極體的反接保護。</figcaption>
+</figure>
+<p><b>反接保護。</b>電源輸入串一顆二極體,電源接反時二極體截止,電路不會被反向電壓損壞。代價是一直存在的壓降和損耗:2 A 經過一顆蕭特基約損失 0.8 W。損耗不能接受時,改用 P 通道 MOSFET 或理想二極體控制器,壓降可以降到幾十 mV。</p>
+<p><b>飛輪二極體。</b>繼電器、電磁閥、馬達的線圈關斷時會產生很高的反向電壓,在線圈兩端反向並一顆二極體,讓電流有路可走,詳見第 3 章。</p>
+<figure>
+  <img class="w50" src="build/fig/d_or.svg">
+  <figcaption>圖 9-9 二極體 OR:兩個電源中較高的那個供電給負載。</figcaption>
+</figure>
+<p><b>二極體 OR。</b>兩個電源各串一顆二極體接到同一個負載,電壓較高的那一路導通,另一路被反偏擋住,不會互相灌電流。常用在主電源加備用電池、雙電源冗餘。電壓接近時兩路會同時分擔電流,分配比例取決於兩顆二極體的 V<sub>F</sub>。</p>
+<p><b>箝位。</b>訊號線分別接一顆二極體到電源和地,訊號超過電源或低於地一個 V<sub>F</sub> 時,二極體導通把它拉回來,保護後級的輸入腳。很多 IC 的輸入腳內部就有這組二極體,但它們能承受的電流很小。</p>
+
+<h2 id="d-fail">失效模式</h2>
+<table style="break-inside:avoid">
+  <thead><tr><th>失效模式</th><th>原因</th><th>現象 / 後果</th></tr></thead>
+  <tbody>
+    <tr><td>短路</td><td>逆向過電壓、突波電流超過 I<sub>FSM</sub>、過熱</td><td>最常見;整流橋短路時前級保險絲熔斷</td></tr>
+    <tr><td>開路</td><td>極大電流熔斷焊線</td><td>無輸出;通常伴隨其他元件損壞</td></tr>
+    <tr><td>漏電流增加</td><td>長期高溫、反覆突波</td><td>待機損耗變大、保護電路誤動作</td></tr>
+    <tr><td>熱失控</td><td>蕭特基散熱不足、高溫高逆壓</td><td>溫度持續上升直到燒毀</td></tr>
+    <tr><td>ESD 損傷</td><td>小訊號二極體、LED 受靜電</td><td>漏電、特性偏移或開路</td></tr>
+  </tbody>
+</table>
+<p>功率二極體壞掉時,絕大多數是短路。用三用電表的二極體檔量,正反兩個方向都導通、讀數接近 0 V,就是短路;兩個方向都不通,就是開路。</p>
+
+<h2 id="d-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">直接並聯二極體來增加電流</span>
+<p>V<sub>F</sub> 的溫度係數是負的。並聯的兩顆裡,電流較大的那顆溫度較高、V<sub>F</sub> 變低,於是分到更多電流,越來越熱。要並聯時,每顆串一顆小電阻平衡,或改用額定電流夠大的單顆二極體;同一顆晶片上的雙二極體比較能並聯。</p></div>
+<div class="box warn"><span class="t">用 25 °C 的數據估算蕭特基</span>
+<p>蕭特基的漏電流在 datasheet 首頁通常是 25 °C 的值。實際工作在 100 °C 以上時可能大上百倍,高逆向電壓時損耗不能忽略。高溫應用要看 I<sub>R</sub> 對溫度的曲線,或改用矽的超快速恢復二極體。</p></div>
+<p>開關電路不能用一般整流二極體。1N4007 用在幾十 kHz 的開關電源輸出,反向恢復會讓它和開關元件一起發熱,EMI 也會變差。</p>
+<p>V<sub>RRM</sub> 要留餘量。返馳式電源的輸出二極體在 MOSFET 導通時承受的逆壓是輸出電壓加上輸入電壓除以匝數比,再加上振鈴,常常比直覺高很多。</p>
+<p>齊納不是精密基準。它的電壓公差常是 ±5%,還會隨電流和溫度變化。</p>
+<p>LED 和小訊號二極體對靜電敏感,組裝時要注意 ESD 防護。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>蕭克萊方程式</td><td>I = I<sub>S</sub>(e<sup>V/(nV<sub>T</sub>)</sup> − 1),V<sub>T</sub> ≈ 26 mV</td></tr>
+  <tr><td>溫度係數</td><td>V<sub>F</sub> 約 −2 mV/°C;I<sub>R</sub> 約每 10 °C 加倍</td></tr>
+  <tr><td>導通損耗</td><td>P ≈ V<sub>F</sub> · I<sub>F(AV)</sub></td></tr>
+  <tr><td>接面溫度</td><td>T<sub>J</sub> = T<sub>A</sub> + P · R<sub>θJA</sub></td></tr>
+  <tr><td>齊納限流電阻</td><td>R = (V<sub>in(min)</sub> − V<sub>Z</sub>) / (I<sub>Z(min)</sub> + I<sub>L(max)</sub>)</td></tr>
+  <tr><td>LED 限流電阻</td><td>R = (V<sub>CC</sub> − V<sub>F</sub>) / I<sub>F</sub></td></tr>
+</tbody></table></div>
+
+</section>
