@@ -25,6 +25,12 @@ godot --headless --path . -s tests/run_tests.gd
 godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
 ```
 
+音效試聽（輸出成 WAV）：
+
+```bash
+godot --headless --path . -s tests/export_sfx.gd -- /path/to/output_dir
+```
+
 自動截圖導覽（需要顯示器或 xvfb）：
 
 ```bash
@@ -41,6 +47,8 @@ godot --path . res://tests/tour.tscn -- /path/to/output_dir
 
 單人模式兩組鍵位都能操作 P1；觸控裝置自動顯示虛擬按鈕。Esc 回選單。
 
+打擊回饋：命中時 hit-stop（0.035–0.12 s，依傷害）、擠壓伸展、方向性火花、衝擊環、重擊白閃、震畫面；手把震動（真人玩家）；手機震動需在 Android export preset 勾選 `VIBRATE` 權限。
+
 ## 結構
 
 | 路徑 | 用途 |
@@ -52,6 +60,8 @@ godot --path . res://tests/tour.tscn -- /path/to/output_dir
 | `scripts/arena/bolt.gd` · `effects.gd` | 電弧投射物、火花與傷害數字 |
 | `scripts/arena/*controller.gd` | 控制器介面：玩家 (InputMap) / AI |
 | `scripts/arena/input_setup.gd` | 鍵盤、手把對應（P1/P2） |
+| `scripts/audio/sfx_bank.gd` | 程序化合成音效（無音檔）：開火、命中、格擋、過載電弧、K.O.… |
+| `scripts/audio/sfx.gd` | Autoload `Sfx`：播放器池、所有按鈕自動 click 音 |
 | `scripts/game_state.gd` | Autoload `Game`：配裝、關卡、存檔 `user://save.json` |
 | `scripts/main.gd` | 畫面切換 + 觸控友善 Theme |
 | `scripts/ui/circuit_view.gd` | 電路圖繪製（IEC 60617 風格符號、電流光點動畫、過載火花），工坊與對戰 HUD 共用 |

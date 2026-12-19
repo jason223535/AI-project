@@ -50,6 +50,11 @@ var air_jumps := 1
 var run_phase := 0.0
 var recoil := 0.0
 var drop_t := 0.0
+var squash := 0.0               # >0 壓扁（落地/受擊）、<0 拉長（起跳）
+var joy_device := -1            # 真人玩家的手把編號（震動用），AI = -1
+var _was_air := false
+var _jump_buf := 0.0             # 跳躍輸入緩衝：hit-stop 中或落地前按的跳也算
+var _fall_speed := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -103,7 +108,25 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 
+	# 打擊停頓 (hit-stop)：凍結動作，只重畫
+	if arena and arena.frozen > 0.0:
+		controller.update(self, delta)
+		if controller.jump:
+			_jump_buf = 0.15
+		queue_redraw()
+		return
 	controller.update(self, delta)
+	if controller.jump:
+		_jump_buf = 0.15
+	_jump_buf = maxf(0.0, _jump_buf - delta)
+	if arena and arena.locked:   # 開場倒數
+		controller.move_x = 0.0
+		controller.jump = false
+		_jump_buf = 0.0
+		controller.drop = false
+		controller.fire = [false, false]
+		controller.guard = false
+	squash = move_toward(squash, 0.0, delta * 3.0)
 	flash = maxf(0.0, flash - delta)
 	hitstun = maxf(0.0, hitstun - delta)
 	dazzle = maxf(0.0, dazzle - delta)
@@ -134,14 +157,21 @@ func _physics_process(delta: float) -> void:
 	# 跳躍（含一次二段跳）與穿越平台
 	if on_floor:
 		air_jumps = 1
-	if controller.jump and hitstun <= 0.0 and not guarding:
+	if _jump_buf > 0.0 and hitstun <= 0.0 and not guarding:
 		if on_floor:
+			_jump_buf = 0.0
 			velocity.y = JUMP_V
-		elif air_jumps > 0:
+			squash = -0.3
+			Sfx.play("jump", 1.0, -10.0)
+		elif air_jumps > 0 and controller.jump:
+			_jump_buf = 0.0
 			air_jumps -= 1
 			velocity.y = JUMP_V * 0.85
+			squash = -0.25
+			Sfx.play("jump", 1.25, -10.0)
 			if arena:
 				arena.effects.burst(position, Color(color, 0.8), 6, 120.0)
+				arena.effects.ring(position, Color(color, 0.6), 26.0)
 	if controller.drop and on_floor:
 		drop_t = 0.25
 	drop_t = maxf(0.0, drop_t - delta)
@@ -153,8 +183,17 @@ func _physics_process(delta: float) -> void:
 		if controller.fire[k] and can_fire(k):
 			_fire(k)
 
+	_fall_speed = velocity.y
 	move_and_slide()
-	if absf(velocity.x) > 20.0 and is_on_floor():
+	var grounded := is_on_floor()
+	if grounded and _was_air and _fall_speed > 350.0:
+		# 落地：壓扁 + 塵土
+		squash = clampf(_fall_speed / 2400.0, 0.12, 0.35)
+		Sfx.play("land", 1.0, -12.0)
+		if arena:
+			arena.effects.dust(position, absf(_fall_speed) / 900.0)
+	_was_air = not grounded
+	if absf(velocity.x) > 20.0 and grounded:
 		run_phase += delta * absf(velocity.x) / 22.0
 	queue_redraw()
 
@@ -164,6 +203,13 @@ func _fire(k: int) -> void:
 	energy -= s.energy
 	cooldowns[k] = 0.3 + 0.06 * s.energy + (1.6 if s.tags.has("burst") else 0.0)
 	recoil = 1.0
+	var heavy: bool = s.tags.has("burst") or s.damage >= 35
+	# 音高：傷害越高越低沉
+	Sfx.play("zap_heavy" if heavy else "zap", clampf(1.3 - s.damage / 110.0, 0.7, 1.35), -4.0 if heavy else -8.0)
+	if heavy:
+		velocity.x -= facing * 160.0   # 後座力
+		if arena:
+			arena.shake(4.0)
 	var spread := 0.0
 	if dazzle > 0.0:
 		spread = _rng.randf_range(-260.0, 260.0)
@@ -171,7 +217,10 @@ func _fire(k: int) -> void:
 		arena.spawn_bolt(self, s, muzzle(), Vector2(facing * clampf(520.0 + s.i_eff * 45.0, 520.0, 1150.0), spread))
 	if s.backfire > 0:
 		_self_damage(s.backfire, "ARC FLASH -%d")
+		Sfx.play("crackle", 1.0, -3.0)
+		_rumble(0.6, 0.6, 0.2)
 		if arena:
+			arena.flash_screen(Color("#fff3a0"), 0.25)
 			arena.effects.burst(muzzle(), Color("#fff3a0"), 18, 320.0)
 			arena.shake(6.0)
 
@@ -186,17 +235,38 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 		dmg *= 1.0 - GUARD_REDUCTION
 	hp -= dmg
 	flash = 0.12
-	if not guarded:
+	var heavy := dmg >= 25.0
+	var hit_pos := position + Vector2(0, -48)
+	if guarded:
+		Sfx.play("block", 1.0, -6.0)
+		velocity.x += dir * 90.0
+		if arena:
+			arena.effects.ring(hit_pos, Color("#9ad7ff"), 70.0)
+			arena.hitstop(0.03)
+	else:
 		hitstun = 0.1 + dmg * 0.004
 		velocity = Vector2(dir * (140.0 + dmg * 7.0), -150.0 - dmg * 3.0)
+		squash = 0.3
+		Sfx.play("hit_heavy" if heavy else "hit", clampf(1.15 - dmg / 120.0, 0.75, 1.2), -2.0 if heavy else -5.0)
+		_rumble(0.3, clampf(dmg / 40.0, 0.2, 1.0), 0.12 + dmg * 0.004)
+		if arena:
+			# 打擊停頓長度隨傷害（最多 0.12 秒）；重擊加白閃
+			arena.hitstop(minf(0.12, 0.035 + dmg * 0.0018))
+			arena.effects.burst_dir(hit_pos, Color.WHITE, 10 + roundi(dmg / 3.0), 300.0 + dmg * 6.0, dir)
+			arena.effects.ring(hit_pos, Color(1, 1, 1, 0.8), 30.0 + dmg)
+			if heavy:
+				arena.flash_screen(Color.WHITE, 0.18)
 	if arena:
 		var col := Color("#9ad7ff") if guarded else Color("#ffffff")
 		arena.effects.popup(position + Vector2(0, -110), "%d%s" % [roundi(dmg), " (guard)" if guarded else ""], col, 22 + mini(18, roundi(dmg / 3.0)))
-		arena.shake(minf(10.0, 2.0 + dmg * 0.15))
+		arena.shake(minf(12.0, 2.0 + dmg * 0.2))
 	if stats.tags.has("dot"):
 		burns.append({"dmg": maxf(1.0, roundf(stats.damage * DOT_RATIO)), "ticks": DOT_TICKS, "t": DOT_INTERVAL})
 	if stats.tags.has("dazzle"):
 		dazzle = DAZZLE_TIME
+		Sfx.play("dazzle", 1.0, -8.0)
+		if arena and joy_device >= 0:
+			arena.flash_screen(Color("#fff8c0"), 0.35)   # 真人被閃：畫面白一下
 	_check_ko()
 
 
@@ -208,6 +278,7 @@ func _tick_burns(delta: float) -> void:
 			b.t = DOT_INTERVAL
 			b.ticks -= 1
 			_self_damage(b.dmg, "back-EMF -%d")
+			Sfx.play("hum", 1.0, -8.0)
 			if arena:
 				arena.effects.burst(position + Vector2(0, -50), Color("#ac92ec"), 8, 160.0)
 		if b.ticks > 0:
@@ -228,8 +299,19 @@ func _check_ko() -> void:
 		hp = 0.0
 		ko = true
 		guarding = false
+		Sfx.play("ko", 1.0, 0.0, 0.0)
+		_rumble(1.0, 1.0, 0.6)
 		velocity = Vector2(-facing * 220.0, -420.0)
 		knocked_out.emit(self)
+
+
+## 手把震動 / 手機震動（只對真人玩家）。
+func _rumble(weak: float, strong: float, dur: float) -> void:
+	if joy_device < 0:
+		return
+	Input.start_joy_vibration(joy_device, weak, strong, dur)
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(int(dur * 1000.0), clampf(strong, 0.1, 1.0))
 
 
 # ================= 繪圖：程序化的「工程師機器人」 =================
@@ -237,8 +319,9 @@ func _check_ko() -> void:
 func _draw() -> void:
 	var col := Color.WHITE if flash > 0.0 else color
 	var dark := color.darkened(0.6)
-	if ko:
-		draw_set_transform(Vector2.ZERO, -facing * PI * 0.5 * ko_t)
+	# 擠壓伸展：以腳底為原點縮放
+	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6)
+	draw_set_transform(Vector2.ZERO, -facing * PI * 0.5 * ko_t if ko else 0.0, sc)
 
 	var moving := absf(velocity.x) > 20.0 and is_on_floor()
 	var bob := sin(run_phase * 2.0) * 2.0 if moving else 0.0

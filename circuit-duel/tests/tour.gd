@@ -40,10 +40,17 @@ func _ready() -> void:
 		{"name": "Coil Gun", "parts": ["bat_9v", "inductor", "cap", "fuse"]},
 	]
 	main.show_battle("demo")
+	await _seconds(0.9)
+	await _shot("4_countdown")
+	# 等到第一次命中（hit-stop 生效的瞬間）再截圖
+	var arena = main.current
+	var t := 0.0
+	while arena.frozen <= 0.0 and t < 12.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _shot("5_fight_hit")
 	await _seconds(2.5)
-	await _shot("4_fight_a")
-	await _seconds(3.0)
-	await _shot("5_fight_b")
+	await _shot("5b_fight")
 
 	main.show_battle("cpu", true)   # 強制顯示手機觸控按鈕
 	await _seconds(1.0)

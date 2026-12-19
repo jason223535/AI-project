@@ -40,6 +40,7 @@ func _ready() -> void:
 	_button(vb, "Workshop", func(): open_workshop.emit())
 	if Game.cleared > 0:
 		_button(vb, "Stage select: %d" % (Game.stage + 1), _cycle_stage)
+	_button(vb, "Sound: %s" % ("On" if Game.sound_on else "Off"), _toggle_sound)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button(vb, "Quit", func(): get_tree().quit())
 
@@ -57,6 +58,15 @@ func _button(parent: Control, text: String, cb: Callable) -> Button:
 func _cycle_stage() -> void:
 	var unlocked := mini(Game.cleared + 1, Game.STAGES.size())
 	Game.stage = (Game.stage + 1) % unlocked
+	Game.save_game()
+	for c in get_children():
+		c.queue_free()
+	_ready()
+
+
+func _toggle_sound() -> void:
+	Game.sound_on = not Game.sound_on
+	Sfx.set_enabled(Game.sound_on)
 	Game.save_game()
 	for c in get_children():
 		c.queue_free()

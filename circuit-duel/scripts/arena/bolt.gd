@@ -40,6 +40,10 @@ static func color_for(s: Dictionary) -> Color:
 
 
 func _physics_process(delta: float) -> void:
+	var arena_node := get_parent()
+	if arena_node and arena_node.get("frozen") != null and arena_node.frozen > 0.0:
+		queue_redraw()
+		return
 	var step := vel * delta
 	var n := maxi(1, ceili(step.length() / 8.0))
 	for i in n:

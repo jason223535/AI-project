@@ -21,6 +21,9 @@ var effects: Effects
 var time_left := 90.0
 var over := false
 var winner := -1
+var frozen := 0.0           # hit-stop 剩餘秒數（真實時間）
+var locked := false         # 開場倒數中：鎖住操作
+var _flash_rect: ColorRect
 var _shake := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -50,6 +53,8 @@ func _ready() -> void:
 		f.position = spawns[i]
 		f.arena = self
 		f.knocked_out.connect(_on_ko)
+		if p.controller is HumanController:
+			f.joy_device = i if cfg.get("mode") == "2p" else 0
 		add_child(f)
 		fighters.append(f)
 	fighters[0].opponent = fighters[1]
@@ -57,6 +62,44 @@ func _ready() -> void:
 	_build_hud()
 	_relayout()
 	get_viewport().size_changed.connect(_relayout)
+	if not cfg.get("sim", false):
+		_countdown()
+
+
+func _countdown() -> void:
+	locked = true
+	_banner.visible = true
+	for word in ["READY", "3", "2", "1"]:
+		if word == "READY":
+			_banner.text = "READY"
+			await get_tree().create_timer(0.6).timeout
+			continue
+		_banner.text = word
+		Sfx.play("beep", 1.0, -6.0, 0.0)
+		await get_tree().create_timer(0.45).timeout
+		if not is_inside_tree():
+			return
+	_banner.text = "FIGHT!"
+	Sfx.play("go", 1.0, -3.0, 0.0)
+	locked = false
+	await get_tree().create_timer(0.6).timeout
+	if is_inside_tree() and not over:
+		_banner.visible = false
+
+
+## 打擊停頓：短暫凍結角色與電弧（特效、震動照跑），讓命中有「重量」。
+func hitstop(t: float) -> void:
+	frozen = maxf(frozen, t)
+
+
+func flash_screen(col: Color, alpha: float) -> void:
+	if _flash_rect == null:
+		return
+	_flash_rect.color = Color(col, maxf(_flash_rect.color.a, alpha))
+
+
+func _physics_process(delta: float) -> void:
+	frozen = maxf(0.0, frozen - delta)
 
 
 func _exit_tree() -> void:
@@ -149,7 +192,9 @@ func _process(delta: float) -> void:
 	var base := (get_viewport_rect().size - Vector2(W, H)) / 2.0
 	position = base + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
 	queue_redraw()
-	if not over:
+	if _flash_rect:
+		_flash_rect.color.a = maxf(0.0, _flash_rect.color.a - delta * 2.5)
+	if not over and not locked:
 		time_left -= delta
 		if time_left <= 0.0:
 			time_left = 0.0
@@ -165,7 +210,9 @@ func _on_ko(f: Fighter) -> void:
 	if over:
 		return
 	effects.burst(f.position + Vector2(0, -50), Color("#fff3a0"), 40, 420.0)
-	shake(14.0)
+	effects.ring(f.position + Vector2(0, -50), Color("#fff3a0"), 160.0)
+	flash_screen(Color.WHITE, 0.5)
+	shake(16.0)
 	_end(1 - fighters.find(f), "K.O.!")
 
 
@@ -228,6 +275,12 @@ func _build_hud() -> void:
 			_timer_label.add_theme_font_size_override("font_size", 40)
 			top.add_child(_timer_label)
 		top.add_child(_player_bar(i))
+
+	_flash_rect = ColorRect.new()
+	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.color = Color(1, 1, 1, 0)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_flash_rect)
 
 	_banner = Label.new()
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -343,7 +396,7 @@ func _update_hud() -> void:
 			var ready := f.can_fire(k)
 			d.views[k].modulate = Color.WHITE if ready else Color(1, 1, 1, 0.4)
 			var state := "%d dmg" % s.damage
-			if f.cooldowns[k] > 0.0:
+			if f.cooldowns[k] > 0.05:
 				state = "%.1fs" % f.cooldowns[k]
 			elif f.energy < s.energy:
 				state = "need %d en" % s.energy

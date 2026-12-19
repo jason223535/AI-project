@@ -22,10 +22,12 @@ const STAGES := [
 var weapons: Array = []
 var stage := 0
 var cleared := 0
+var sound_on := true
 
 
 func _ready() -> void:
 	load_game()
+	Sfx.set_enabled(sound_on)
 
 
 func default_weapons() -> Array:
@@ -55,7 +57,7 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared}, "\t"))
+		"stage": stage, "cleared": cleared, "sound": sound_on}, "\t"))
 
 
 func load_game() -> void:
@@ -71,3 +73,4 @@ func load_game() -> void:
 		weapons = data.weapons
 	stage = int(data.get("stage", 0))
 	cleared = int(data.get("cleared", 0))
+	sound_on = bool(data.get("sound", true))
