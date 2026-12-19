@@ -1784,6 +1784,311 @@ def d_circuits():
     save_sd(d, "d_or")
 
 
+# ==================== 電晶體 ====================
+
+def q_parts():
+    parts.q_parts(save)
+
+
+def q_symbols():
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        items = [(elm.BjtNpn(circle=True), "NPN", ("B", "C", "E")), (elm.BjtPnp(circle=True), "PNP", ("B", "C", "E")),
+                 (elm.NMos(diode=True), "N 通道 MOSFET", ("G", "D", "S")), (elm.PMos(diode=True), "P 通道 MOSFET", ("G", "D", "S")),
+                 (elm.IgbtN(circle=True), "IGBT", ("G", "C", "E"))]
+        for i, (E, lab, pins) in enumerate(items):
+            x = i * 3.2
+            e = d.add(E.at((x, 0)).anchor("center"))
+            if "base" in e.anchors:
+                g, hi, lo = e.base, e.collector, e.emitter
+            else:
+                g = e.gate
+                hi, lo = (e.drain, e.source) if e.drain[1] > e.source[1] else (e.source, e.drain)
+            ph = pins[1] if not (lab.startswith("PNP") or lab.startswith("P 通道")) else (pins[2] if lab.startswith("PNP") else "S")
+            pl = pins[2] if not (lab.startswith("PNP") or lab.startswith("P 通道")) else (pins[1] if lab.startswith("PNP") else "D")
+            gx = 0.45 if lab == "IGBT" else 0.22
+            d.add(elm.Label().at((g[0] - gx, g[1] + 0.22)).label(pins[0], fontsize=9))
+            d.add(elm.Label().at((hi[0] + 0.25, hi[1])).label(ph, fontsize=9))
+            d.add(elm.Label().at((lo[0] + 0.25, lo[1])).label(pl, fontsize=9))
+            d.add(elm.Label().at((x, -1.75)).label(lab, fontsize=10))
+    save_sd(d, "q_symbols")
+
+
+def q_bjt():
+    """NPN 結構與電流:射極 N+、基極 P(很薄)、集極 N。"""
+    fig, ax = plt.subplots(figsize=(6.2, 2.3))
+    ax.set_xlim(-0.6, 7.4)
+    ax.set_ylim(-1.15, 1.7)
+    ax.axis("off")
+    ax.add_patch(Rectangle((0, 0), 2.4, 1, fc="#d5dfee", ec=C[0], lw=0.8))
+    ax.add_patch(Rectangle((2.4, 0), 0.7, 1, fc="#f1d7c9", ec=C[0], lw=0.8))
+    ax.add_patch(Rectangle((3.1, 0), 3.0, 1, fc="#e4ebf5", ec=C[0], lw=0.8))
+    ax.text(1.2, 0.5, "射極 E\nN+", ha="center", va="center", fontsize=9)
+    ax.text(2.75, 0.5, "基極\nB\nP", ha="center", va="center", fontsize=8, linespacing=1.1)
+    ax.text(4.6, 0.5, "集極 C\nN", ha="center", va="center", fontsize=9)
+    for y in (0.22, 0.5, 0.78):
+        ax.annotate("", xy=(5.6, y), xytext=(0.55, y), arrowprops=dict(arrowstyle="->", color="#2c5aa0", lw=0.9))
+    ax.annotate("", xy=(2.75, 1.0), xytext=(2.75, 1.55), arrowprops=dict(arrowstyle="->", color=C[1], lw=1.2))
+    ax.text(2.9, 1.35, "$I_B$(小)", fontsize=9, color=C[1])
+    ax.text(3.15, -0.3, "電子從射極注入,大部分穿過很薄的基極被集極收走", fontsize=8, color="#2c5aa0")
+    ax.annotate("", xy=(7.2, 0.5), xytext=(6.1, 0.5), arrowprops=dict(arrowstyle="<-", color=C[0], lw=1.2))
+    ax.text(6.25, 0.72, "$I_C$", fontsize=9)
+    ax.annotate("", xy=(-0.55, 0.5), xytext=(0, 0.5), arrowprops=dict(arrowstyle="->", color=C[0], lw=1.2))
+    ax.text(-0.5, 0.72, "$I_E$", fontsize=9)
+    ax.text(0, -0.75, "(箭號為電子流方向;傳統電流方向相反:$I_C$ 流進集極、$I_E$ 流出射極)", fontsize=7.5, color="#555")
+    save(fig, "q_bjt")
+
+
+def q_bjt_iv():
+    fig, ax = plt.subplots(figsize=(5.4, 2.9))
+    V = np.linspace(0, 10, 400)
+    for k, ib in enumerate([20, 40, 60, 80, 100]):
+        ic = ib * 0.15 * (1 - np.exp(-V / 0.18)) * (1 + V / 60)
+        ax.plot(V, ic, color=C[0], lw=1.3)
+        ax.text(10.1, ic[-1], f"$I_B$ = {ib} µA", fontsize=7.5, va="center")
+    ax.fill_between([0, 0.35], 0, 21, color=C[1], alpha=0.12, lw=0)
+    ax.text(0.45, 20.6, "← 飽和區(開關的 ON)", fontsize=8, color=C[1], va="top")
+    ax.fill_between([0, 10], 0, 0.5, color=C[2], alpha=0.18, lw=0)
+    ax.text(6.0, 0.9, "截止區 ($I_B$ = 0,開關的 OFF)", fontsize=8, color="#444")
+    ax.text(4.0, 11.2, "主動區:$I_C ≈ β · I_B$(放大)", fontsize=8.5)
+    ax.set_xlim(0, 12.2)
+    ax.set_ylim(0, 21)
+    ax.set_xlabel("$V_{CE}$ (V)")
+    ax.set_ylabel("$I_C$ (mA)")
+    ax.set_xticks([0, 2, 4, 6, 8, 10])
+    save(fig, "q_bjt_iv")
+
+
+def q_mos():
+    """N 通道增強型 MOSFET 剖面(教科書的平面結構)。"""
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.3))
+    for ax, on in zip(axs, (False, True)):
+        ax.set_xlim(-0.3, 6.3)
+        ax.set_ylim(-1.0, 2.3)
+        ax.axis("off")
+        ax.add_patch(Rectangle((0, -0.6), 6, 1.6, fc="#f1d7c9", ec=C[0], lw=0.8))
+        ax.add_patch(Rectangle((0.4, 0.45), 1.4, 0.55, fc="#d5dfee", ec=C[0], lw=0.7))
+        ax.add_patch(Rectangle((4.2, 0.45), 1.4, 0.55, fc="#d5dfee", ec=C[0], lw=0.7))
+        ax.add_patch(Rectangle((1.6, 1.0), 2.8, 0.16, fc="#eeeeee", ec=C[0], lw=0.6))
+        ax.add_patch(Rectangle((1.6, 1.16), 2.8, 0.32, fc="#888", ec=C[0], lw=0.7))
+        ax.text(1.1, 0.72, "N+", ha="center", va="center", fontsize=8.5)
+        ax.text(4.9, 0.72, "N+", ha="center", va="center", fontsize=8.5)
+        ax.text(3.0, -0.25, "P 型基體", ha="center", fontsize=8.5)
+        for x, lab in ((1.1, "S"), (3.0, "G"), (4.9, "D")):
+            y0 = 1.48 if lab == "G" else 1.0
+            ax.plot([x, x], [y0, 1.95], color=C[0], lw=1.2)
+            ax.text(x, 2.0, lab, ha="center", va="bottom", fontsize=9)
+        ax.annotate("氧化層", xy=(4.3, 1.08), xytext=(5.0, 1.6), fontsize=7.5, arrowprops=dict(arrowstyle="-", lw=0.5))
+        if on:
+            ax.add_patch(Rectangle((1.8, 0.86), 2.4, 0.13, fc="#2c5aa0", ec="none", alpha=0.8))
+            ax.text(3.0, 0.45, "N 型通道", ha="center", fontsize=8, color="#2c5aa0")
+            ax.set_title("(b) $V_{GS}$ > $V_{GS(th)}$:閘極下方感應出電子通道,D-S 導通", fontsize=8.5, loc="left")
+        else:
+            ax.set_title("(a) $V_{GS}$ = 0:D-S 之間是兩個背對背的 PN 接面,不導通", fontsize=8.5, loc="left")
+    fig.subplots_adjust(wspace=0.08)
+    save(fig, "q_mos")
+
+
+def q_mos_iv():
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.8))
+    ax = axs[0]
+    vgs = np.linspace(0, 6, 300)
+    for i, (T, vth, k) in enumerate([(25, 2.6, 9.0), (125, 2.1, 5.2)]):
+        idd = np.where(vgs > vth, k * (vgs - vth) ** 2, 0)
+        ax.plot(vgs, idd, color=C[i], ls=LS[i], lw=1.6)
+    ax.text(4.55, 50, "25 °C", fontsize=8, ha="right")
+    ax.text(5.15, 30, "125 °C", fontsize=8, color=C[1])
+    ax.axvline(2.6, color="#999", lw=0.6, ls=":")
+    ax.text(2.65, 62, "$V_{GS(th)}$", fontsize=8)
+    ax.set_xlim(0, 6)
+    ax.set_ylim(0, 70)
+    ax.set_xlabel("$V_{GS}$ (V)")
+    ax.set_ylabel("$I_D$ (A)")
+    ax.set_title("(a) 轉移特性(示意)", fontsize=9.5, loc="left")
+    ax = axs[1]
+    vds = np.linspace(0, 6, 400)
+    for vg, isat in [(4.0, 18), (4.5, 33), (5.0, 50), (10.0, 200)]:
+        r = 0.006 + 0.08 / (vg - 2.5) ** 2
+        idd = isat * np.tanh(vds / (r * isat))
+        ax.plot(vds, idd, color=C[0], lw=1.3)
+        if vg < 10:
+            ax.text(6.1, idd[-1], f"$V_{{GS}}$ = {vg:g} V", fontsize=7.5, va="center")
+    ax.text(0.75, 65, "$V_{GS}$ = 10 V", fontsize=7.5)
+    ax.annotate("線性區(像電阻 $R_{DS(on)}$)", xy=(0.38, 47), xytext=(2.3, 57), fontsize=7.5, color=C[1],
+                arrowprops=dict(arrowstyle="-", lw=0.6, color=C[1]))
+    ax.text(3.0, 25, "飽和區(恆流)", fontsize=7.5, color="#444")
+    ax.set_xlim(0, 8)
+    ax.set_ylim(0, 70)
+    ax.set_xticks([0, 2, 4, 6])
+    ax.set_xlabel("$V_{DS}$ (V)")
+    ax.set_ylabel("$I_D$ (A)")
+    ax.set_title("(b) 輸出特性(示意)", fontsize=9.5, loc="left")
+    fig.subplots_adjust(wspace=0.3)
+    save(fig, "q_mos_iv")
+
+
+def q_gate():
+    fig, ax = plt.subplots(figsize=(5.0, 2.7))
+    q = [0, 8, 22, 40]
+    v = [0, 4.2, 4.2, 10]
+    ax.plot(q, v, color=C[0], lw=1.8)
+    ax.axhline(4.2, color="#999", lw=0.5, ls=":")
+    ax.text(15, 4.55, "米勒平台", ha="center", fontsize=8.5, color=C[1])
+    for x0, x1, lab, y in ((0, 8, "$Q_{GS}$", 6.0), (8, 22, "$Q_{GD}$", 6.0), (0, 40, "$Q_G$", 11.2)):
+        ax.annotate("", xy=(x0, y), xytext=(x1, y), arrowprops=dict(arrowstyle="<->", lw=0.6))
+        ax.text((x0 + x1) / 2, y + 0.25, lab, ha="center", fontsize=8.5)
+        for xx in (x0, x1):
+            ax.plot([xx, xx], [0, y], color="#bbb", lw=0.4, ls=":")
+    ax.text(24, 1.0, "平台期間 $V_{DS}$ 從高壓掉到接近 0,\n驅動電流都拿去對 $C_{GD}$ 放電", fontsize=7.5, color="#444")
+    ax.set_xlim(0, 42)
+    ax.set_ylim(0, 12.5)
+    ax.set_yticks([0, 2, 4, 6, 8, 10])
+    ax.set_xlabel("閘極電荷 $Q_G$ (nC)")
+    ax.set_ylabel("$V_{GS}$ (V)")
+    save(fig, "q_gate")
+
+
+def q_swloss():
+    fig, axs = plt.subplots(2, 1, figsize=(6.0, 3.0), sharex=True, gridspec_kw=dict(height_ratios=[1.6, 1]))
+    t = np.linspace(0, 10, 1000)
+
+    def ramp(t, a, b):
+        return np.clip((t - a) / (b - a), 0, 1)
+    i = ramp(t, 1.5, 2.3) - ramp(t, 7.0, 7.8)
+    v = 1 - ramp(t, 2.3, 3.3) + ramp(t, 6.2, 7.0)
+    v = 0.04 + 0.96 * v
+    ax = axs[0]
+    ax.plot(t, v, color=C[0], lw=1.6, label="$V_{DS}$")
+    ax.plot(t, i, color=C[1], lw=1.6, ls="--", label="$I_D$")
+    ax.set_yticks([])
+    ax.set_ylim(-0.05, 1.3)
+    ax.legend(loc="center right", frameon=False, fontsize=8)
+    ax.text(2.4, 1.07, "導通", ha="center", fontsize=8)
+    ax.text(7.0, 1.07, "關斷", ha="center", fontsize=8)
+    ax.text(4.7, 0.18, "導通損耗 $I^2 R_{DS(on)}$", ha="center", fontsize=8, color="#444")
+    ax = axs[1]
+    p = v * i
+    ax.fill_between(t, 0, p, color=C[1], alpha=0.35, lw=0)
+    ax.plot(t, p, color=C[1], lw=1.2)
+    ax.set_yticks([])
+    ax.set_ylabel("$v · i$", fontsize=9)
+    ax.text(0.2, 0.6, "切換損耗 →", fontsize=8, color=C[1])
+    ax.text(9.9, 0.6, "← 切換損耗", ha="right", fontsize=8, color=C[1])
+    ax.set_ylim(0, 1.15)
+    ax.set_xticks([])
+    ax.set_xlabel("時間")
+    fig.subplots_adjust(hspace=0.12)
+    save(fig, "q_swloss")
+
+
+def q_rdson():
+    fig, ax = plt.subplots(figsize=(4.4, 2.5))
+    T = np.linspace(-50, 150, 200)
+    for i, (lab, a) in enumerate([("低壓 MOSFET(30 ~ 60 V)", 0.0045), ("高壓 MOSFET(600 V 等級)", 0.0075)]):
+        ax.plot(T, (1 + a * (T - 25) + 1.2e-5 * (T - 25) ** 2), color=C[i], ls=LS[i], lw=1.6, label=lab)
+    ax.axhline(1, color="#999", lw=0.5)
+    ax.set_xlabel("接面溫度 $T_J$ (°C)")
+    ax.set_ylabel("$R_{DS(on)}$ / $R_{DS(on)}$(25 °C)")
+    ax.legend(loc="upper left", frameon=False, fontsize=7.5)
+    ax.set_ylim(0.5, 2.4)
+    save(fig, "q_rdson")
+
+
+def q_soa():
+    fig, ax = plt.subplots(figsize=(5.0, 3.0))
+    V = np.logspace(-1, 2, 200)
+    vmax = 60
+    lim_r = V / 0.012
+    for i, (lab, pw) in enumerate([("10 µs", 3000), ("100 µs", 700), ("1 ms", 180), ("DC", 45)]):
+        I = np.minimum(np.minimum(lim_r, 120), pw / V)
+        # 熱點效應:脈寬長時,高壓段額外下彎
+        if lab in ("1 ms", "DC"):
+            I = np.where(V > 15, I * (15 / V) ** 0.6, I)
+        m = V <= vmax
+        ax.loglog(V[m], I[m], color=C[0] if lab != "DC" else C[1], ls="-" if lab != "DC" else "--", lw=1.3)
+        k = np.searchsorted(V, 20)
+        ax.text(V[k] * 1.05, I[k] * 1.15, lab, fontsize=7.5, color=C[0] if lab != "DC" else C[1])
+    ax.axvline(vmax, color=C[0], lw=1.3)
+    ax.text(vmax * 0.95, 0.15, "$V_{DS(max)}$", fontsize=8, ha="right")
+    ax.text(0.13, 0.5, "$R_{DS(on)}$ 限制", fontsize=7.5, rotation=33)
+    ax.text(0.2, 135, "電流上限(封裝/焊線)", fontsize=7.5)
+    ax.text(1.0, 0.25, "等功率線:$V · I$ = 定值\n(脈寬越長,能承受的功率越低)", fontsize=7.5, color="#444")
+    ax.set_xlim(0.1, 100)
+    ax.set_ylim(0.1, 400)
+    ax.set_xlabel("$V_{DS}$ (V)")
+    ax.set_ylabel("$I_D$ (A)")
+    ax.grid(True, which="both", alpha=0.25)
+    save(fig, "q_soa")
+
+
+def q_circuits():
+    # (a) NPN 驅動繼電器
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        q = d.add(elm.BjtNpn(circle=True).anchor("base").at((0, 0)))
+        d.add(elm.Line().left().at(q.base).length(0.8))
+        p = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().left().label("$R_B$ 820 Ω"))
+        d.add(elm.Dot(open=True).label("GPIO\n3.3 V", loc="left"))
+        d.add(elm.ResistorIEC().down().at(p.center).label("10 kΩ", loc="bottom"))
+        d.add(elm.Ground())
+        d.add(elm.Ground().at(q.emitter))
+        d.add(elm.Line().up().at(q.collector).length(0.5))
+        a = d.add(elm.Dot())
+        d.add(elm.Inductor2(loops=3).up().label("繼電器線圈\n12 V / 400 Ω", loc="top", ofst=0.5))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().up().length(0.4))
+        d.add(elm.Dot(open=True).label("+12 V", loc="right"))
+        d.add(elm.Line().right().at(a.center).length(1.2))
+        d.add(elm.Diode().up().label("1N4148", loc="bottom"))
+        d.add(elm.Line().left().to(b.center))
+    save_sd(d, "q_relay")
+    # (b) N-MOS 低側開關
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        m = d.add(elm.NMos(diode=True).anchor("gate").at((0, 0)))
+        d.add(elm.ResistorIEC().left().at(m.gate).label("$R_G$ 10 Ω"))
+        g = d.add(elm.Dot())
+        d.add(elm.Line().left().length(0.8))
+        d.add(elm.Dot(open=True).label("PWM\n(驅動 IC)", loc="left"))
+        d.add(elm.ResistorIEC().down().at(g.center).label("$R_{GS}$\n47 kΩ", loc="bottom"))
+        d.add(elm.Ground())
+        top, bot = (m.drain, m.source) if m.drain[1] > m.source[1] else (m.source, m.drain)
+        d.add(elm.Ground().at(bot))
+        d.add(elm.Line().up().at(top).length(0.4))
+        a = d.add(elm.Dot())
+        d.add(elm.Inductor2(loops=3).up().label("負載\n(電磁閥、馬達)", loc="top", ofst=0.5))
+        b = d.add(elm.Dot())
+        d.add(elm.Line().up().length(0.4))
+        d.add(elm.Dot(open=True).label("+24 V", loc="right"))
+        d.add(elm.Line().right().at(a.center).length(1.2))
+        d.add(elm.Schottky().up())
+        d.add(elm.Line().left().to(b.center))
+    save_sd(d, "q_low")
+    # (c) P-MOS 反接保護:D 接輸入、S 接負載,G 經電阻接地,齊納限制 V_GS
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("$V_{in}$ +", loc="left"))
+        d.add(elm.Line().right().length(0.8))
+        m = d.add(elm.PMos(diode=True).theta(90).flip().anchor("drain"))
+        d.add(elm.Line().right().at(m.source).length(1.0))
+        o = d.add(elm.Dot())
+        d.add(elm.Line().right().length(1.4))
+        d.add(elm.Dot(open=True).label("至電路", loc="right"))
+        d.add(elm.Zener().down().reverse().at(o.center).toy(m.gate[1] - 0.9).label("12 V", loc="bottom"))
+        z = d.add(elm.Dot())
+        d.add(elm.Line().left().tox(m.gate[0]))
+        d.add(elm.Line().up().to(m.gate))
+        d.add(elm.ResistorIEC().down().at(z.center).label("100 kΩ", loc="bottom"))
+        gnd = d.add(elm.Dot())
+        d.add(elm.Line().left().tox(0))
+        d.add(elm.Dot(open=True).label("GND", loc="left"))
+        d.add(elm.Line().right().at(gnd.center).length(2.2))
+        d.add(elm.Dot(open=True))
+        d.add(elm.Label().at((m.center[0], m.center[1] + 0.9)).label("P-MOS", fontsize=9))
+    save_sd(d, "q_revp")
+
+
 def f_parts():
     parts.f_parts(save)
 
@@ -1806,7 +2111,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter,
        o_parts, o_symbols, o_structure, o_ctr, o_aging, o_speed, o_circuits,
        t_parts, t_symbols, t_model, t_bh, t_winding, t_flyback_wave, t_rect, t_circuits,
-       d_parts, d_symbols, d_pn, d_iv, d_temp, d_trr, d_circuits]
+       d_parts, d_symbols, d_pn, d_iv, d_temp, d_trr, d_circuits,
+       q_parts, q_symbols, q_bjt, q_bjt_iv, q_mos, q_mos_iv, q_gate, q_swloss, q_rdson, q_soa, q_circuits]
 
 
 def main():

@@ -575,3 +575,57 @@ def d_parts(save):
     a.add_patch(Rectangle((-0.3, 0.44), 0.6, 0.03, fc="#d9534f", ec="none", zorder=4))
     _box(a, -0.36, -0.2, 0.72, 0.08, "#d9534f")
     save(fig, "d_parts")
+
+
+# ==================== 電晶體 ====================
+
+def _tab_pkg(ax, bw, bh, tab_h, hole_r, text, n_leads=3, lead_len=0.55, pitch=0.25, y_body=-0.4, fs=6.5):
+    """TO-220 / TO-247 類:上方金屬散熱片(有孔)+ 黑色本體 + 下方引腳。"""
+    _box(ax, -bw / 2, y_body + bh - 0.02, bw, tab_h, METAL, r=0.03)
+    if hole_r:
+        ax.add_patch(Circle((0, y_body + bh + tab_h * 0.5), hole_r, fc="white", ec=INK, lw=0.7, zorder=3))
+    _box(ax, -bw / 2, y_body, bw, bh, "#2b2b2b")
+    ax.text(0, y_body + bh / 2, text, ha="center", va="center", fontsize=fs, color="#ccc", linespacing=1.1, zorder=4)
+    xs = [(-(n_leads - 1) / 2 + i) * pitch for i in range(n_leads)]
+    for x in xs:
+        _lead(ax, [x, x], [y_body - lead_len, y_body])
+
+
+def q_parts(save):
+    labels = ["TO-92\n(BC547、2N3904)", "SOT-23\n(小訊號 BJT/MOSFET)", "SOT-223", "SO-8\n(功率 MOSFET)",
+              "DPAK (TO-252)", "TO-220", "TO-247\n(IGBT、高壓 MOSFET)", "TO-3 金屬殼\n(2N3055,早期功率)"]
+    fig, ax = _grid(4, labels)
+    a = ax[0]
+    for x in (-0.18, 0, 0.18):
+        _lead(a, [x, x], [-0.95, -0.15], lw=1.3)
+    a.add_patch(Polygon([(-0.34, -0.15), (0.34, -0.15), (0.34, 0.35), (0.25, 0.5), (-0.25, 0.5), (-0.34, 0.35)],
+                        closed=True, fc="#2b2b2b", ec=INK, lw=0.8, zorder=2))
+    a.text(0, 0.15, "BC\n547", ha="center", va="center", fontsize=6.5, color="#ccc", linespacing=1.05, zorder=4)
+    a = ax[1]
+    for x, y in ((-0.22, -0.32), (0.22, -0.32), (0, 0.48)):
+        _box(a, x - 0.05, y, 0.1, 0.14, METAL, z=1)
+    _box(a, -0.38, -0.2, 0.76, 0.7, "#2b2b2b")
+    a.text(0, 0.15, "1AM", ha="center", va="center", fontsize=7.5, color="#ccc", zorder=4)
+    a = ax[2]
+    _box(a, -0.3, 0.38, 0.6, 0.18, METAL, z=1)
+    for x in (-0.3, 0, 0.3):
+        _box(a, x - 0.06, -0.62, 0.12, 0.22, METAL, z=1)
+    _box(a, -0.48, -0.42, 0.96, 0.82, "#2b2b2b")
+    a.text(0, 0, "Z44N", ha="center", va="center", fontsize=7, color="#ccc", zorder=4)
+    _dip(ax[3], 4, 0.95, 0.65, text="4410", y0=0.0, pitch=0.25, gull=True)
+    a = ax[4]
+    _box(a, -0.42, 0.1, 0.84, 0.45, METAL, r=0.03, z=1)
+    _box(a, -0.42, -0.4, 0.84, 0.62, "#2b2b2b")
+    a.text(0, -0.1, "D4N", ha="center", va="center", fontsize=7, color="#ccc", zorder=4)
+    for x in (-0.25, 0.25):
+        _box(a, x - 0.05, -0.68, 0.1, 0.28, METAL, z=1)
+    _tab_pkg(ax[5], 0.8, 0.68, 0.5, 0.11, "IRF\n540N")
+    _tab_pkg(ax[6], 1.05, 0.9, 0.55, 0.13, "IGBT\n40N60", pitch=0.32, lead_len=0.5, y_body=-0.5)
+    a = ax[7]
+    from matplotlib.patches import Ellipse
+    a.add_patch(Ellipse((0, 0.05), 1.85, 0.95, fc=METAL, ec=INK, lw=0.8, zorder=2))
+    for x in (-0.68, 0.68):
+        a.add_patch(Circle((x, 0.05), 0.08, fc="white", ec=INK, lw=0.6, zorder=3))
+    a.add_patch(Circle((0, 0.05), 0.33, fc="#c9c9c9", ec=INK, lw=0.8, zorder=3))
+    a.text(0, 0.05, "2N\n3055", ha="center", va="center", fontsize=6, color="#333", linespacing=1.05, zorder=4)
+    save(fig, "q_parts")

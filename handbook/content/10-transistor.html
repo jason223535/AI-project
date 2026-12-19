@@ -1,0 +1,183 @@
+<section class="chapter" data-title="電晶體" data-en="TRANSISTOR">
+
+<p class="lead">電晶體是用一個小訊號去控制一個大電流的元件。在類比電路裡它做放大,在數位和電源電路裡它做開關。本章介紹三種最常見的電晶體:雙極性接面電晶體 (BJT)、金氧半場效電晶體 (MOSFET) 和絕緣閘雙極電晶體 (IGBT),重點放在當開關使用時要懂的原理和參數。</p>
+
+<h2 id="q-symbol">符號與外觀</h2>
+<figure>
+  <img class="w90" src="build/fig/q_symbols.svg">
+  <figcaption>圖 10-1 常見電晶體的電路符號。功率 MOSFET 的符號通常把內部的本體二極體一起畫出來。</figcaption>
+</figure>
+<p>BJT 有三支腳:基極 (B)、集極 (C)、射極 (E)。射極上的箭號表示電流方向,箭號朝外是 NPN,朝內是 PNP。MOSFET 的三支腳是閘極 (G)、汲極 (D)、源極 (S),箭號朝內是 N 通道,朝外是 P 通道。IGBT 的輸入端像 MOSFET,叫閘極;輸出端像 BJT,叫集極和射極。</p>
+<figure>
+  <img class="w90" src="build/fig/q_parts.svg">
+  <figcaption>圖 10-2 常見電晶體封裝(示意,非等比例)。</figcaption>
+</figure>
+<p>同一種封裝裡可能裝 BJT,也可能裝 MOSFET,腳位排列也因廠商而異,不能看外觀判斷,一定要查 datasheet。小訊號電晶體常用 TO-92 和 SOT-23;功率元件用 DPAK、D²PAK、TO-220、TO-247 這類帶金屬散熱片的封裝,散熱片通常和中間那支腳(汲極或集極)相通,鎖上散熱器時要注意絕緣。SO-8 和各家的無引腳封裝 (PowerPAK、LFPAK 等) 靠底部的銅墊把熱導到電路板上。實物照片見照片 10-1。</p>
+<figure class="photos"><div class="grid"><div><img src="photos/q_bc547.jpg"><span>BC547(TO-92)</span></div><div><img src="photos/q_pkgs.jpg"><span>各種封裝的大小比較</span></div><div><img src="photos/q_sot223.jpg"><span>SOT-223 焊在電路板上</span></div><div><img src="photos/q_to220.jpg"><span>TO-220 鎖在散熱片上</span></div><div><img src="photos/q_to3p.jpg"><span>TO-3P 電晶體與雲母絕緣片</span></div><div><img src="photos/q_2n3055.jpg"><span>2N3055(TO-3 金屬殼)</span></div><div><img src="photos/q_to3open.jpg"><span>打開的 TO-3,可見晶片與焊線</span></div><div><img src="photos/q_igbt.jpg"><span>IGBT 模組</span></div></div><figcaption>照片 10-1 電晶體的實物</figcaption></figure>
+
+<h2 id="q-bjt">BJT 的原理</h2>
+<figure>
+  <img class="w80" src="build/fig/q_bjt.svg">
+  <figcaption>圖 10-3 NPN 電晶體的結構與電流(示意)。</figcaption>
+</figure>
+<p>NPN 電晶體是兩個 PN 接面背對背接在一起:射極是高濃度的 N 型,基極是一層很薄的 P 型,集極是 N 型。基極-射極接面順偏(約 0.65 V)時,射極把大量電子注入基極。因為基極很薄,這些電子只有一小部分在基極裡和電洞復合,形成基極電流;絕大部分會擴散到基極-集極接面,被逆偏的接面電場拉進集極,形成集極電流。</p>
+<p>集極電流和基極電流的比值叫電流增益 β(datasheet 上寫 h<sub>FE</sub>):</p>
+<div class="formula"><i>I</i><sub>C</sub> = β · <i>I</i><sub>B</sub> ,  <i>I</i><sub>E</sub> = <i>I</i><sub>C</sub> + <i>I</i><sub>B</sub>
+  <span class="note">小訊號 BJT 的 β 約 100 ~ 400;功率 BJT 可能只有 10 ~ 50。同型號之間差異很大,也隨電流和溫度變化</span></div>
+<p>所以 BJT 是電流控制的元件:基極要一直流入電流,集極才會導通。PNP 的動作一樣,只是所有電流和電壓的方向都反過來。</p>
+<figure>
+  <img class="w70" src="build/fig/q_bjt_iv.svg">
+  <figcaption>圖 10-4 NPN 電晶體的輸出特性(示意)。</figcaption>
+</figure>
+<p>輸出特性曲線分成三個區域。截止區:基極沒有電流,集極也幾乎沒有電流,相當於開關打開。主動區:I<sub>C</sub> 等於 β 倍的 I<sub>B</sub>,幾乎不隨 V<sub>CE</sub> 變化,放大電路工作在這裡。飽和區:基極電流給得比需要的多,集極電流被外部電路限制住,V<sub>CE</sub> 降到只剩 0.1 ~ 0.3 V,稱為 V<sub>CE(sat)</sub>,相當於開關閉合。</p>
+
+<h3>BJT 當開關</h3>
+<p>當開關使用時,要讓電晶體確實進入飽和區,不能停在主動區。主動區的 V<sub>CE</sub> 有好幾伏,電流又大,電晶體會很熱。做法是讓基極電流比 I<sub>C</sub>/β 多給好幾倍,一般用「強制 β」10 ~ 20 來算,不用 datasheet 上的典型 β。</p>
+<figure>
+  <img class="w55" src="build/fig/q_relay.svg">
+  <figcaption>圖 10-5 用 NPN 電晶體從 3.3 V 的 GPIO 驅動 12 V 繼電器。</figcaption>
+</figure>
+<div class="box ex"><span class="t">算一次:BJT 驅動繼電器</span>
+<p>12 V 繼電器線圈電阻 400 Ω,線圈電流 <i>I</i><sub>C</sub> = 12 / 400 = 30 mA。用強制 β = 10,需要 <i>I</i><sub>B</sub> = 3 mA。</p>
+<p><i>R</i><sub>B</sub> = (3.3 − 0.7) / 3 mA ≈ 870 Ω,取 820 Ω。GPIO 輸出 3 mA,一般 MCU 都能提供。</p>
+<p>飽和時 V<sub>CE(sat)</sub> 約 0.2 V,電晶體損耗 0.2 × 30 mA = 6 mW,一顆 SOT-23 的小訊號電晶體就夠。基極到射極的 10 kΩ 讓 MCU 開機、腳位還沒設定前電晶體保持關閉;線圈旁的二極體吸收關斷時的反電動勢,見第 3 章與第 9 章。</p></div>
+<p>BJT 的缺點是一直要消耗基極電流,而且飽和後關斷時,基極裡儲存的電荷要先被抽走,關斷會延遲幾百 ns 到幾 µs。大電流或高頻開關多改用 MOSFET。</p>
+
+<h2 id="q-mos">MOSFET 的原理</h2>
+<figure>
+  <img class="w100" src="build/fig/q_mos.svg">
+  <figcaption>圖 10-6 N 通道增強型 MOSFET 的剖面(教科書的平面結構,示意)。</figcaption>
+</figure>
+<p>N 通道 MOSFET 在 P 型基體上做出兩塊 N+ 區,分別是源極和汲極,中間上方隔著一層很薄的二氧化矽,再蓋上閘極。V<sub>GS</sub> = 0 時,汲極和源極之間是兩個背對背的 PN 接面,不導電。閘極加上正電壓後,電場把 P 型基體裡的電子吸到氧化層下方,形成一條 N 型的通道,汲極和源極就導通了。開始形成通道的電壓叫臨界電壓 V<sub>GS(th)</sub>。</p>
+<p>閘極和通道之間隔著絕緣的氧化層,所以靜態時閘極不吃電流,MOSFET 是電壓控制的元件。但閘極本身是一個電容,要開關它就得對這個電容充放電,這點在「閘極驅動」一節再談。</p>
+<p>功率 MOSFET 實際上是垂直結構,由成千上萬個小單元並聯,汲極在晶片底部。結構裡的 P 型基體和源極接在一起,所以在源極和汲極之間天生存在一顆二極體,稱為本體二極體 (Body diode)。N 通道 MOSFET 的本體二極體從源極指向汲極,所以 MOSFET 只能單向阻斷電壓,反向時本體二極體會導通。</p>
+<figure>
+  <img class="w100" src="build/fig/q_mos_iv.svg">
+  <figcaption>圖 10-7 功率 MOSFET 的轉移特性與輸出特性(示意)。</figcaption>
+</figure>
+<p>V<sub>GS(th)</sub> 是汲極電流剛好達到一個很小的值(通常 250 µA 或 1 mA)時的閘極電壓,不是完全導通的電壓。要讓 MOSFET 完全導通,V<sub>GS</sub> 要比 V<sub>GS(th)</sub> 高很多:一般功率 MOSFET 用 10 V 驅動;「邏輯準位」(Logic-level) MOSFET 在 datasheet 上有標明 V<sub>GS</sub> = 4.5 V 或 2.5 V 時的 R<sub>DS(on)</sub>。</p>
+<p>完全導通時 MOSFET 工作在輸出特性的線性區,汲極和源極之間像一顆電阻,阻值叫 R<sub>DS(on)</sub>,低壓 MOSFET 可以低到 1 mΩ 以下。V<sub>GS</sub> 不夠高時,MOSFET 停在飽和區(注意:MOSFET 的「飽和區」是恆流區,和 BJT 的飽和意思相反),V<sub>DS</sub> 很大,會很快過熱。</p>
+
+<h2 id="q-param">datasheet 上的參數</h2>
+<table>
+  <caption>表 10-1 功率 MOSFET 的主要參數</caption>
+  <thead><tr><th>參數</th><th>意義</th><th>注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>V<sub>DS</sub></td><td>汲極-源極最大電壓</td><td>要涵蓋關斷時的電壓尖峰;常見留 20 % 以上餘量</td></tr>
+    <tr><td>I<sub>D</sub></td><td>連續汲極電流</td><td>多半是 T<sub>C</sub> = 25 °C 的理論值,實際能用的小很多</td></tr>
+    <tr><td>R<sub>DS(on)</sub></td><td>導通電阻</td><td>看清楚是在哪個 V<sub>GS</sub> 和溫度量的</td></tr>
+    <tr><td>V<sub>GS(th)</sub></td><td>臨界電壓</td><td>不是完全導通的電壓;高溫時會降低</td></tr>
+    <tr><td>V<sub>GS</sub></td><td>閘極最大電壓</td><td>常見 ±20 V;超過會擊穿氧化層</td></tr>
+    <tr><td>Q<sub>G</sub>、Q<sub>GD</sub></td><td>閘極總電荷、米勒電荷</td><td>決定驅動電流和切換速度</td></tr>
+    <tr><td>C<sub>iss</sub>、C<sub>oss</sub>、C<sub>rss</sub></td><td>輸入、輸出、反向傳輸電容</td><td>隨 V<sub>DS</sub> 大幅變化</td></tr>
+    <tr><td>E<sub>AS</sub></td><td>單次雪崩能量</td><td>電感負載關斷時偶發過壓的耐受度</td></tr>
+    <tr><td>SOA</td><td>安全工作區</td><td>線性工作、熱插拔、限流電路一定要看</td></tr>
+    <tr><td>R<sub>θJC</sub>、R<sub>θJA</sub></td><td>熱阻</td><td>R<sub>θJA</sub> 取決於電路板,datasheet 值只是參考</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img class="w60" src="build/fig/q_rdson.svg">
+  <figcaption>圖 10-8 R<sub>DS(on)</sub> 隨接面溫度的變化(示意)。</figcaption>
+</figure>
+<p>R<sub>DS(on)</sub> 隨溫度上升而增加,100 °C 時大約是 25 °C 的 1.4 ~ 1.8 倍,高壓元件增加得更多。算導通損耗時要用工作溫度下的值。這個正溫度係數也有好處:並聯的 MOSFET 中,較熱的那顆電阻變大、分到的電流變少,所以 MOSFET 在完全導通的狀態下可以並聯分流,這點和 BJT、二極體不同。</p>
+
+<h2 id="q-gate">閘極驅動</h2>
+<figure>
+  <img class="w60" src="build/fig/q_gate.svg">
+  <figcaption>圖 10-9 MOSFET 的閘極電荷曲線(示意)。</figcaption>
+</figure>
+<p>用固定電流對閘極充電時,V<sub>GS</sub> 的變化分成三段。第一段對閘源電容充電,V<sub>GS</sub> 上升到臨界電壓以上,汲極電流開始流通。第二段是米勒平台:汲極電壓開始下降,閘汲電容 C<sub>GD</sub> 跟著放電,驅動電流全部被它吃掉,V<sub>GS</sub> 停在一個固定值。V<sub>DS</sub> 降完後進入第三段,V<sub>GS</sub> 繼續上升到驅動電壓,R<sub>DS(on)</sub> 降到最低。</p>
+<p>切換所需的時間大約是電荷除以驅動電流:</p>
+<div class="formula"><i>t</i> ≈ <i>Q</i> / <i>I</i><sub>G</sub> ,  <i>P</i><sub>drive</sub> = <i>Q</i><sub>G</sub> · <i>V</i><sub>drive</sub> · <i>f</i><sub>sw</sub>
+  <span class="note">切換時間主要由 Q<sub>GD</sub> 決定;P<sub>drive</sub> 是驅動電路要提供的功率</span></div>
+<p>例如 Q<sub>GD</sub> = 14 nC,想在 20 ns 內走完米勒平台,需要約 0.7 A 的驅動電流。MCU 腳位只能提供幾 mA,直接推功率 MOSFET 會讓切換拖到幾 µs,所以開關電源和馬達驅動都要用專用的閘極驅動 IC。</p>
+<p>閘極電阻 R<sub>G</sub> 控制切換速度:電阻小,切換快、損耗低,但 di/dt、dv/dt 大,振鈴和 EMI 變嚴重;電阻大則相反。常見值是幾 Ω 到幾十 Ω。閘源之間再並一顆 10 ~ 100 kΩ 的電阻,讓驅動電路沒動作時閘極不會浮接。</p>
+
+<h2 id="q-loss">損耗與溫升</h2>
+<figure>
+  <img class="w75" src="build/fig/q_swloss.svg">
+  <figcaption>圖 10-10 開關一次的電壓、電流與瞬時功率(示意)。</figcaption>
+</figure>
+<p>MOSFET 當開關時的損耗分成兩部分。導通期間電流流過 R<sub>DS(on)</sub>,形成導通損耗;切換期間電壓和電流同時存在,形成切換損耗。切換損耗和頻率成正比,所以頻率越高,切換損耗占的比例越大。</p>
+<div class="formula"><i>P</i><sub>cond</sub> = <i>I</i><sub>rms</sub>² · <i>R</i><sub>DS(on)</sub>(hot) ,  <i>P</i><sub>sw</sub> ≈ ½ · <i>V</i><sub>DS</sub> · <i>I</i><sub>D</sub> · (<i>t</i><sub>r</sub> + <i>t</i><sub>f</sub>) · <i>f</i><sub>sw</sub>
+  <span class="note">硬切換時另有輸出電容損耗 ½ C<sub>oss</sub> V<sub>DS</sub>² f<sub>sw</sub>,以及本體二極體的反向恢復損耗</span></div>
+<div class="box ex"><span class="t">算一次:MOSFET 的損耗</span>
+<p>24 V、5 A 的低側開關,100 kHz、責任週期 50 %。MOSFET 的 R<sub>DS(on)</sub> 在 25 °C 為 10 mΩ,100 °C 時取 1.6 倍 = 16 mΩ;實測上升加下降時間共 40 ns。</p>
+<p>導通損耗:<i>I</i><sub>rms</sub>² = 5² × 0.5 = 12.5 A²,<i>P</i><sub>cond</sub> = 12.5 × 0.016 = 0.2 W。</p>
+<p>切換損耗:½ × 24 × 5 × 40 ns × 100 kHz = 0.24 W。合計約 0.44 W。</p>
+<p>DPAK 焊在約 1 cm² 銅箔上,R<sub>θJA</sub> 約 50 °C/W,溫升 22 °C,不用另加散熱器。同一顆 MOSFET 若換到 500 kHz,切換損耗變成 1.2 W,溫升超過 70 °C,就要重新選元件或改善散熱。</p></div>
+
+<h2 id="q-soa">安全工作區</h2>
+<figure>
+  <img class="w70" src="build/fig/q_soa.svg">
+  <figcaption>圖 10-11 MOSFET 的安全工作區 SOA(示意)。</figcaption>
+</figure>
+<p>SOA 圖畫出不同脈衝寬度下,MOSFET 能同時承受的電壓和電流。左上由 R<sub>DS(on)</sub> 限制,上方是封裝和焊線的電流上限,右邊是最大耐壓,中間的斜線是功率限制:脈衝越長,晶片越來越熱,能承受的功率越低。</p>
+<p>當開關時,MOSFET 不是完全導通就是完全關斷,切換又很快,很少碰到 SOA 的邊界。真正要小心的是讓 MOSFET 長時間處在線性區的應用:熱插拔、湧浪電流限制、電子負載、線性穩壓。這時晶片內某個單元稍熱一點,臨界電壓就降低、電流更集中,形成局部熱點而燒毀。新式溝槽 (Trench) MOSFET 的 R<sub>DS(on)</sub> 很低,但這方面通常比較弱,有些 datasheet 的 SOA 甚至沒有畫 DC 線,選型時要特別留意。</p>
+
+<h2 id="q-igbt">IGBT 與其他功率元件</h2>
+<p>IGBT 在 MOSFET 的汲極下方多加了一層 P 型半導體,輸入像 MOSFET 一樣用電壓驅動,輸出則像 BJT 一樣靠少數載子導電。高壓下 MOSFET 的 R<sub>DS(on)</sub> 會急遽增加,IGBT 的導通壓降 V<sub>CE(sat)</sub> 則大約固定在 1.5 ~ 2.5 V,所以在 600 V 以上、大電流的場合比 MOSFET 划算,例如變頻器、馬達驅動、電磁爐、逆變器。</p>
+<p>代價是關斷時有拖尾電流:導通時注入的少數載子要一段時間才消失,電流不會立刻降到零,關斷損耗比 MOSFET 大,所以 IGBT 的切換頻率通常在幾 kHz 到幾十 kHz。IGBT 也沒有本體二極體,需要反向電流的電路要另外配一顆反並聯二極體,很多 IGBT 已經把它封在同一個包裝裡。</p>
+<table style="break-inside:avoid">
+  <caption>表 10-2 功率開關元件比較(數值為典型範圍)</caption>
+  <thead><tr><th>種類</th><th>驅動</th><th>常見耐壓</th><th>導通特性</th><th>切換頻率</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td>BJT</td><td>電流</td><td>~ 數百 V</td><td>V<sub>CE(sat)</sub> 0.1 ~ 0.5 V</td><td>低</td><td>小訊號開關、放大、線性穩壓</td></tr>
+    <tr><td>Si MOSFET</td><td>電壓</td><td>20 ~ 900 V</td><td>R<sub>DS(on)</sub>,低壓時極低</td><td>數十 kHz ~ MHz</td><td>DC-DC、開關電源、負載開關</td></tr>
+    <tr><td>IGBT</td><td>電壓</td><td>600 ~ 1700 V 以上</td><td>V<sub>CE(sat)</sub> 1.5 ~ 2.5 V</td><td>數 kHz ~ 數十 kHz</td><td>變頻器、馬達、電磁爐、焊機</td></tr>
+    <tr><td>SiC MOSFET</td><td>電壓(常用 +15 ~ +18 V / 負壓關斷)</td><td>650 ~ 1700 V</td><td>R<sub>DS(on)</sub>,高溫變化小</td><td>數十 ~ 數百 kHz</td><td>電動車、充電樁、太陽能逆變器</td></tr>
+    <tr><td>GaN HEMT</td><td>電壓(閘極耐壓低,常見 6 V 上下)</td><td>100 ~ 650 V</td><td>R<sub>DS(on)</sub>,無反向恢復</td><td>數百 kHz ~ MHz</td><td>小型快充、高密度電源</td></tr>
+  </tbody>
+</table>
+
+<h2 id="q-app">典型應用電路</h2>
+<figure>
+  <img class="w55" src="build/fig/q_low.svg">
+  <figcaption>圖 10-12 N 通道 MOSFET 低側開關,驅動電感性負載。</figcaption>
+</figure>
+<p><b>低側開關。</b>N 通道 MOSFET 的源極接地,負載接在電源和汲極之間。閘極只要對地加電壓就能導通,驅動最簡單,是 PWM 控制馬達、電磁閥、LED 燈條最常見的接法。電感性負載一定要並飛輪二極體,否則關斷時的反電動勢會把 MOSFET 打進雪崩。缺點是負載對地不是直接連接,關斷時負載兩端仍帶著電源電壓。</p>
+<p><b>高側開關。</b>開關放在電源和負載之間,負載的一端直接接地。用 P 通道 MOSFET 最簡單:閘極拉到地就導通,拉到源極電壓就關斷。P 通道的 R<sub>DS(on)</sub> 約是同尺寸 N 通道的兩到三倍,大電流時改用 N 通道,配合電荷泵或自舉電路把閘極推到比電源更高的電壓。</p>
+<figure>
+  <img class="w60" src="build/fig/q_revp.svg">
+  <figcaption>圖 10-13 P 通道 MOSFET 反接保護電路。</figcaption>
+</figure>
+<p><b>反接保護。</b>第 9 章用二極體做反接保護,損耗大。改用 P 通道 MOSFET,汲極接輸入、源極接負載。電源接對時,本體二極體先導通,源極電壓上升,閘極經電阻接地,V<sub>GS</sub> 為負,MOSFET 完全導通,壓降只剩 I × R<sub>DS(on)</sub>。電源接反時,V<sub>GS</sub> 為正,MOSFET 關斷,本體二極體也反偏,電流流不過去。輸入電壓超過閘極耐壓時,要加齊納二極體把 V<sub>GS</sub> 限制在安全範圍。</p>
+<p><b>半橋與全橋。</b>兩顆開關串聯,中點接負載,上下輪流導通,是同步降壓轉換器、馬達驅動、逆變器的基本單元。上下兩顆絕對不能同時導通,否則電源直接短路,稱為直通 (Shoot-through)。驅動電路要在切換時加入幾十到幾百 ns 的死區時間。</p>
+
+<h2 id="q-fail">失效模式</h2>
+<table style="break-inside:avoid">
+  <thead><tr><th>失效模式</th><th>原因</th><th>現象 / 後果</th></tr></thead>
+  <tbody>
+    <tr><td>D-S 短路</td><td>過電壓雪崩、過電流、過熱、SOA 超出</td><td>最常見;負載一直通電,前級保險絲熔斷</td></tr>
+    <tr><td>G-S 短路或漏電</td><td>閘極過電壓、ESD、D-S 擊穿後延伸到閘極</td><td>驅動 IC 或 MCU 腳位一起燒毀</td></tr>
+    <tr><td>直通</td><td>半橋死區不足、閘極被 dv/dt 誤觸發</td><td>上下兩顆同時燒毀</td></tr>
+    <tr><td>熱疲勞</td><td>反覆溫度循環,焊線和焊料疲勞</td><td>R<sub>DS(on)</sub> 或 V<sub>CE(sat)</sub> 漸增,最後開路</td></tr>
+    <tr><td>BJT 二次崩潰</td><td>主動區大電流、高電壓,電流集中</td><td>局部熱點燒穿,C-E 短路</td></tr>
+  </tbody>
+</table>
+<p>功率電晶體壞掉時大多是短路,而且閘極常跟著一起壞。換掉 MOSFET 時,也要檢查閘極驅動電路和閘極電阻。用三用電表的二極體檔量,N 通道 MOSFET 正常時只有源極到汲極方向讀到本體二極體的約 0.5 V;任何兩腳之間都接近 0 Ω 就是短路。</p>
+
+<h2 id="q-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">把 V<sub>GS(th)</sub> 當成導通電壓</span>
+<p>V<sub>GS(th)</sub> = 2 V 的 MOSFET,用 3.3 V 的 MCU 直接驅動,看似超過臨界電壓,其實只導通一點點,R<sub>DS(on)</sub> 可能是規格值的好幾倍,MOSFET 會發燙。要看 datasheet 有沒有在 V<sub>GS</sub> = 2.5 V 或 4.5 V 下保證 R<sub>DS(on)</sub>,或用驅動 IC 把閘極推到 10 V。</p></div>
+<div class="box warn"><span class="t">閘極浮接</span>
+<p>MCU 剛上電、腳位還是輸入狀態時,閘極沒有被拉住,雜訊或 C<sub>GD</sub> 耦合可能讓 MOSFET 半導通,負載誤動作或 MOSFET 過熱。閘源之間一定要並一顆下拉電阻。</p></div>
+<div class="box warn"><span class="t">用 I<sub>D</sub> 額定值選元件</span>
+<p>datasheet 首頁的 I<sub>D</sub> 是外殼維持 25 °C 的理論值,實際上做不到。選型要用實際電流、工作溫度下的 R<sub>DS(on)</sub> 和真實的散熱條件算出接面溫度。</p></div>
+<p>BJT 不能直接並聯。V<sub>BE</sub> 的溫度係數是負的,較熱的那顆分到更多電流,和並聯二極體的問題一樣;要並聯時每顆射極串一顆小電阻。</p>
+<p>關斷電感性負載時,電壓尖峰常常比電源電壓高很多。用示波器在 MOSFET 腳位量 V<sub>DS</sub> 的峰值,確認低於額定值並有餘量,不要只看電源電壓。</p>
+<p>P 通道高側開關的輸入電壓高於 20 V 時,閘極直接拉到地會超過 V<sub>GS</sub> 額定值,要用分壓或齊納限制。</p>
+<p>MOSFET 對靜電敏感,閘極氧化層只有幾十 nm 厚。拿取、焊接時要做 ESD 防護。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>BJT 電流關係</td><td>I<sub>C</sub> = β · I<sub>B</sub>,I<sub>E</sub> = I<sub>C</sub> + I<sub>B</sub></td></tr>
+  <tr><td>BJT 開關基極電阻</td><td>R<sub>B</sub> = (V<sub>drive</sub> − V<sub>BE</sub>) / (I<sub>C</sub> / β<sub>forced</sub>),β<sub>forced</sub> 取 10 ~ 20</td></tr>
+  <tr><td>閘極充電時間</td><td>t ≈ Q / I<sub>G</sub></td></tr>
+  <tr><td>驅動功率</td><td>P<sub>drive</sub> = Q<sub>G</sub> · V<sub>drive</sub> · f<sub>sw</sub></td></tr>
+  <tr><td>導通損耗</td><td>P<sub>cond</sub> = I<sub>rms</sub>² · R<sub>DS(on)</sub>(hot)</td></tr>
+  <tr><td>切換損耗</td><td>P<sub>sw</sub> ≈ ½ · V<sub>DS</sub> · I<sub>D</sub> · (t<sub>r</sub> + t<sub>f</sub>) · f<sub>sw</sub></td></tr>
+  <tr><td>接面溫度</td><td>T<sub>J</sub> = T<sub>A</sub> + P · R<sub>θJA</sub></td></tr>
+</tbody></table></div>
+
+</section>

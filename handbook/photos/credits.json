@@ -394,5 +394,53 @@
   "artist": "Raimond Spekking",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:KBP206G_Bridge_Rectifier-0193.jpg"
+ },
+ "q_bc547": {
+  "title": "File:BC547 transistor pinout.png",
+  "artist": "Warddr",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:BC547_transistor_pinout.png"
+ },
+ "q_pkgs": {
+  "title": "File:Transbauformen.jpg",
+  "artist": "Ulfbastel",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Transbauformen.jpg"
+ },
+ "q_sot223": {
+  "title": "File:Renault 8200607915 - main controller - On Semiconductor BH-16-7382.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Renault_8200607915_-_main_controller_-_On_Semiconductor_BH-16-7382.jpg"
+ },
+ "q_to220": {
+  "title": "File:Fairchild SSP4N60AS-9338.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Fairchild_SSP4N60AS-9338.jpg"
+ },
+ "q_to3p": {
+  "title": "File:MT-100 transistor (Sanken 2SC3519) and matching mica sheet 01.jpg",
+  "artist": "Retired electrician",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:MT-100_transistor_(Sanken_2SC3519)_and_matching_mica_sheet_01.jpg"
+ },
+ "q_2n3055": {
+  "title": "File:2N3055 bipolar power transistor.jpg",
+  "artist": "Mister rf",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2N3055_bipolar_power_transistor.jpg"
+ },
+ "q_to3open": {
+  "title": "File:The internal view of a 2N3055 bipolar power transistor 01.jpg",
+  "artist": "Mister rf",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:The_internal_view_of_a_2N3055_bipolar_power_transistor_01.jpg"
+ },
+ "q_igbt": {
+  "title": "File:MITSUBISHI IGBT module.jpg",
+  "artist": "Sthdhk",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:MITSUBISHI_IGBT_module.jpg"
  }
 }
