@@ -425,3 +425,34 @@ def x_parts(save):
         a.add_patch(Circle((x, 0.05), 0.06, fc="#888", ec=INK, lw=0.6, zorder=3))
 
     save(fig, "x_parts")
+
+
+# ==================== 光耦合器 ====================
+
+def _dip(ax, n_side, w, h, fc="#2a2a2a", text=None, dot=True, y0=-0.1, pitch=0.28, gull=False):
+    """DIP / SOP 封裝俯視:黑色本體、上下兩排引腳、1 號腳圓點。"""
+    xs = [(-(n_side - 1) / 2 + i) * pitch for i in range(n_side)]
+    for x in xs:
+        for sgn in (1, -1):
+            yy = y0 + sgn * h / 2
+            L = 0.12 if gull else 0.2
+            _box(ax, x - 0.05, yy if sgn > 0 else yy - L, 0.1, L, METAL, z=1)
+    _box(ax, -w / 2, y0 - h / 2, w, h, fc, r=0.03)
+    if dot:
+        ax.add_patch(Circle((-w / 2 + 0.12, y0 - h / 2 + 0.12), 0.05, fc="#666", ec="none", zorder=4))
+    if text:
+        ax.text(0, y0, text, ha="center", va="center", fontsize=7.5, color="#ddd", linespacing=1.15, zorder=4)
+
+
+def o_parts(save):
+    labels = ["DIP-4\n(電晶體輸出)", "DIP-6\n(有基極腳)", "SOP-4\n(SMD)", "寬體 SO-8\n(高速、長爬電距離)",
+              "DIP-6 光 TRIAC\n(交流負載驅動)", "光 MOS 繼電器\n(DIP-4,白色本體)"]
+    fig, ax = _grid(4, labels)
+    _dip(ax[0], 2, 0.75, 0.8, text="817\nC")
+    _dip(ax[1], 3, 1.0, 0.8, text="4N35")
+    _dip(ax[2], 2, 0.62, 0.55, text="357", gull=True, pitch=0.25)
+    _dip(ax[3], 4, 1.35, 0.95, text="6N137", gull=True, pitch=0.3)
+    _dip(ax[4], 3, 1.0, 0.8, text="MOC\n3041")
+    _dip(ax[5], 2, 0.75, 0.8, fc="#eeeeea", text=None)
+    ax[5].text(0, -0.1, "AQY\n212", ha="center", va="center", fontsize=7.5, color="#333", linespacing=1.15, zorder=4)
+    save(fig, "o_parts")

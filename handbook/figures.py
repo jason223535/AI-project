@@ -1180,6 +1180,194 @@ def x_filter():
     save_sd(d, "x_flyback")
 
 
+# ==================== 光耦合器 ====================
+
+def o_parts():
+    parts.o_parts(save)
+
+
+def o_symbols():
+    """電晶體輸出、有基極腳的電晶體輸出、光 TRIAC 輸出。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        o1 = d.add(elm.Optocoupler().label("電晶體輸出", loc="bottom", ofst=0.5))
+        o2 = d.add(elm.Optocoupler(base=True).at((4.2, 0)).label("有基極腳", loc="bottom", ofst=0.5))
+        # 光 TRIAC:LED + TRIAC + 箭號 + 外框
+        x0 = 8.6
+        d.add(elm.Diode().down().at((x0, 0)).length(1.5))
+        d.add(elm.Triac().down().at((x0 + 2.4, 0)).length(1.5))
+        for dy in (-0.55, -0.95):
+            d.add(elm.Arrow().at((x0 + 0.5, dy)).to((x0 + 1.5, dy)).linewidth(1.0))
+        d.add(elm.Line().at((x0 - 0.55, 0.35)).to((x0 + 3.1, 0.35)))
+        d.add(elm.Line().at((x0 + 3.1, 0.35)).to((x0 + 3.1, -1.85)))
+        d.add(elm.Line().at((x0 + 3.1, -1.85)).to((x0 - 0.55, -1.85)))
+        d.add(elm.Line().at((x0 - 0.55, -1.85)).to((x0 - 0.55, 0.35)))
+        d.add(elm.Label().at((x0 + 1.25, -2.35)).label("光 TRIAC 輸出"))
+    save_sd(d, "o_symbols")
+
+
+def o_structure():
+    """光耦合器剖面(對向式):LED 晶片與光電晶體晶片面對面,中間是透明絕緣。"""
+    fig, ax = plt.subplots(figsize=(6.2, 2.7))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 4.6)
+    ax.axis("off")
+    ax.add_patch(FancyBboxPatch((1.0, 0.4), 8.0, 3.8, boxstyle="round,pad=0,rounding_size=0.2",
+                                fc="#3a3a3a", ec=C[0], lw=0.8))
+    ax.add_patch(Rectangle((2.8, 1.25), 4.4, 2.1, fc="#e9f1f4", ec="#9fb8c2", lw=0.8))
+    # 上方導線架與 LED、下方導線架與光電晶體
+    ax.add_patch(Rectangle((0.2, 3.35), 5.4, 0.22, fc=METAL_C, ec=C[0], lw=0.6))
+    ax.add_patch(Rectangle((4.4, 1.03), 5.4, 0.22, fc=METAL_C, ec=C[0], lw=0.6))
+    ax.add_patch(Rectangle((4.3, 3.0), 0.9, 0.35, fc="#8b3a1e", ec=C[0], lw=0.6))
+    ax.add_patch(Rectangle((4.6, 1.25), 1.3, 0.3, fc="#5b6b8a", ec=C[0], lw=0.6))
+    for dx in (-0.25, 0.1, 0.45):
+        ax.annotate("", xy=(4.95 + dx, 1.62), xytext=(4.75 + dx, 2.92),
+                    arrowprops=dict(arrowstyle="-|>", color=C[1], lw=1.0, mutation_scale=9))
+    ax.annotate("", xy=(7.6, 3.0), xytext=(7.6, 1.6), arrowprops=dict(arrowstyle="<->", color=C[0], lw=0.8))
+    ax.text(7.75, 2.3, "隔離距離\n(DTI)", fontsize=8, va="center", color="#f2f2f2", linespacing=1.2)
+    lab = dict(fontsize=8, arrowprops=dict(arrowstyle="-", color="#777", lw=0.6))
+    ax.annotate("LED 晶片(紅外線)", xy=(4.7, 3.2), xytext=(0.0, 4.45), **lab)
+    ax.annotate("光電晶體晶片", xy=(5.3, 1.35), xytext=(6.4, 0.05), **lab)
+    ax.annotate("透明絕緣膠", xy=(3.2, 2.2), xytext=(2.3, 0.05), **lab)
+    ax.annotate("輸入側導線架", xy=(0.6, 3.4), xytext=(0.0, 0.05), **lab)
+    ax.annotate("黑色環氧樹脂(擋外部光)", xy=(8.6, 3.9), xytext=(6.3, 4.45), **lab)
+    ax.text(8.0, 0.65, "輸出側導線架", fontsize=7.5, color="#ddd", ha="center")
+    save(fig, "o_structure")
+
+
+METAL_C = "#c9cdd1"
+
+
+def o_ctr():
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7))
+    If = np.logspace(-1, 1.7, 300)
+    ctr = 1.0 / (1 + (0.9 / If) ** 1.1) / (1 + (If / 40) ** 0.9)
+    ctr /= ctr[np.argmin(np.abs(If - 5))]
+    ax = axs[0]
+    ax.semilogx(If, ctr, color=C[0], lw=1.7)
+    ax.set_xlabel("順向電流 $I_F$ (mA)")
+    ax.set_ylabel("相對 CTR($I_F$ = 5 mA 為 1)")
+    ax.set_ylim(0, 1.3)
+    ax.set_title("(a) CTR 與 $I_F$", fontsize=9.5, loc="left")
+    T = np.linspace(-40, 100, 200)
+    ax = axs[1]
+    ct = 1 - 3e-5 * (T - 15) ** 2 - 4e-5 * np.maximum(T - 15, 0) ** 2
+    ax.plot(T, ct / (1 - 3e-5 * 100 - 4e-5 * 100), color=C[0], lw=1.7)
+    ax.set_xlabel("環境溫度 (°C)")
+    ax.set_ylabel("相對 CTR(25 °C 為 1)")
+    ax.set_ylim(0.4, 1.2)
+    ax.set_title("(b) CTR 與溫度", fontsize=9.5, loc="left")
+    fig.subplots_adjust(wspace=0.38)
+    save(fig, "o_ctr")
+
+
+def o_aging():
+    fig, ax = plt.subplots(figsize=(6.0, 2.5))
+    t = np.logspace(1, 5, 300)
+    for i, (lab, k) in enumerate([("$I_F$ = 5 mA, 40 °C", 0.012), ("$I_F$ = 10 mA, 70 °C", 0.04),
+                                   ("$I_F$ = 20 mA, 100 °C", 0.11)]):
+        ax.semilogx(t, 100 * (1 - k * np.log10(t / 10) ** 1.6), color=C[i], ls=LS[i], lw=1.6, label=lab)
+    ax.axvline(8760 * 10, color="#999", lw=0.8, ls=":")
+    ax.text(8760 * 10 * 0.9, 52, "約 10 年", ha="right", fontsize=8, color="#555")
+    ax.set_xlabel("通電時間 (h)")
+    ax.set_ylabel("CTR 相對初始值 (%)")
+    ax.set_ylim(50, 105)
+    ax.legend(loc="lower left", frameon=False, fontsize=8)
+    save(fig, "o_aging")
+
+
+def o_speed():
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw=dict(width_ratios=[1.25, 1]))
+    ax = axs[0]
+    t = np.linspace(0, 100, 1000)
+    vin = ((t > 10) & (t < 55)).astype(float)
+    tau_r, tau_f, td = 3.0, 9.0, 2.0
+    vo = np.ones_like(t)
+    on = (t > 10 + td) & (t < 55 + td)
+    vo[on] = np.exp(-(t[on] - 10 - td) / tau_r)
+    off = t >= 55 + td
+    vo[off] = 1 - (1 - np.exp(-(55 - 10) / tau_r)) * np.exp(-(t[off] - 55 - td) / tau_f)
+    ax.plot(t, vin * 0.8 + 1.4, color=C[1], lw=1.4)
+    ax.plot(t, vo, color=C[0], lw=1.6)
+    ax.text(60, 2.0, "輸入 $I_F$", fontsize=8, color=C[1])
+    ax.text(2, 1.08, "輸出 $V_{CE}$(上拉)", fontsize=8)
+    ax.annotate("", xy=(55, -0.12), xytext=(85, -0.12), arrowprops=dict(arrowstyle="<->", lw=0.7, color="#555"))
+    ax.text(70, -0.2, "關斷慢", ha="center", va="top", fontsize=8, color="#555")
+    ax.set_ylim(-0.55, 2.35)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_xlabel("時間")
+    ax.set_title("(a) 開關波形(示意)", fontsize=9.5, loc="left")
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax = axs[1]
+    RL = np.logspace(2, 4.3, 100)
+    ax.loglog(RL / 1e3, 0.004 * RL, color=C[0], lw=1.6, label="下降時間 $t_f$")
+    ax.loglog(RL / 1e3, 0.0016 * RL + 1.5, color=C[1], ls="--", lw=1.6, label="上升時間 $t_r$")
+    ax.set_xlabel("負載電阻 $R_L$ (kΩ)")
+    ax.set_ylabel("時間 (µs)")
+    ax.set_title("(b) 速度與 $R_L$(示意)", fontsize=9.5, loc="left")
+    ax.legend(loc="upper left", frameon=False, fontsize=8)
+    fig.subplots_adjust(wspace=0.32)
+    save(fig, "o_speed")
+
+
+def o_circuits():
+    """(a) 24 V 數位輸入隔離、(b) TL431 + 光耦合器的回授。"""
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("24 V 輸入", loc="left"))
+        d.add(elm.ResistorIEC().right().label("4.7 kΩ"))
+        d.add(elm.Line().right().length(0.9))
+        a = d.add(elm.Dot())
+        o = d.add(elm.Optocoupler().anchor("anode").at((a.center[0] + 1.7, a.center[1])))
+        d.add(elm.Line().at(a.center).to(o.anode))
+        d.add(elm.Diode().down().reverse().at(a.center).toy(o.cathode).label("反向\n保護", loc="bottom"))
+        b = d.add(elm.Dot().at((a.center[0], o.cathode[1])))
+        d.add(elm.Line().at(b.center).to(o.cathode))
+        d.add(elm.Line().left().at(b.center).tox(0))
+        d.add(elm.Dot(open=True).label("COM", loc="left"))
+        d.add(elm.Line().up().at(o.collector).length(0.6))
+        c = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().up().label("$R_L$ 4.7 kΩ", loc="bottom"))
+        d.add(elm.Vdd().label("3.3 V"))
+        d.add(elm.Line().right().at(c.center).length(1.4))
+        d.add(elm.Dot(open=True).label("MCU", loc="right"))
+        d.add(elm.Line().down().at(o.emitter).length(0.5))
+        d.add(elm.Ground())
+    save_sd(d, "o_input")
+    with schemdraw.Drawing(show=False) as d:
+        d.config(unit=2.0)
+        d.add(elm.Dot(open=True).label("$V_{out}$", loc="left"))
+        d.add(elm.Line().right().length(1.0))
+        top = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().right().length(1.8).label("$R_{LED}$"))
+        n1 = d.add(elm.Dot())
+        o = d.add(elm.Optocoupler().anchor("anode").at((n1.center[0] + 1.6, n1.center[1])))
+        d.add(elm.Line().at(n1.center).to(o.anode))
+        d.add(elm.ResistorIEC().down().at(n1.center).toy(o.cathode).label("$R_{bias}$", loc="bottom"))
+        n2 = d.add(elm.Dot())
+        d.add(elm.Line().at(n2.center).to(o.cathode))
+        d.add(elm.Line().down().at(n2.center).length(0.6))
+        k = d.add(elm.Zener().down().reverse().label("TL431", loc="bottom", ofst=0.6))
+        g = d.add(elm.Dot())
+        d.add(elm.Line().left().tox(top.center[0]))
+        gb = d.add(elm.Dot())
+        d.add(elm.Ground())
+        d.add(elm.ResistorIEC().down().at(top.center).length(2.4).label("$R_1$", loc="bottom"))
+        r = d.add(elm.Dot())
+        d.add(elm.ResistorIEC().down().toy(gb.center).label("$R_2$", loc="bottom"))
+        ky = (k.start[1] + k.end[1]) / 2
+        d.add(elm.Line().right().at(r.center).tox(k.start[0] - 0.35))
+        d.add(elm.Line().at((k.start[0] - 0.35, r.center[1])).to((k.start[0] - 0.35, ky)))
+        d.add(elm.Line().at((k.start[0] - 0.35, ky)).to((k.start[0] - 0.12, ky)))
+        d.add(elm.Line().up().at(o.collector).length(0.6))
+        d.add(elm.Dot(open=True).label("控制 IC 的 FB 腳", loc="right"))
+        d.add(elm.Line().down().at(o.emitter).length(0.5))
+        d.add(elm.Ground().label("一次側地", loc="right"))
+    save_sd(d, "o_fb")
+
+
 def f_parts():
     parts.f_parts(save)
 
@@ -1199,7 +1387,8 @@ ALL = [r_symbols, r_parts, r_colorcode, r_divider_led, r_temp, r_derating,
        l_circuits, l_buck_wave, l_lc_lpf,
        s_symbols, s_parts, s_waves, s_vi, s_response, s_ppp, s_circuits,
        f_symbols, f_parts, f_tcc, f_arc, f_pptc, f_circuits,
-       x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter]
+       x_parts, x_position, x_noise, x_impedance, x_selfheal, x_discharge, x_filter,
+       o_parts, o_symbols, o_structure, o_ctr, o_aging, o_speed, o_circuits]
 
 
 def main():

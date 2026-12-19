@@ -1,0 +1,160 @@
+<section class="chapter" data-title="光耦合器" data-en="OPTOCOUPLER">
+
+<p class="lead">光耦合器把一顆 LED 和一顆光感測元件封在同一個包裝裡。輸入端的電流讓 LED 發光,光穿過中間的透明絕緣層,打在輸出端的感測元件上,讓它導通。兩邊之間只有光,沒有導線,所以可以把訊號從一個電路傳到另一個電位完全不同的電路,這叫隔離 (Isolation)。</p>
+
+<h2 id="o-symbol">符號與外觀</h2>
+<figure>
+  <img class="w80" src="build/fig/o_symbols.svg">
+  <figcaption>圖 7-1 光耦合器的電路符號。左側是 LED,右側是光感測元件,中間的箭號代表光,外框代表同一個包裝。</figcaption>
+</figure>
+<p>符號的左半邊永遠是一顆 LED,右半邊依輸出種類不同:最常見的是光電晶體,有些型號把基極也拉出來成為第六支腳;驅動交流負載的型號,輸出是光 TRIAC。另外還有輸出是光二極體加放大電路的高速型、輸出是 MOSFET 的光 MOS 繼電器等,後面的種類比較會整理。</p>
+<figure>
+  <img class="w80" src="build/fig/o_parts.svg">
+  <figcaption>圖 7-2 常見光耦合器的封裝(示意,非等比例)。</figcaption>
+</figure>
+<p>最常見的是 4 腳的 DIP 或 SOP 封裝,外觀就是一顆黑色小 IC,例如 PC817 這類。1、2 腳是 LED 的陽極和陰極,3、4 腳是光電晶體的射極和集極,輸入在一邊、輸出在另一邊,中間的塑膠本體就是隔離。6 腳的 DIP 多出基極腳和一支空腳,4N35 是代表型號。高速和閘極驅動用的型號常做成寬體 SO-8 或更長的封裝,目的是把兩側引腳拉得更開。實物照片見照片 7-1。</p>
+
+<figure class="photos"><div class="grid">
+<div><img src="photos/o_4n35.jpg"><span>ATX 電源板上的 4N35</span></div>
+<div><img src="photos/o_cnx82.jpg"><span>筆電電源上的 CNX82A</span></div>
+<div><img src="photos/o_4n25.jpg"><span>4N25(DIP-6)</span></div>
+<div><img src="photos/o_cqy.jpg"><span>CQY80NG</span></div>
+<div><img src="photos/o_open.jpg"><span>拆開的 4N25,可見內部導線架</span></div>
+<div><img src="photos/o_dip8.jpg"><span>DIP-8 封裝的光耦合器</span></div>
+<div><img src="photos/o_mos.jpg"><span>MOSFET 輸出的光耦合器(原型品)</span></div>
+<div><img src="photos/o_thy.jpg"><span>大電流光閘流體模組</span></div>
+</div><figcaption>照片 7-1 光耦合器的實物</figcaption></figure>
+
+<h2 id="o-principle">工作原理</h2>
+<figure>
+  <img class="w80" src="build/fig/o_structure.svg">
+  <figcaption>圖 7-3 光耦合器的內部構造(對向式,示意)。</figcaption>
+</figure>
+<p>輸入側的 LED 多半是砷化鎵紅外線 LED,波長約 850 ~ 950 nm,順向電壓約 1.2 V,比可見光 LED 低。輸出側的光電晶體是一顆基極面積做得很大的 NPN 電晶體,沒有接基極線,改由光照產生基極電流:光子打進基極–集極接面,產生電子電洞對,形成光電流,這個光電流再被電晶體本身的電流增益放大,成為集極電流。</p>
+<p>兩顆晶片分別黏在兩組導線架上,面對面擺放,中間填透明的絕緣膠,外面再包一層黑色環氧樹脂擋住外部光線。輸入和輸出之間的絕緣強度主要由兩件事決定:晶片之間透明絕緣層的厚度,稱為內部絕緣距離 (DTI, Distance Through Insulation);以及封裝外部兩側引腳之間的距離。另一種構造是兩顆晶片並排在同一平面,靠內部反射把光導過去,絕緣距離比較好控制,但耦合效率較低。</p>
+
+<h2 id="o-ctr">電流傳輸比 (CTR)</h2>
+<p>光耦合器最重要的參數是電流傳輸比 (CTR, Current Transfer Ratio):輸出集極電流和輸入 LED 電流的比值,用百分比表示。</p>
+<div class="formula">CTR = <i>I</i><sub>C</sub> / <i>I</i><sub>F</sub> × 100%
+  <span class="note">I<sub>C</sub>:輸出集極電流;I<sub>F</sub>:LED 順向電流;在指定的 V<sub>CE</sub> 下量測</span></div>
+<p>CTR 不是一個準確的數字。同一型號的 CTR 範圍常常差到四倍以上,所以廠商會分等級出貨,例如 PC817 這類常見產品,型號後綴 A、B、C、D 分別代表 80 ~ 160%、130 ~ 260%、200 ~ 400%、300 ~ 600% 左右的範圍,實際值以各廠 datasheet 為準。設計時只能拿範圍的下限來算。</p>
+<figure>
+  <img class="w90" src="build/fig/o_ctr.svg">
+  <figcaption>圖 7-4 CTR 隨 LED 電流和溫度的變化(示意)。</figcaption>
+</figure>
+<p>CTR 還會隨工作條件變。LED 電流太小時,光電晶體的增益低,CTR 下降;電流太大時,LED 的發光效率和電晶體增益都下降,CTR 也會變低。多數光耦合器在幾 mA 到十幾 mA 之間 CTR 最高。溫度方面,LED 的發光效率隨溫度上升而下降,電晶體增益則上升,兩者相抵後,CTR 在室溫附近最高,高溫時明顯下降。</p>
+<h3>老化</h3>
+<p>LED 的發光效率會隨使用時間衰退,CTR 跟著下降。衰退速度和 LED 電流、溫度都有關:電流越大、溫度越高,衰退越快。小電流、常溫下使用十年,可能只掉一成;大電流、高溫下可能掉一半以上。這是光耦合器壽命的主要限制,也是設計時一定要留餘量的原因。</p>
+<figure>
+  <img class="w75" src="build/fig/o_aging.svg">
+  <figcaption>圖 7-5 CTR 隨通電時間的衰退(示意)。實際曲線依型號和廠商資料而定。</figcaption>
+</figure>
+
+<h2 id="o-speed">開關速度</h2>
+<p>電晶體輸出的光耦合器不快。光電晶體的基極面積很大,集極–基極接面的電容也大,而且基極沒有接出來,電晶體關斷時基極裡的電荷只能靠自己慢慢消散。再加上米勒效應,輸出電壓變化時這個電容被放大,所以關斷特別慢。</p>
+<figure>
+  <img class="w100" src="build/fig/o_speed.svg">
+  <figcaption>圖 7-6 電晶體輸出光耦合器的開關波形與負載電阻的影響(示意)。</figcaption>
+</figure>
+<p>速度和輸出端的負載電阻 R<sub>L</sub> 關係很大。R<sub>L</sub> 越大,米勒電容的充放電時間常數越長,上升和下降時間大致和 R<sub>L</sub> 成正比。R<sub>L</sub> 100 Ω 時可能只要幾 µs,換成 10 kΩ 就變成幾十 µs。要提高速度,可以減小 R<sub>L</sub>(但需要更大的 CTR 才能飽和)、在 6 腳型號的基極和射極之間接一顆電阻幫助放電(代價是 CTR 下降),或直接改用高速型光耦合器。一般電晶體輸出的光耦合器適合幾 kHz 到幾十 kHz 以下的訊號。</p>
+
+<h2 id="o-param">datasheet 上的參數</h2>
+<table>
+  <caption>表 7-1 光耦合器的主要參數</caption>
+  <thead><tr><th>參數</th><th>意義</th><th>注意事項</th></tr></thead>
+  <tbody>
+    <tr><td>I<sub>F</sub></td><td>LED 順向電流,含最大值</td><td>工作點通常取 1 ~ 10 mA</td></tr>
+    <tr><td>V<sub>F</sub></td><td>LED 順向電壓,約 1.2 V</td><td>隨溫度下降;計算限流電阻時用</td></tr>
+    <tr><td>V<sub>R</sub></td><td>LED 反向耐壓</td><td>只有約 5 ~ 6 V,反接很容易壞</td></tr>
+    <tr><td>CTR</td><td>電流傳輸比</td><td>看最小值、量測條件 (I<sub>F</sub>, V<sub>CE</sub>) 和分級</td></tr>
+    <tr><td>V<sub>CE(sat)</sub></td><td>輸出飽和壓降</td><td>約 0.1 ~ 0.4 V,接邏輯電路時要看</td></tr>
+    <tr><td>I<sub>CEO</sub></td><td>暗電流:LED 不亮時的輸出漏電流</td><td>高溫時增加,接高阻抗電路要注意</td></tr>
+    <tr><td>t<sub>r</sub> / t<sub>f</sub></td><td>上升 / 下降時間</td><td>只在 datasheet 指定的 R<sub>L</sub> 下成立</td></tr>
+    <tr><td>V<sub>iso</sub></td><td>隔離耐壓,例如 5000 V<sub>rms</sub> 1 min</td><td>是短時間的耐壓試驗值,不是工作電壓</td></tr>
+    <tr><td>V<sub>IORM</sub></td><td>可長期施加的隔離工作電壓(峰值)</td><td>長期使用看這個</td></tr>
+    <tr><td>CMTI</td><td>共模暫態耐受度,單位 kV/µs</td><td>兩側地電位快速跳動時不誤動作的能力</td></tr>
+  </tbody>
+</table>
+<p>隔離耐壓 V<sub>iso</sub> 和隔離工作電壓 V<sub>IORM</sub> 是不同的東西。前者是出廠時加一分鐘的高壓,確認絕緣沒有缺陷;後者是元件在整個壽命期間可以一直承受的電壓。標 5000 V<sub>rms</sub> 的光耦合器,不代表可以長期跨在 5000 V 上。</p>
+<p>CMTI 在開關電源和馬達驅動中很重要。這些電路的兩側地之間,電壓可能以每微秒幾十千伏的速度跳動,這個跳動會經由內部兩顆晶片之間的寄生電容灌進輸出端,造成誤動作。高速和閘極驅動用的光耦合器會在晶片間加一層透明的遮蔽,提高 CMTI。</p>
+
+<h2 id="o-design">輸出端的設計</h2>
+<p>電晶體輸出的光耦合器最常用來傳開關訊號,讓輸出電晶體在「全導通(飽和)」和「全關」之間切換。設計步驟是:先決定 LED 電流,再用 CTR 最小值算出輸出端能保證的電流,最後選上拉電阻,讓這個電流足以把輸出拉到飽和。</p>
+<div class="formula"><i>R</i><sub>L</sub> ≥ <i>V</i><sub>CC</sub> / (CTR<sub>min</sub> × <i>I</i><sub>F</sub>)
+  <span class="note">CTR<sub>min</sub>:考慮分級下限、溫度與壽命衰退後的值</span></div>
+<p>R<sub>L</sub> 只能比這個值大,不能小。R<sub>L</sub> 太小,電晶體提供不了足夠的電流,輸出就停在中間電壓,接到邏輯電路時可能判讀錯誤。但 R<sub>L</sub> 越大,速度越慢,所以兩者之間要取捨。</p>
+<div class="box ex"><span class="t">算一次:3.3 V 微控制器的隔離輸入</span>
+<p>用 PC817A 類的光耦合器(CTR 80 ~ 160%)把一個訊號傳給 3.3 V 的微控制器,LED 由另一個 3.3 V 電路驅動。</p>
+<p>LED 限流電阻:目標 I<sub>F</sub> 約 5 mA,<i>R</i> = (3.3 − 1.2) / 5 mA ≈ 420 Ω,取 390 Ω,I<sub>F</sub> ≈ 5.4 mA。</p>
+<p>CTR 最小值:分級下限 80%,高溫降到約 0.8 倍,壽命衰退再留 0.5 倍,CTR<sub>min</sub> ≈ 80% × 0.8 × 0.5 = 32%。輸出能保證的電流約 5 mA × 0.32 = 1.6 mA。</p>
+<p>上拉電阻:<i>R</i><sub>L</sub> ≥ 3.3 V / 1.6 mA ≈ 2.1 kΩ,取 4.7 kΩ。輸出低電位時電流只需約 0.7 mA,飽和有足夠餘量。</p>
+<p>代價是速度:R<sub>L</sub> = 4.7 kΩ 時下降、上升時間大約幾十 µs,傳幾 kHz 的訊號沒問題,要傳 UART 115200 bps 就不夠了。</p></div>
+
+<h2 id="o-types">種類比較</h2>
+<table>
+  <caption>表 7-2 常見光耦合器比較(數值為典型範圍)</caption>
+  <thead><tr><th>種類</th><th>輸出元件</th><th>速度</th><th>特點</th><th>典型用途</th></tr></thead>
+  <tbody>
+    <tr><td>電晶體輸出</td><td>光電晶體</td><td>數 ~ 數十 kHz</td><td>便宜、CTR 中等</td><td>電源回授、數位輸入</td></tr>
+    <tr><td>達林頓輸出</td><td>光達林頓</td><td>數 kHz 以下</td><td>CTR 高(數百 ~ 數千 %);飽和壓降大、慢</td><td>小 LED 電流驅動</td></tr>
+    <tr><td>邏輯輸出(高速)</td><td>光二極體 + 放大電路</td><td>1 ~ 數十 Mbps</td><td>需要輸出側電源;輸出為邏輯準位</td><td>通訊介面、高速訊號</td></tr>
+    <tr><td>閘極驅動型</td><td>光二極體 + 推挽輸出</td><td>數百 ns 延遲</td><td>輸出峰值電流可達數 A;CMTI 高</td><td>IGBT、MOSFET 驅動</td></tr>
+    <tr><td>光 TRIAC</td><td>光控 TRIAC</td><td>市電頻率</td><td>有隨機觸發和零交越觸發兩類</td><td>驅動功率 TRIAC、交流負載</td></tr>
+    <tr><td>光 MOS 繼電器</td><td>光伏陣列 + MOSFET</td><td>ms 級</td><td>交直流皆可;無接點、無彈跳</td><td>取代小訊號繼電器</td></tr>
+  </tbody>
+</table>
+<p>光 TRIAC 的零交越型只在交流電壓過零附近才導通,可以減少電阻性負載開關時的突波和雜訊;但電感性負載的電流和電壓不同相,有時要改用隨機觸發型。光 MOS 繼電器的輸入 LED 照在一串小型光伏電池上,產生的電壓直接驅動 MOSFET 的閘極,輸出就像一個沒有機械接點的開關。</p>
+<p>另外有一類不用光的隔離元件,稱為數位隔離器,用晶片間的電容或微型變壓器傳訊號,速度快、沒有 LED 老化問題、耗電也低。新的設計中,高速數位訊號的隔離越來越多改用這類元件;光耦合器仍然在電源回授、低速介面和成本敏感的產品中大量使用。</p>
+
+<h2 id="o-app">典型應用電路</h2>
+
+<h3>(a) 數位輸入隔離</h3>
+<figure>
+  <img class="w60" src="build/fig/o_input.svg">
+  <figcaption>圖 7-7 24 V 數位輸入的隔離電路。</figcaption>
+</figure>
+<p>工業控制的輸入訊號常是 24 V,線路長、雜訊大,還可能接錯。光耦合器把現場的 24 V 和微控制器的 3.3 V 分開,現場那一側的地電位跳動或突波不會直接進到控制電路。LED 串一顆限流電阻:(24 − 1.2) V / 4.7 kΩ ≈ 4.9 mA。LED 兩端反向並一顆二極體,因為 LED 的反向耐壓只有幾伏,輸入接反時二極體導通,保護 LED。限流電阻的功耗是 24² / 4.7 kΩ ≈ 0.12 W 左右,要選足夠功率的電阻。</p>
+<h3>(b) 隔離電源的回授</h3>
+<figure>
+  <img class="w70" src="build/fig/o_fb.svg">
+  <figcaption>圖 7-8 光耦合器加 TL431 的隔離電源回授。左側為二次側,光耦合器的輸出接到一次側的控制 IC。</figcaption>
+</figure>
+<p>隔離型開關電源的控制 IC 在一次側,但要調整的是二次側的輸出電壓,這個資訊必須跨過隔離傳回去,最常用的就是光耦合器加 TL431。TL431 是一顆可調式並聯穩壓器,參考腳電壓約 2.5 V,由 R<sub>1</sub>、R<sub>2</sub> 分壓設定輸出電壓:</p>
+<div class="formula"><i>V</i><sub>out</sub> = <i>V</i><sub>ref</sub> × (1 + <i>R</i><sub>1</sub> / <i>R</i><sub>2</sub>)
+  <span class="note">V<sub>ref</sub>:TL431 的參考電壓,常見為 2.495 V</span></div>
+<p>輸出電壓稍微偏高,TL431 的參考腳電壓超過 2.5 V,它吸入更多電流,光耦合器的 LED 變亮,一次側的光電晶體導通得更深,把控制 IC 的回授腳電壓往下拉,控制 IC 就縮短開關的導通時間,輸出電壓回落。輸出偏低時則反過來。R<sub>bias</sub> 讓 TL431 在 LED 電流很小時仍有約 1 mA 的最小工作電流。</p>
+<p>這個迴路裡 CTR 是增益的一部分。CTR 隨溫度和壽命變化,迴路增益也跟著變,所以設計回授補償時要用 CTR 的整個範圍檢查穩定性。輸出 12 V、R<sub>2</sub> 取 10 kΩ 時,R<sub>1</sub> = 10 kΩ × (12 / 2.495 − 1) ≈ 38.1 kΩ,取 E96 系列的 38.3 kΩ,輸出約 12.05 V。</p>
+
+<h2 id="o-fail">失效模式</h2>
+<table style="break-inside:avoid">
+  <thead><tr><th>失效模式</th><th>原因</th><th>現象 / 後果</th></tr></thead>
+  <tbody>
+    <tr><td>CTR 衰退</td><td>LED 長期大電流、高溫</td><td>輸出無法飽和、邏輯判讀錯誤;回授增益下降</td></tr>
+    <tr><td>LED 開路</td><td>過電流、反向電壓擊穿</td><td>輸出永遠不導通;在電源回授中會讓輸出電壓失控上升</td></tr>
+    <tr><td>輸出電晶體擊穿</td><td>V<sub>CE</sub> 超過額定、突波</td><td>輸出常通或漏電</td></tr>
+    <tr><td>隔離失效</td><td>突波超過絕緣能力、長期過電壓</td><td>兩側短路,高壓竄到低壓側</td></tr>
+    <tr><td>誤動作</td><td>共模暫態太快 (CMTI 不足)、暗電流</td><td>無輸入時輸出有脈衝或漏電</td></tr>
+  </tbody>
+</table>
+<p>電源回授的光耦合器 LED 開路是很危險的失效:控制 IC 收不到「輸出太高」的訊號,會一直加大輸出,直到二次側元件燒毀。所以隔離電源通常另外設計一套獨立的過電壓保護,不只依賴回授迴路。</p>
+
+<h2 id="o-tips">設計時容易出錯的地方</h2>
+<div class="box warn"><span class="t">用 CTR 典型值設計</span>
+<p>CTR 範圍很寬,還會隨溫度和時間下降。用典型值或新品量到的值設計,幾年後在高溫環境就可能失效。要用分級下限,再乘上溫度和壽命的折減。</p></div>
+<div class="box warn"><span class="t">LED 電流開得太大</span>
+<p>加大 I<sub>F</sub> 看似可以換來更多餘量,但 LED 衰退速度也變快。常見做法是 I<sub>F</sub> 取在幾 mA 到 10 mA 左右,再選 CTR 等級高一點的料。</p></div>
+<p>LED 的反向耐壓只有幾伏。輸入端可能接反、或有交流和負突波時,要加反並聯二極體。</p>
+<p>上拉電阻太小,電晶體推不到飽和;太大,速度慢、暗電流造成的壓降也變大。依速度需求和 CTR 下限一起決定。</p>
+<p>6 腳型號的基極腳不要空著拉長線,它是高阻抗節點,容易拾取雜訊。不用時就不要接,或接電阻到射極。</p>
+<p>隔離要從電路板開始。光耦合器下方不要有銅箔或走線跨過兩側,兩側之間的距離不應比元件本身的引腳距離小;需要更長的距離時,可以在元件下方開槽。</p>
+
+<div class="cheat"><div class="t">本章公式整理</div>
+<table><tbody>
+  <tr><td>電流傳輸比</td><td>CTR = I<sub>C</sub> / I<sub>F</sub> × 100%</td></tr>
+  <tr><td>LED 限流電阻</td><td>R = (V<sub>in</sub> − V<sub>F</sub>) / I<sub>F</sub></td></tr>
+  <tr><td>設計用 CTR</td><td>CTR<sub>min</sub> = 分級下限 × 溫度係數 × 壽命係數</td></tr>
+  <tr><td>上拉電阻</td><td>R<sub>L</sub> ≥ V<sub>CC</sub> / (CTR<sub>min</sub> × I<sub>F</sub>)</td></tr>
+  <tr><td>TL431 輸出設定</td><td>V<sub>out</sub> = V<sub>ref</sub> × (1 + R<sub>1</sub> / R<sub>2</sub>)</td></tr>
+</tbody></table></div>
+
+</section>

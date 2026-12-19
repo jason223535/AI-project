@@ -250,5 +250,53 @@
   "artist": "J. C. Barros",
   "license": "CC BY 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Tek2445_PSU_board_01_(crop).jpg"
+ },
+ "o_open": {
+  "title": "File:Opto-isolator 4n25.jpg",
+  "artist": "Stefan Riepl (Quark48)",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Opto-isolator_4n25.jpg"
+ },
+ "o_4n35": {
+  "title": "File:CWT-300ATX-A - 4N35-92652.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CWT-300ATX-A_-_4N35-92652.jpg"
+ },
+ "o_cnx82": {
+  "title": "File:Laptop Acrobat Model NBD 486C, Type DXh2 - CNX82A on Power Supply Unit-4682.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Laptop_Acrobat_Model_NBD_486C,_Type_DXh2_-_CNX82A_on_Power_Supply_Unit-4682.jpg"
+ },
+ "o_4n25": {
+  "title": "File:ANT Nachrichtentechnik DBT-03 - Siemens 4N25-0022.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:ANT_Nachrichtentechnik_DBT-03_-_Siemens_4N25-0022.jpg"
+ },
+ "o_cqy": {
+  "title": "File:Telefunken CQY80NG-0489.jpg",
+  "artist": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Telefunken_CQY80NG-0489.jpg"
+ },
+ "o_dip8": {
+  "title": "File:Opto-isolator (aka).jpg",
+  "artist": "André Karwath aka Aka",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Opto-isolator_(aka).jpg"
+ },
+ "o_mos": {
+  "title": "File:5П6 прототип МДП-оптрона, Протон Орёл 1994 (01).jpg",
+  "artist": "155LA3",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:5%D0%9F6_%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D1%82%D0%B8%D0%BF_%D0%9C%D0%94%D0%9F-%D0%BE%D0%BF%D1%82%D1%80%D0%BE%D0%BD%D0%B0,_%D0%9F%D1%80%D0%BE%D1%82%D0%BE%D0%BD_%D0%9E%D1%80%D1%91%D0%BB_1994_(01).jpg"
+ },
+ "o_thy": {
+  "title": "File:ТО-6,3-7 оптотиристор, Оптрон Ставрополь 1979 (01).jpg",
+  "artist": "155LA3",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A2%D0%9E-6,3-7_%D0%BE%D0%BF%D1%82%D0%BE%D1%82%D0%B8%D1%80%D0%B8%D1%81%D1%82%D0%BE%D1%80,_%D0%9E%D0%BF%D1%82%D1%80%D0%BE%D0%BD_%D0%A1%D1%82%D0%B0%D0%B2%D1%80%D0%BE%D0%BF%D0%BE%D0%BB%D1%8C_1979_(01).jpg"
  }
 }
