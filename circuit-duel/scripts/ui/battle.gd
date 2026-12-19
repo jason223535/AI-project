@@ -6,7 +6,7 @@ signal retry
 signal to_workshop
 
 var engine := BattleEngine.new()
-var panels: Array[Dictionary] = []   # 每方 {hp_bar, hp_label, en_bar, en_label, status}
+var panels: Array[Dictionary] = []   # 每方 {hp_bar, hp_label, en_bar, en_label, status, views}
 var log_label: RichTextLabel
 var action_buttons: Array[Button] = []
 var result_box: HBoxContainer
@@ -91,6 +91,20 @@ func _fighter_panel(i: int) -> PanelContainer:
 			"  (backfire %d)" % w.stats.backfire if w.stats.backfire > 0 else ""])
 	gear.text = "\n".join(lines)
 	gear.add_theme_color_override("font_color", Color("#9aa3d6"))
+	# 兩把武器的迷你電路圖
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	vb.add_child(row)
+	d.views = []
+	for w in f.weapons:
+		var cv := CircuitView.new()
+		cv.compact = true
+		cv.interactive = false
+		cv.custom_minimum_size = Vector2(0, 70)
+		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.set_circuit(w.parts)
+		row.add_child(cv)
+		d.views.append(cv)
 	panels.append(d)
 	return p
 
@@ -129,6 +143,7 @@ func _on_action(k: int) -> void:
 	busy = true
 	_refresh()
 	var start := engine.messages.size()
+	_flash(0, k)
 	engine.do_action(0, k)
 	_flush(start)
 	_refresh()
@@ -137,7 +152,10 @@ func _on_action(k: int) -> void:
 		start = engine.messages.size()
 		engine.start_turn(1)
 		if engine.winner == BattleEngine.Result.NONE:
-			engine.do_action(1, engine.ai_choose(1))
+			var ai_act := engine.ai_choose(1)
+			if engine.why_not(1, ai_act) == "":
+				_flash(1, ai_act)
+			engine.do_action(1, ai_act)
 		if engine.winner == BattleEngine.Result.NONE:
 			engine.turn += 1
 			engine.start_turn(0)
@@ -146,6 +164,16 @@ func _on_action(k: int) -> void:
 	_refresh()
 	if engine.winner != BattleEngine.Result.NONE:
 		_show_result()
+
+
+## 開火時讓該武器的電路圖閃一下。
+func _flash(idx: int, act: int) -> void:
+	var views: Array = panels[idx].views
+	if act >= views.size() or engine.why_not(idx, act) != "":
+		return
+	var cv: CircuitView = views[act]
+	cv.modulate = Color(2.2, 2.2, 1.6)
+	create_tween().tween_property(cv, "modulate", Color.WHITE, 0.45)
 
 
 func _flush(from: int) -> void:

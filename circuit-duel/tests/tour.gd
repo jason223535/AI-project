@@ -27,7 +27,18 @@ func _ready() -> void:
 	await _shot("2_workshop")
 	ws._on_add("bat_24v")  # 超過預算 → 顯示提示
 	await _shot("3_workshop_budget")
+	ws._on_tab(1)
+	while not ws._parts().is_empty():
+		ws._on_remove(0)
+	ws._on_add("bat_24v")
+	ws._on_add("bat_9v")   # 33V / 2Ω = 16.5A → 過載
+	await _shot("3b_workshop_overload")
+	ws._on_save()
 
+	Game.weapons = [
+		{"name": "Needle", "parts": ["bat_9v", "bat_9v", "res_2", "diode", "led"]},
+		{"name": "Coil Gun", "parts": ["bat_9v", "inductor", "cap", "fuse"]},
+	]
 	main.show_battle()
 	await _frames(3)
 	var bt = main.current

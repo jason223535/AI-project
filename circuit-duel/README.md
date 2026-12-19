@@ -36,6 +36,7 @@ godot --path . res://tests/tour.tscn -- /path/to/output_dir
 | `scripts/battle_engine.gd` | 回合制規則 + AI（純邏輯，可測試） |
 | `scripts/game_state.gd` | Autoload `Game`：配裝、關卡、存檔 `user://save.json` |
 | `scripts/main.gd` | 畫面切換 + 觸控友善 Theme |
+| `scripts/ui/circuit_view.gd` | 電路圖繪製（IEC 60617 風格符號、電流光點動畫、過載火花），工坊與對戰共用 |
 | `scripts/ui/*.gd` | Menu / Workshop / Battle 畫面（全程式建立 UI） |
 | `tests/` | Headless 測試與截圖導覽 |
 | `docs/GDD.md` | 遊戲設計與上架 roadmap |

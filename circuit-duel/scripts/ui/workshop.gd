@@ -7,7 +7,7 @@ var weapons: Array = []      # 編輯中的副本，按 Save 才寫回 Game
 var sel := 0                 # 正在編輯第幾把武器
 var tab_buttons: Array[Button] = []
 var name_edit: LineEdit
-var slots_box: HBoxContainer
+var circuit_view: CircuitView
 var budget_label: Label
 var stats_label: RichTextLabel
 var msg_label: Label
@@ -84,13 +84,15 @@ func _ready() -> void:
 	name_edit.text_changed.connect(func(t): weapons[sel].name = t)
 	bench.add_child(name_edit)
 	var hint := Label.new()
-	hint.text = "Series circuit:  (+) -> slots -> (-)   ·   tap a slot to remove"
+	hint.text = "Series circuit  ·  tap a component to remove it"
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#9aa3d6"))
 	bench.add_child(hint)
-	slots_box = HBoxContainer.new()
-	slots_box.add_theme_constant_override("separation", 6)
-	bench.add_child(slots_box)
+	circuit_view = CircuitView.new()
+	circuit_view.custom_minimum_size = Vector2(0, 300)
+	circuit_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	circuit_view.part_clicked.connect(_on_remove)
+	bench.add_child(circuit_view)
 	budget_label = Label.new()
 	bench.add_child(budget_label)
 	msg_label = Label.new()
@@ -171,23 +173,8 @@ func _refresh() -> void:
 		tab_buttons[k].text = weapons[k].name
 	name_edit.text = weapons[sel].name
 
-	for c in slots_box.get_children():
-		c.queue_free()
 	var parts := _parts()
-	for i in Circuit.MAX_SLOTS:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, 96)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 17)
-		if i < parts.size():
-			var c := ComponentDB.get_item(parts[i])
-			b.text = "%s\n%s" % [c.name, c.short]
-			b.add_theme_color_override("font_color", Color(c.color))
-			b.pressed.connect(_on_remove.bind(i))
-		else:
-			b.text = "—"
-			b.disabled = true
-		slots_box.add_child(b)
+	circuit_view.set_circuit(parts)
 
 	var s := Circuit.analyze(parts)
 	budget_label.text = "Build points: %d / %d     Slots: %d / %d" % [s.cost, Circuit.BUDGET, parts.size(), Circuit.MAX_SLOTS]

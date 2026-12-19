@@ -103,5 +103,5 @@ Steam 整合：使用 GodotSteam (GDExtension) 做成就、Steam Cloud、排行�
 ## 8. 下一步建議（優先順序）
 1. 自己玩 30 分鐘，記下「最想改的 3 件事」
 2. 決定美術方向（建議：示波器綠 / PCB 綠底 + 元件 schematic symbol 作圖示）
-3. 做「電路圖視覺化」：工坊插槽改成真的畫出串聯線路、電流動畫 —— 這是截圖與宣傳的賣相關鍵
+3. ~~電路圖視覺化~~（已完成：`CircuitView`）→ 下一步可加開火時電流沿走線衝向 OUTPUT 的動畫、音效
 4. 開 Steam 開發者帳號並準備 Coming Soon 頁面（越早開越早累積 wishlist）
