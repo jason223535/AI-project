@@ -37,6 +37,22 @@ godot --headless --path . -s tests/export_sfx.gd -- /path/to/output_dir
 godot --path . res://tests/tour.tscn -- /path/to/output_dir
 ```
 
+## 多語系
+
+- 程式碼裡寫英文，顯示前經過 `I18n.t()`；譯文在 `scripts/i18n.gd` 的 `ZH_TW` 對照表。第一次啟動依系統語系選預設語言，主選單「Language / 語言」可切換。
+- `tests/run_tests.gd` 會檢查每個 `I18n.t("...")` 字串和元件、場地名稱都有中文，漏翻會 FAIL。
+- 新增或修改中文後要重新裁剪字型（Godot 內建字型和網頁版都沒有中文字）：
+
+```bash
+pip install fonttools
+```
+
+```bash
+python3 tools/build_font.py /path/to/NotoSansTC-Medium.ttf
+```
+
+原始字型從 Google Fonts 下載 Noto Sans TC。玩家自己輸入的中文武器名若有字型裡沒收的字：桌機、手機會用系統字型補，網頁版可能顯示方框。
+
 ## 網頁版（直接在瀏覽器用鍵盤玩）
 
 ```bash
@@ -79,6 +95,9 @@ python3 tools/package_web.py build/web dist/web
 | `scripts/audio/sfx.gd` | Autoload `Sfx`：播放器池、所有按鈕自動 click 音 |
 | `scripts/game_state.gd` | Autoload `Game`：9 關資料（敵人、場地、AI 風格）、元件解鎖、存檔 `user://save.json` |
 | `scripts/main.gd` | 畫面切換 + 觸控友善 Theme |
+| `scripts/i18n.gd` | 多語系（English / 繁體中文）：`I18n.t("英文原文")` 查表，選單可切換，存進存檔 |
+| `assets/fonts/` | 裁剪過的 Noto Sans TC（91 KB，SIL OFL 1.1），中英文共用 |
+| `tools/build_font.py` | 掃描程式字串重新裁剪字型（新增翻譯後要重跑） |
 | `scripts/ui/circuit_view.gd` | 電路圖繪製（IEC 60617 風格符號、電流光點動畫、過載火花），工坊與對戰 HUD 共用 |
 | `scripts/ui/*.gd` | Menu / Workshop / Stage Select 畫面（全程式建立 UI） |
 | `tests/` | Headless 測試與截圖導覽 |

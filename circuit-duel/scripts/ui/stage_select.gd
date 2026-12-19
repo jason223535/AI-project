@@ -18,13 +18,13 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	root.add_child(header)
 	var title := Label.new()
-	title.text = "STAGE SELECT"
+	title.text = I18n.t("STAGE SELECT")
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color("#ffd23f"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var bk := Button.new()
-	bk.text = "Back"
+	bk.text = I18n.t("Back")
 	bk.custom_minimum_size = Vector2(120, 56)
 	bk.pressed.connect(func(): back.emit())
 	header.add_child(bk)
@@ -41,7 +41,7 @@ func _ready() -> void:
 		cols.add_child(col)
 		var L := ArenaLayouts.get_layout(a)
 		var head := Label.new()
-		head.text = L.name
+		head.text = I18n.t(L.name)
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		head.add_theme_color_override("font_color", Color(L.edge))
 		head.add_theme_font_size_override("font_size", 24)
@@ -56,8 +56,8 @@ func _ready() -> void:
 	var locked: Array = []
 	for id in Game.UNLOCKS:
 		if not Game.is_unlocked(id):
-			locked.append("%s (stage %d)" % [ComponentDB.get_item(id).name, Game.UNLOCKS[id]])
-	tip.text = "All components unlocked." if locked.is_empty() else "Clear stages to unlock: " + ", ".join(locked)
+			locked.append(I18n.t("%s (stage %d)") % [I18n.t(ComponentDB.get_item(id).name), Game.UNLOCKS[id]])
+	tip.text = I18n.t("All components unlocked.") if locked.is_empty() else I18n.t("Clear stages to unlock: ") + ", ".join(locked)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.add_theme_font_size_override("font_size", 16)
 	tip.add_theme_color_override("font_color", Color("#9aa3d6"))
@@ -71,10 +71,10 @@ func _card(i: int, st: Dictionary) -> Button:
 	var boss: bool = st.get("boss", false)
 	var status := ""
 	if i < Game.cleared:
-		status = "CLEARED"
+		status = I18n.t("CLEARED")
 	elif not Game.stage_unlocked(i):
-		status = "LOCKED"
-	b.text = "%d%s\n%s\n%s" % [i + 1, "  BOSS" if boss else "", st.name if Game.stage_unlocked(i) else "???", status]
+		status = I18n.t("LOCKED")
+	b.text = "%d%s\n%s\n%s" % [i + 1, "  " + I18n.t("BOSS") if boss else "", st.name if Game.stage_unlocked(i) else "???", status]
 	b.disabled = not Game.stage_unlocked(i)
 	if not b.disabled:
 		b.add_theme_color_override("font_color", Color(st.color))

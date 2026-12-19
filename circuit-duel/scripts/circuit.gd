@@ -43,11 +43,11 @@ static func analyze(parts: Array) -> Dictionary:
 
 	var errors: Array[String] = []
 	if v <= 0.0:
-		errors.append("No power source")
+		errors.append(I18n.t("No power source"))
 	if parts.size() > MAX_SLOTS:
-		errors.append("Too many parts (max %d)" % MAX_SLOTS)
+		errors.append(I18n.t("Too many parts (max %d)") % MAX_SLOTS)
 	if cost > BUDGET:
-		errors.append("Over budget (%d/%d)" % [cost, BUDGET])
+		errors.append(I18n.t("Over budget (%d/%d)") % [cost, BUDGET])
 
 	var i := v / r
 	var overload := i > i_max

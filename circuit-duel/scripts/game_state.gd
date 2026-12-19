@@ -3,6 +3,7 @@ extends Node
 ## Steam 版之後可在此接 Steam Cloud / 成就；手機版同一份存檔格式。
 
 const SAVE_PATH := "user://save.json"
+const FONT_PATH := "res://assets/fonts/NotoSansTC-Game.ttf"
 
 ## 9 關，3 個場地各 3 關，每場地最後一關是 Boss（hp 倍率）。
 ## ai = 難度 0~1；style = AI 個性（見 AIController）
@@ -76,8 +77,23 @@ var sound_on := true
 
 
 func _ready() -> void:
+	_setup_font()
 	load_game()
 	Sfx.set_enabled(sound_on)
+
+
+## 全域字型：裁剪過的 Noto Sans TC（中英文共用）。project.godot 的 gui/theme/custom_font 也指向它。
+## 桌機/手機另外以系統 CJK 字型補字（玩家自己輸入的罕見字）；網頁版沒有系統字型可用。
+func _setup_font() -> void:
+	var f: Font = load(FONT_PATH)
+	if f == null:
+		return
+	if not OS.has_feature("web"):
+		var sys := SystemFont.new()
+		sys.font_names = PackedStringArray(["Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC",
+			"Heiti TC", "Noto Sans TC", "Droid Sans Fallback", "sans-serif"])
+		f.fallbacks = [sys]
+	ThemeDB.fallback_font = f
 
 
 func default_weapons() -> Array:
@@ -114,7 +130,8 @@ func stage_unlocked(i: int) -> bool:
 
 func stage_title(i: int) -> String:
 	var st: Dictionary = STAGES[i]
-	return "Stage %d%s - %s" % [i + 1, "  BOSS" if st.get("boss", false) else "", ArenaLayouts.get_layout(st.arena).name]
+	return "%s%s - %s" % [I18n.t("Stage %d") % (i + 1), "  " + I18n.t("BOSS") if st.get("boss", false) else "",
+		I18n.t(ArenaLayouts.get_layout(st.arena).name)]
 
 
 func all_cleared() -> bool:
@@ -127,13 +144,14 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared, "sound": sound_on}, "\t"))
+		"stage": stage, "cleared": cleared, "sound": sound_on, "lang": I18n.lang}, "\t"))
 
 
 func load_game() -> void:
 	weapons = default_weapons()
 	stage = 0
 	cleared = 0
+	I18n.lang = I18n.detect()
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
@@ -144,3 +162,6 @@ func load_game() -> void:
 	stage = int(data.get("stage", 0))
 	cleared = int(data.get("cleared", 0))
 	sound_on = bool(data.get("sound", true))
+	var lang := str(data.get("lang", I18n.lang))
+	if lang in I18n.LANGS:
+		I18n.lang = lang

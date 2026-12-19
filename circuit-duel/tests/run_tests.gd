@@ -37,7 +37,47 @@ func _init() -> void:
 		print("  %-45s V=%4.0f R=%3.0f I=%5.2f P=%6.1f dmg=%3d en=%2d backfire=%d" % [
 			str(parts), t.v, t.r, t.i, t.p, t.damage, t.energy, t.backfire])
 
+	_test_i18n()
 	print("\n%s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
 
+
+
+## 每個 I18n.t("...") 字串常值、元件名稱/說明/標籤、場地名稱都要有繁中翻譯。
+func _test_i18n() -> void:
+	print("== i18n ==")
+	var keys: Array = []
+	var re := RegEx.new()
+	re.compile('I18n\\.t\\("((?:[^"\\\\]|\\\\.)*)"\\)')
+	for path in _gd_files("res://scripts"):
+		if path.ends_with("i18n.gd"):   # 註解裡的用法範例
+			continue
+		for m in re.search_all(FileAccess.get_file_as_string(path)):
+			keys.append(m.get_string(1).c_unescape())
+	for id in ComponentDB.all_ids():
+		var c := ComponentDB.get_item(id)
+		keys.append_array([c.name, c.desc])
+		if not c.short.begins_with("+") and not c.short.ends_with("V") and not c.short.begins_with("x"):
+			keys.append(c.short)
+	for a in ArenaLayouts.LAYOUTS:
+		keys.append(ArenaLayouts.LAYOUTS[a].name)
+	var missing: Array = []
+	for k in keys:
+		if not I18n.ZH_TW.has(k) and not missing.has(k):
+			missing.append(k)
+	check(missing.is_empty(), "zh_TW covers %d strings (missing: %s)" % [keys.size(), missing])
+	I18n.lang = "zh_TW"
+	check(I18n.t("Workshop") == "工坊", "zh_TW lookup")
+	I18n.lang = "en"
+	check(I18n.t("Workshop") == "Workshop", "en passthrough")
+
+
+func _gd_files(dir: String) -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_gd_files(dir.path_join(d)))
+	return out

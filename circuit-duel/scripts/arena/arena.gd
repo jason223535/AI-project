@@ -86,7 +86,7 @@ func _countdown() -> void:
 				await get_tree().create_timer(1.1).timeout
 			continue
 		if word == "READY":
-			_banner.text = "READY"
+			_banner.text = I18n.t("READY")
 			await get_tree().create_timer(0.6).timeout
 			continue
 		_banner.text = word
@@ -94,7 +94,7 @@ func _countdown() -> void:
 		await get_tree().create_timer(0.45).timeout
 		if not is_inside_tree():
 			return
-	_banner.text = "FIGHT!"
+	_banner.text = I18n.t("FIGHT!")
 	Sfx.play("go", 1.0, -3.0, 0.0)
 	locked = false
 	await get_tree().create_timer(0.6).timeout
@@ -304,7 +304,7 @@ func _process(delta: float) -> void:
 			time_left = 0.0
 			var a := fighters[0].hp
 			var b := fighters[1].hp
-			_end(0 if a > b else (1 if b > a else -1), "TIME!")
+			_end(0 if a > b else (1 if b > a else -1), I18n.t("TIME!"))
 	_update_hud()
 	if Input.is_action_just_pressed("ui_cancel") and not cfg.get("sim", false):
 		menu_pressed.emit()
@@ -338,14 +338,14 @@ func _end(w: int, text: String) -> void:
 
 
 func _show_result(w: int) -> void:
-	_banner.text = "DRAW" if w < 0 else "%s WINS" % fighters[w].display_name
+	_banner.text = I18n.t("DRAW") if w < 0 else I18n.t("%s WINS") % fighters[w].display_name
 	if result_note != "" and w == 0:
 		_banner.text += "\n" + result_note
 	for c in _result_box.get_children():
 		c.queue_free()
 	var p1_won := w == 0
-	var opts := [["Next battle" if p1_won and cfg.get("mode") == "cpu" else "Rematch", func(): retry_pressed.emit()],
-		["Workshop", func(): workshop_pressed.emit()], ["Menu", func(): menu_pressed.emit()]]
+	var opts := [[I18n.t("Next battle") if p1_won and cfg.get("mode") == "cpu" else I18n.t("Rematch"), func(): retry_pressed.emit()],
+		[I18n.t("Workshop"), func(): workshop_pressed.emit()], [I18n.t("Menu"), func(): menu_pressed.emit()]]
 	for o in opts:
 		var b := Button.new()
 		b.text = o[0]
@@ -502,11 +502,11 @@ func _update_hud() -> void:
 			var s: Dictionary = f.weapons[k].stats
 			var ready := f.can_fire(k)
 			d.views[k].modulate = Color.WHITE if ready else Color(1, 1, 1, 0.4)
-			var state := "%d dmg" % s.damage
+			var state := I18n.t("%d dmg") % s.damage
 			if f.cooldowns[k] > 0.05:
 				state = "%.1fs" % f.cooldowns[k]
 			elif f.energy < s.energy:
-				state = "need %d en" % s.energy
+				state = I18n.t("need %d en") % s.energy
 			d.cds[k].text = "%s  ·  %s" % [f.weapons[k].name, state]
 
 
@@ -516,8 +516,8 @@ func _build_touch() -> void:
 	hud.add_child(layer)
 	var defs := [["p1_left", "<", 62, Color("#9aa3d6")], ["p1_right", ">", 62, Color("#9aa3d6")],
 		["p1_down", "v", 40, Color("#9aa3d6")],
-		["p1_jump", "JUMP", 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
-		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", "GUARD", 48, Color("#9ad7ff")]]
+		["p1_jump", I18n.t("JUMP"), 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
+		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", I18n.t("GUARD"), 48, Color("#9ad7ff")]]
 	for d in defs:
 		var b := TouchButton.new().make(d[0], d[1], d[2], d[3])
 		b.name = d[0]

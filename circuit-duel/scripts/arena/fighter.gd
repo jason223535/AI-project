@@ -219,7 +219,7 @@ func _fire(k: int) -> void:
 	if arena:
 		arena.spawn_bolt(self, s, muzzle(), Vector2(facing * clampf(520.0 + s.i_eff * 45.0, 520.0, 1150.0), spread))
 	if s.backfire > 0:
-		_self_damage(s.backfire, "ARC FLASH -%d")
+		_self_damage(s.backfire, I18n.t("ARC FLASH -%d"))
 		Sfx.play("crackle", 1.0, -3.0)
 		_rumble(0.6, 0.6, 0.2)
 		if arena:
@@ -261,7 +261,7 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 				arena.flash_screen(Color.WHITE, 0.18)
 	if arena:
 		var col := Color("#9ad7ff") if guarded else Color("#ffffff")
-		arena.effects.popup(position + Vector2(0, -110), "%d%s" % [roundi(dmg), " (guard)" if guarded else ""], col, 22 + mini(18, roundi(dmg / 3.0)))
+		arena.effects.popup(position + Vector2(0, -110), "%d%s" % [roundi(dmg), I18n.t(" (guard)") if guarded else ""], col, 22 + mini(18, roundi(dmg / 3.0)))
 		arena.shake(minf(12.0, 2.0 + dmg * 0.2))
 	if stats.tags.has("dot"):
 		burns.append({"dmg": maxf(1.0, roundf(stats.damage * DOT_RATIO)), "ticks": DOT_TICKS, "t": DOT_INTERVAL})
@@ -280,7 +280,7 @@ func _tick_burns(delta: float) -> void:
 		if b.t <= 0.0:
 			b.t = DOT_INTERVAL
 			b.ticks -= 1
-			_self_damage(b.dmg, "back-EMF -%d")
+			_self_damage(b.dmg, I18n.t("back-EMF -%d"))
 			Sfx.play("hum", 1.0, -8.0)
 			if arena:
 				arena.effects.burst(position + Vector2(0, -50), Color("#ac92ec"), 8, 160.0)

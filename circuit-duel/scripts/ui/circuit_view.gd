@@ -158,8 +158,8 @@ func _draw() -> void:
 				draw_rect(box, Color("#ffd23f"), false, 2.0)
 			_draw_symbol(parts[i], c, s, SYMBOL if not compact else col)
 			if not compact:
-				_text(item.name, c + Vector2(0, -s - 12), 14, col)
-				_text(item.short if i != _hover else "remove x", c + Vector2(0, s + 24), 15,
+				_text(I18n.t(item.name), c + Vector2(0, -s - 12), 14, col)
+				_text(I18n.t(item.short) if i != _hover else I18n.t("remove x"), c + Vector2(0, s + 24), 15,
 					col if i != _hover else Color("#ffd23f"))
 		elif not compact:
 			var e := Rect2(c.x - s * 0.7, c.y - s * 0.7, s * 1.4, s * 1.4)
@@ -169,11 +169,11 @@ func _draw() -> void:
 	if not compact:
 		if stats.get("valid", false):
 			_text("I = %.2f A" % stats.i, Vector2(r.position.x + 70, r.end.y + 34), 16, _flow_color())
-			_text("limit %.0f A" % stats.i_max, Vector2(r.end.x - 60, r.end.y + 34), 15, Color("#8fb3a0"))
+			_text(I18n.t("limit %.0f A") % stats.i_max, Vector2(r.end.x - 60, r.end.y + 34), 15, Color("#8fb3a0"))
 		else:
-			_text("NO POWER SOURCE", Vector2(r.get_center().x, r.get_center().y + 4), 18, Color("#ff8a8a"))
+			_text(I18n.t("NO POWER SOURCE"), Vector2(r.get_center().x, r.get_center().y + 4), 18, Color("#ff8a8a"))
 		if stats.get("overload", false):
-			_text("OVERLOAD", Vector2(r.get_center().x, r.get_center().y + 4), 22, FLOW_OVER)
+			_text(I18n.t("OVERLOAD"), Vector2(r.get_center().x, r.get_center().y + 4), 22, FLOW_OVER)
 
 
 func _draw_flow(r: Rect2) -> void:
@@ -226,7 +226,7 @@ func _draw_output(c: Vector2, live: bool) -> void:
 			var p1 := p0 + Vector2.from_angle(a + _rng.randf_range(-0.6, 0.6)) * _rng.randf_range(6, 22)
 			draw_line(p0, p1, Color("#fff3a0"), 2.0, true)
 	if not compact:
-		var label := "OUTPUT  %d dmg" % stats.damage if stats.get("valid", false) else "OUTPUT"
+		var label := I18n.t("OUTPUT  %d dmg") % stats.damage if stats.get("valid", false) else I18n.t("OUTPUT")
 		_text(label, c + Vector2(0, rad + 22), 16, col)
 
 

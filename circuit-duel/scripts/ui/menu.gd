@@ -24,25 +24,26 @@ func _ready() -> void:
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Wire your own weapons. Mind the current."
+	sub.text = I18n.t("Wire your own weapons. Mind the current.")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", Color("#9aa3d6"))
 	vb.add_child(sub)
 
 	var enemy: Dictionary = Game.current_enemy()
-	var progress := "ALL CLEARED - replay any time" if Game.all_cleared() else Game.stage_title(Game.stage)
+	var progress := I18n.t("ALL CLEARED - replay any time") if Game.all_cleared() else Game.stage_title(Game.stage)
 	var info := Label.new()
 	info.text = progress
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
 
-	_button(vb, "Fight: %s" % enemy.name, func(): start_battle.emit())
-	_button(vb, "Local 2P Versus", func(): start_versus.emit())
-	_button(vb, "Workshop", func(): open_workshop.emit())
-	_button(vb, "Stage Select", func(): open_stages.emit())
-	_button(vb, "Sound: %s" % ("On" if Game.sound_on else "Off"), _toggle_sound)
+	_button(vb, I18n.t("Fight: %s") % enemy.name, func(): start_battle.emit())
+	_button(vb, I18n.t("Local 2P Versus"), func(): start_versus.emit())
+	_button(vb, I18n.t("Workshop"), func(): open_workshop.emit())
+	_button(vb, I18n.t("Stage Select"), func(): open_stages.emit())
+	_button(vb, I18n.t("Sound: On") if Game.sound_on else I18n.t("Sound: Off"), _toggle_sound)
+	_button(vb, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
-		_button(vb, "Quit", func(): get_tree().quit())
+		_button(vb, I18n.t("Quit"), func(): get_tree().quit())
 
 
 func _button(parent: Control, text: String, cb: Callable) -> Button:
@@ -57,6 +58,14 @@ func _button(parent: Control, text: String, cb: Callable) -> Button:
 func _toggle_sound() -> void:
 	Game.sound_on = not Game.sound_on
 	Sfx.set_enabled(Game.sound_on)
+	Game.save_game()
+	for c in get_children():
+		c.queue_free()
+	_ready()
+
+
+func _toggle_lang() -> void:
+	I18n.lang = I18n.next_lang()
 	Game.save_game()
 	for c in get_children():
 		c.queue_free()

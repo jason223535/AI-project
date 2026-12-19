@@ -69,9 +69,9 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 			# 單人：兩組鍵位都可以操作 P1
 			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
 			p2_ctrl = AIController.new(enemy.ai, -1, enemy.style)
-	var hint := "Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu"
+	var hint := I18n.t("Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu")
 	if mode == "2p":
-		hint = "P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported"
+		hint = I18n.t("P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported")
 	var a := Arena.new()
 	a.setup({
 		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,
@@ -85,9 +85,9 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 		if mode == "cpu" and w == 0:
 			var names: Array = []
 			for id in Game.on_battle_won():
-				names.append(ComponentDB.get_item(id).name)
+				names.append(I18n.t(ComponentDB.get_item(id).name))
 			if not names.is_empty():
-				a.result_note = "Unlocked: " + ", ".join(names))
+				a.result_note = I18n.t("Unlocked: ") + ", ".join(names))
 	a.menu_pressed.connect(show_menu)
 	a.workshop_pressed.connect(show_workshop)
 	a.retry_pressed.connect(show_battle.bind(mode))
@@ -97,6 +97,7 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 ## 大字體、大按鈕：同一套 UI 可在 Steam (滑鼠) 與手機 (觸控) 使用。
 func _make_theme() -> Theme:
 	var t := Theme.new()
+	t.default_font = ThemeDB.fallback_font
 	t.default_font_size = 22
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#262c4a")

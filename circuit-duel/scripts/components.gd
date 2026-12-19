@@ -39,22 +39,22 @@ const ITEMS := {
 	"cap": {
 		"name": "Capacitor", "short": "BURST", "kind": "passive", "color": "#5d9cec",
 		"gain": 1.6, "cost": 2, "tags": ["burst"],
-		"desc": "x1.6 damage, but the weapon needs 1 turn to recharge after firing.",
+		"desc": "x1.6 damage, but +1.6 s cooldown after firing.",
 	},
 	"inductor": {
 		"name": "Inductor", "short": "BACK-EMF", "kind": "passive", "color": "#ac92ec",
 		"cost": 2, "tags": ["dot"],
-		"desc": "Hit leaves back-EMF: 20% of damage again for 2 turns (ignores guard).",
+		"desc": "Hit leaves back-EMF: 20% of damage twice more (ignores guard).",
 	},
 	"diode": {
 		"name": "Diode", "short": "PIERCE", "kind": "semi", "color": "#ffce54",
 		"cost": 2, "tags": ["pierce"],
-		"desc": "One-way conduction: ignores the enemy's Insulate guard.",
+		"desc": "One-way conduction: pierces the enemy's guard.",
 	},
 	"led": {
 		"name": "LED", "short": "DAZZLE", "kind": "semi", "color": "#ffffff",
 		"cost": 1, "tags": ["dazzle"],
-		"desc": "Flash: enemy's next attack has 35% chance to miss.",
+		"desc": "Flash: the enemy's shots scatter for 2 s.",
 	},
 	"transistor": {
 		"name": "Transistor", "short": "x1.5", "kind": "semi", "color": "#ed5565",

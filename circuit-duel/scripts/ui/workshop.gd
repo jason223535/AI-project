@@ -28,14 +28,14 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	root.add_child(header)
 	var title := Label.new()
-	title.text = "WORKSHOP"
+	title.text = I18n.t("WORKSHOP")
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color("#ffd23f"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	header.add_child(_btn("Reset", _on_reset))
-	header.add_child(_btn("Save", _on_save))
-	header.add_child(_btn("Back", func(): back.emit()))
+	header.add_child(_btn(I18n.t("Reset"), _on_reset))
+	header.add_child(_btn(I18n.t("Save"), _on_save))
+	header.add_child(_btn(I18n.t("Back"), func(): back.emit()))
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -57,16 +57,16 @@ func _ready() -> void:
 	scroll.add_child(grid)
 	for id in ComponentDB.all_ids():
 		var c := ComponentDB.get_item(id)
-		var b := _btn("%s\n%s  ·  %dpt" % [c.name, c.short, c.cost], _on_add.bind(id))
+		var b := _btn("%s\n%s  ·  %s" % [I18n.t(c.name), I18n.t(c.short), I18n.t("%dpt") % c.cost], _on_add.bind(id))
 		b.custom_minimum_size = Vector2(180, 76)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = c.desc
+		b.tooltip_text = I18n.t(c.desc)
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color(c.color))
 		if not Game.is_unlocked(id):
 			b.disabled = true
-			b.text = "%s\nClear stage %d" % [c.name, Game.UNLOCKS[id]]
-			b.tooltip_text = "Locked. " + c.desc
+			b.text = "%s\n%s" % [I18n.t(c.name), I18n.t("Clear stage %d") % Game.UNLOCKS[id]]
+			b.tooltip_text = I18n.t("Locked. ") + I18n.t(c.desc)
 		grid.add_child(b)
 
 	# --- bench (center) ---
@@ -77,18 +77,18 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	bench.add_child(tabs)
 	for k in 2:
-		var tb := _btn("Weapon %d" % (k + 1), _on_tab.bind(k))
+		var tb := _btn(I18n.t("Weapon %d") % (k + 1), _on_tab.bind(k))
 		tb.toggle_mode = true
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(tb)
 		tab_buttons.append(tb)
 	name_edit = LineEdit.new()
-	name_edit.placeholder_text = "Weapon name"
+	name_edit.placeholder_text = I18n.t("Weapon name")
 	name_edit.max_length = 20
 	name_edit.text_changed.connect(func(t): weapons[sel].name = t)
 	bench.add_child(name_edit)
 	var hint := Label.new()
-	hint.text = "Series circuit  ·  tap a component to remove it"
+	hint.text = I18n.t("Series circuit  ·  tap a component to remove it")
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#9aa3d6"))
 	bench.add_child(hint)
@@ -139,11 +139,11 @@ func _on_tab(k: int) -> void:
 func _on_add(id: String) -> void:
 	var parts := _parts()
 	if parts.size() >= Circuit.MAX_SLOTS:
-		msg_label.text = "All %d slots are full. Tap a slot to remove a part." % Circuit.MAX_SLOTS
+		msg_label.text = I18n.t("All %d slots are full. Tap a slot to remove a part.") % Circuit.MAX_SLOTS
 		return
 	var cost: int = Circuit.analyze(parts).cost + int(ComponentDB.get_item(id).cost)
 	if cost > Circuit.BUDGET:
-		msg_label.text = "Not enough build points (%d / %d)." % [cost, Circuit.BUDGET]
+		msg_label.text = I18n.t("Not enough build points (%d / %d).") % [cost, Circuit.BUDGET]
 		return
 	parts.append(id)
 	msg_label.text = ""
@@ -163,7 +163,7 @@ func _on_reset() -> void:
 func _on_save() -> void:
 	for w in weapons:
 		if not Circuit.analyze(w.parts).valid:
-			msg_label.text = "'%s' has no power source – add a battery before saving." % w.name
+			msg_label.text = I18n.t("'%s' has no power source – add a battery before saving.") % w.name
 			return
 	Game.weapons = weapons.duplicate(true)
 	Game.save_game()
@@ -181,34 +181,34 @@ func _refresh() -> void:
 	circuit_view.set_circuit(parts)
 
 	var s := Circuit.analyze(parts)
-	budget_label.text = "Build points: %d / %d     Slots: %d / %d" % [s.cost, Circuit.BUDGET, parts.size(), Circuit.MAX_SLOTS]
+	budget_label.text = I18n.t("Build points: %d / %d     Slots: %d / %d") % [s.cost, Circuit.BUDGET, parts.size(), Circuit.MAX_SLOTS]
 	stats_label.text = _stats_text(s)
 
 
 func _stats_text(s: Dictionary) -> String:
-	var t := "[b][color=#ffd23f]CIRCUIT[/color][/b]\n"
+	var t := "[b][color=#ffd23f]%s[/color][/b]\n" % I18n.t("CIRCUIT")
 	t += "V  = %.0f V\n" % s.v
-	t += "R  = %.0f Ω  (incl. %.0f Ω internal)\n" % [s.r, Circuit.R_INTERNAL]
+	t += "R  = %.0f Ω  %s\n" % [s.r, I18n.t("(incl. %.0f Ω internal)") % Circuit.R_INTERNAL]
 	var i_col := "#ff6b6b" if s.overload else ("#f6bb42" if s.clamped else "#7bd389")
-	t += "I  = [color=%s]%.2f A[/color]  /  limit %.0f A\n" % [i_col, s.i, s.i_max]
+	t += "I  = [color=%s]%.2f A[/color]  /  %s\n" % [i_col, s.i, I18n.t("limit %.0f A") % s.i_max]
 	t += "P  = I²R = %.1f W\n\n" % s.p
-	t += "[b][color=#ffd23f]COMBAT[/color][/b]\n"
+	t += "[b][color=#ffd23f]%s[/color][/b]\n" % I18n.t("COMBAT")
 	if not s.valid:
 		t += "[color=#ff6b6b]%s[/color]\n" % "\n".join(s.errors)
 		return t
-	t += "Damage : [b]%d[/b]\n" % s.damage
-	t += "Energy : %d\n" % s.energy
+	t += "%s : [b]%d[/b]\n" % [I18n.t("Damage"), s.damage]
+	t += "%s : %d\n" % [I18n.t("Energy"), s.energy]
 	if s.overload:
-		t += "[color=#ff6b6b]OVERLOAD! Backfire %d HP per shot[/color]\n" % s.backfire
+		t += "[color=#ff6b6b]%s[/color]\n" % (I18n.t("OVERLOAD! Backfire %d HP per shot") % s.backfire)
 	if s.clamped:
-		t += "[color=#f6bb42]Fuse clamps I at %.0f A[/color]\n" % s.i_max
+		t += "[color=#f6bb42]%s[/color]\n" % (I18n.t("Fuse clamps I at %.0f A") % s.i_max)
 	var fx := {
-		"burst": "Capacitor: x1.6, skips a turn after firing",
-		"dot": "Inductor: back-EMF over 2 turns",
-		"pierce": "Diode: ignores guard",
-		"dazzle": "LED: enemy 35% miss next attack",
+		"burst": "Capacitor: x1.6, +1.6 s cooldown",
+		"dot": "Inductor: back-EMF 20% x2 (ignores guard)",
+		"pierce": "Diode: pierces guard",
+		"dazzle": "LED: enemy shots scatter for 2 s",
 	}
 	for tag in s.tags:
 		if fx.has(tag):
-			t += "• %s\n" % fx[tag]
+			t += "• %s\n" % I18n.t(fx[tag])
 	return t

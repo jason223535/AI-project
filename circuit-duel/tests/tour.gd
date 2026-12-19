@@ -1,6 +1,6 @@
 extends Node
 ## 自動導覽 + 截圖（開發用）：
-## xvfb-run godot --path . res://tests/tour.tscn -- <output_dir>
+## xvfb-run godot --path . res://tests/tour.tscn -- <output_dir> [en|zh_TW]
 ## 依序開啟 Menu → Workshop → AI vs AI 對戰 → 手機觸控版面，各存一張 PNG。
 
 var out_dir := "user://tour"
@@ -10,6 +10,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
+	I18n.lang = args[1] if args.size() > 1 else "en"   # 第 2 個參數：語言 (en / zh_TW)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Game.weapons = Game.default_weapons()
 	Game.stage = 0
