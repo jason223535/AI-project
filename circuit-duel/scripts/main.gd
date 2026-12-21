@@ -91,9 +91,9 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 			# 單人：兩組鍵位都可以操作 P1
 			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
 			p2_ctrl = AIController.new(enemy.ai, -1, enemy.style)
-	var hint := I18n.t("Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Super I · Esc menu")
+	var hint := I18n.t("Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Dash Shift / O · Super I · Esc menu")
 	if mode == "2p":
-		hint = I18n.t("P1: A D W S + J K L, Super I     P2: Arrows + , . /, Super ;  (or Numpad 1 2 3 4)     Gamepads supported")
+		hint = I18n.t("P1: A D W S + J K L, Dash Shift, Super I     P2: Arrows + , . /, Dash ', Super ;  (or Numpad 1-5)     Gamepads supported")
 	var training := mode == "training"
 	# Boss 關換 Boss 曲；訓練場維持選單曲（輕鬆一點）
 	Sfx.play_music("menu" if training else ("boss" if mode == "cpu" and enemy.get("boss", false) else "battle"))

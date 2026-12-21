@@ -50,6 +50,7 @@ func update(f: Node, delta: float) -> void:
 	drop = false
 	fire = [false, false]
 	special = false
+	dash = false
 	_think -= delta
 	_dodge_cd -= delta
 	_guard_t -= delta
@@ -67,7 +68,9 @@ func update(f: Node, delta: float) -> void:
 	if _dodge_cd <= 0.0 and me.arena.incoming_threat(me):
 		_dodge_cd = 0.45
 		if rng.randf() < 0.25 + difficulty * 0.6:
-			if (me.is_on_floor() or me.air_jumps > 0) and rng.randf() > guard_bias:
+			if me.can_dash() and rng.randf() < 0.3 + difficulty * 0.2:
+				dash = true   # 衝刺穿過電弧
+			elif (me.is_on_floor() or me.air_jumps > 0) and rng.randf() > guard_bias:
 				jump = true
 			elif me.energy > 3.0:
 				_guard_t = 0.35
@@ -101,8 +104,11 @@ func update(f: Node, delta: float) -> void:
 		if od.uses != _od_seen:
 			_od_seen = od.uses
 			_od_react = rng.randf() < 0.25 + difficulty * 0.6
-		if _od_react and od.danger(me) and (me.is_on_floor() or me.air_jumps > 0):
-			jump = true
+		if _od_react and od.danger(me):
+			if od.t < 0.1 and me.can_dash() and rng.randf() < 0.4:
+				dash = true   # 貼著發射瞬間衝刺穿過
+			elif me.is_on_floor() or me.air_jumps > 0:
+				jump = true
 			_guard_t = 0.0
 
 	_think_mine = _think <= 0.0

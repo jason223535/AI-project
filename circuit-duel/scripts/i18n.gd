@@ -139,11 +139,16 @@ const ZH_TW := {
 	" (guard)": "（防禦）",
 	"ARC FLASH -%d": "電弧閃絡 -%d",
 	"back-EMF -%d": "反電動勢 -%d",
-	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Super I · Esc menu":
-		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白鍵（可二段跳）· 下平台 S / 下 · 射擊 J、K · 防禦 L · 必殺 I · Esc 選單",
-	"P1: A D W S + J K L, Super I     P2: Arrows + , . /, Super ;  (or Numpad 1 2 3 4)     Gamepads supported":
-		"P1：A D W S + J K L，必殺 I     P2：方向鍵 + , . /，必殺 ;（或數字鍵 1 2 3 4）     支援手把",
+	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Dash Shift / O · Super I · Esc menu":
+		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白（二段跳）· 下平台 S · 射擊 J、K · 防禦 L · 衝刺 Shift / O · 必殺 I · Esc 選單",
+	"P1: A D W S + J K L, Dash Shift, Super I     P2: Arrows + , . /, Dash ', Super ;  (or Numpad 1-5)     Gamepads supported":
+		"P1：A D W S + J K L，衝刺 Shift，必殺 I     P2：方向鍵 + , . /，衝刺 '，必殺 ;（或數字鍵 1-5）     支援手把",
 	"SUPER": "必殺",
+	"Press [b]Shift[/b] (or O) to [b]dash[/b]. The start of a dash is invincible: dash through an attack for a [b]DODGE![/b] that also fills your SUPER gauge.":
+		"按 [b]Shift[/b]（或 O）[b]衝刺[/b]。衝刺一開始是無敵的：抓準時機衝過攻擊就是[b]閃避！[/b]，還會補必殺量表。",
+	"DASH": "衝刺",
+	"DODGE!": "閃避！",
+	"FINAL SHOWDOWN!": "決勝時刻！",
 	"SUPER READY": "必殺就緒！",
 	"%d HITS": "%d 連擊",
 	"Land hits back to back for a [b]combo[/b] (+5% damage per hit). Dealing and taking damage fills the gold [b]SUPER[/b] gauge: when full, press [b]I[/b] for a screen-wide OVERDRIVE beam. Guarding barely helps against it: jump over it!":

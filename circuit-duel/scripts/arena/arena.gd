@@ -37,6 +37,10 @@ var _rng := RandomNumberGenerator.new()
 const ZOOM_MAX := 1.4
 var cam_zoom := 1.0
 var cam_center := Vector2(W / 2.0, H / 2.0)
+var _danger_rect: TextureRect   # 殘血：畫面邊緣紅色心跳脈衝
+var _clutch_label: Label
+var _clutch := false        # 決勝時刻（雙方殘血或剩 15 秒）已觸發
+var _clutch_t := 0.0
 var _punch := 0.0           # 鏡頭衝擊：額外推近比例（重擊、必殺），快速回彈
 var _punch_focus := Vector2(W / 2.0, H / 2.0)
 var _backdrop: Node2D
@@ -228,6 +232,7 @@ func hazard_escape(f: Fighter) -> float:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	Sfx.music_intensity(false)
 
 
 # ---------- 世界 ----------
@@ -439,9 +444,44 @@ func _process(delta: float) -> void:
 			var a := fighters[0].hp
 			var b := fighters[1].hp
 			_end(0 if a > b else (1 if b > a else -1), I18n.t("TIME!"))
+	_update_tension(delta)
 	_update_hud()
 	if Input.is_action_just_pressed("ui_cancel") and not cfg.get("sim", false):
 		menu_pressed.emit()
+
+
+## 緊張感：真人玩家殘血 → 畫面邊緣紅色心跳；雙方殘血或剩 15 秒 → 「決勝時刻！」+ 音樂加快。
+func _update_tension(delta: float) -> void:
+	if _danger_rect == null or cfg.get("sim", false):
+		return
+	var human_low := false
+	for f in fighters:
+		if f.controller is HumanController and f.low_hp():
+			human_low = true
+	var target := 0.0
+	if human_low and not over:
+		# 心跳：咚-咚……（每 0.85 秒兩下）
+		var ph := fmod(Time.get_ticks_msec() / 1000.0, 0.85)
+		var beat := maxf(exp(-ph * 14.0), exp(-absf(ph - 0.2) * 14.0) * 0.7)
+		target = 0.25 + 0.55 * beat
+	_danger_rect.modulate.a = move_toward(_danger_rect.modulate.a, target, delta * 6.0)
+	if not _clutch and not over and not locked and not cfg.get("tutorial", false):
+		var both_low := fighters[0].hp < fighters[0].max_hp * 0.35 and fighters[1].hp < fighters[1].max_hp * 0.35
+		if both_low or time_left < 15.0:
+			_clutch = true
+			_clutch_t = 1.6
+			_clutch_label.visible = true
+			Sfx.music_intensity(true)
+			Sfx.play("go", 0.8, -2.0, 0.0)
+			flash_screen(Color("#ff6b3d"), 0.25)
+			shake(8.0)
+	if _clutch_t > 0.0:
+		_clutch_t -= delta
+		var k := clampf(_clutch_t / 1.6, 0.0, 1.0)
+		_clutch_label.modulate.a = clampf(_clutch_t / 0.4, 0.0, 1.0)
+		_clutch_label.scale = Vector2.ONE * (1.0 + 0.25 * clampf((k - 0.85) / 0.15, 0.0, 1.0))
+		if _clutch_t <= 0.0:
+			_clutch_label.visible = false
 
 
 func _on_ko(f: Fighter) -> void:
@@ -508,6 +548,23 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 	root.add_child(_gradient_rect(true))    # 暗角
+	_danger_rect = _gradient_rect(true)
+	(_danger_rect.texture as GradientTexture2D).gradient.set_color(1, Color(1, 1, 1, 0.75))
+	_danger_rect.modulate = Color(1.0, 0.12, 0.18, 0.0)
+	root.add_child(_danger_rect)
+	_clutch_label = Label.new()
+	_clutch_label.text = I18n.t("FINAL SHOWDOWN!")
+	_clutch_label.add_theme_font_size_override("font_size", 52)
+	_clutch_label.add_theme_color_override("font_color", Color("#ff6b3d"))
+	_clutch_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_clutch_label.add_theme_constant_override("outline_size", 12)
+	_clutch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clutch_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_clutch_label.offset_top = 190
+	_clutch_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_clutch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clutch_label.visible = false
+	root.add_child(_clutch_label)
 	var shade := _gradient_rect(false)      # HUD 後面的頂部暗帶
 	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	shade.offset_bottom = 150
@@ -615,7 +672,7 @@ func _build_touch() -> void:
 		["p1_down", "v", 40, Color("#9aa3d6")],
 		["p1_jump", I18n.t("JUMP"), 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
 		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", I18n.t("GUARD"), 48, Color("#9ad7ff")],
-		["p1_super", I18n.t("SUPER"), 46, Color("#ffd23f")]]
+		["p1_super", I18n.t("SUPER"), 46, Color("#ffd23f")], ["p1_dash", I18n.t("DASH"), 44, Color("#ff9ff3")]]
 	for d in defs:
 		var b := TouchButton.new().make(d[0], d[1], d[2], d[3])
 		b.name = d[0]
@@ -632,6 +689,7 @@ func _relayout() -> void:
 		"p1_jump": Vector2(vs.x - 100, vs.y - 100), "p1_fire1": Vector2(vs.x - 240, vs.y - 120),
 		"p1_fire2": Vector2(vs.x - 130, vs.y - 245), "p1_guard": Vector2(vs.x - 270, vs.y - 250),
 		"p1_super": Vector2(vs.x - 385, vs.y - 105),
+		"p1_dash": Vector2(vs.x - 395, vs.y - 230),
 	}
 	for k in pos:
 		(t.get_node(k) as Node2D).position = pos[k]

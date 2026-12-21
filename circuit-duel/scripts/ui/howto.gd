@@ -41,6 +41,7 @@ const PAGES := [
 		"A [b]diode[/b] pierces guard, so don't just hold guard against it.",
 		"Mines can be jumped over. Arc pillars flicker before they fire: get out of the way.",
 		"Bosses have a signature move marked with [b]![/b]. They stand still while charging: dodge it, then hit back.",
+		"Press [b]Shift[/b] (or O) to [b]dash[/b]. The start of a dash is invincible: dash through an attack for a [b]DODGE![/b] that also fills your SUPER gauge.",
 		"Land hits back to back for a [b]combo[/b] (+5% damage per hit). Dealing and taking damage fills the gold [b]SUPER[/b] gauge: when full, press [b]I[/b] for a screen-wide OVERDRIVE beam. Guarding barely helps against it: jump over it!",
 		"Win a stage to unlock new parts and output devices.",
 		"Ready? Try everything in the [b]Training Ground[/b]."]},

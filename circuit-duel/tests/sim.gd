@@ -1,4 +1,6 @@
 extends Node
+
+var dodges := 0
 ## 即時對戰平衡模擬：AI vs AI，實際跑物理（含移動平台、電弧柱）。
 ## godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
 ## 玩家方使用「到該關為止已解鎖元件」組出的合理配裝，模擬正常的遊戲進度。
@@ -76,11 +78,15 @@ func _ready() -> void:
 				timeouts += 1
 			if w == 0:
 				wins += 1
+			for f in a.fighters:
+				dodges += f.dodge_count
 			a.queue_free()
 			await get_tree().process_frame
 		print("  stage %d %-15s %-11s P1 win %3.0f%%  avg %4.1fs  timeouts %d/%d" % [
 			i + 1, enemy.name, enemy.arena, 100.0 * wins / N, total_t / N, timeouts, N])
 		check(timeouts <= N / 2, "stage %d: fighters engage (timeouts %d)" % [i + 1, timeouts])
+	print("== Dash: perfect dodges %d ==" % dodges)
+	check(dodges > 0, "AI dashes through attacks")
 	print("== Emitter usage (all fighters) ==")
 	for e in Fighter.usage:
 		var u: Dictionary = Fighter.usage[e]

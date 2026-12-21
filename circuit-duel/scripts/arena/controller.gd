@@ -9,6 +9,7 @@ var drop := false       # 本幀按下（穿越平台）
 var fire: Array[bool] = [false, false]   # 按住 = 冷卻好就連發
 var guard := false
 var special := false    # 本幀按下：過載必殺
+var dash := false       # 本幀按下：衝刺
 
 
 func update(_f: Node, _delta: float) -> void:

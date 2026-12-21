@@ -51,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	for i in n:
 		position += step / n
 		if target and not target.ko and target.hurtbox().grow(radius * 0.6).has_point(position):
+			if target.dodges():
+				continue   # 衝刺無敵：電弧穿過去
 			target.take_hit(stats, signf(vel.x))
 			var arena := get_parent()
 			if arena and arena.has_method("spawn_bolt"):

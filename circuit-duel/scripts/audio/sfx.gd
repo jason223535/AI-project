@@ -80,6 +80,7 @@ func play_music(song: String) -> void:
 	_music_i = 1 - _music_i
 	var nxt := _music[_music_i]
 	nxt.stream = load(path)
+	nxt.pitch_scale = 1.0
 	nxt.volume_db = -40.0
 	nxt.play()
 	nxt.stream_paused = not music_enabled
@@ -94,6 +95,13 @@ func set_music_enabled(on: bool) -> void:
 
 func duck_music(on: bool = true) -> void:
 	_fade(_music[_music_i], MUSIC_DUCK_DB if on else MUSIC_DB, 0.5)
+
+
+## 緊張時刻：音樂加快（pitch 一起變高，聽起來更急）；false 還原。
+func music_intensity(on: bool) -> void:
+	for m in _music:
+		var tw := create_tween()
+		tw.tween_property(m, "pitch_scale", 1.08 if on else 1.0, 0.6)
 
 
 func stop_music() -> void:

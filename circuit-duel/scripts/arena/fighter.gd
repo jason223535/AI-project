@@ -11,6 +11,12 @@ const MAX_HP := 150.0
 const MAX_ENERGY := 12.0
 const CHARGE_MAX := 100.0       # 必殺量表（打人/被打都會累積）
 const COMBO_WINDOW := 0.9        # 連段：上一擊後這段時間內再命中就算連段
+const DASH_V := 900.0            # 衝刺速度
+const DASH_TIME := 0.16
+const DASH_IFRAME := 0.15        # 衝刺無敵時間：這段時間內的攻擊都會穿過去（完美閃避）
+const DASH_CD := 0.55
+const DASH_COST := 2.5           # 能量
+const LOW_HP := 0.3              # 殘血門檻（比例）
 const START_ENERGY := 8.0
 const REGEN := 2.6              # 能量/秒
 const SPEED := 330.0
@@ -77,6 +83,14 @@ var combo := 0                  # 目前連段數（我打對手）
 var combo_t := 0.0              # 連段剩餘判定時間
 var combo_show := 0             # HUD 顯示用：連段結束後保留一下
 var combo_show_t := 0.0
+var dash_t := 0.0               # 衝刺剩餘時間
+var dash_cd := 0.0
+var invuln := 0.0               # 無敵剩餘時間（衝刺）
+var air_dash := 1
+var dodge_count := 0            # 完美閃避次數（測試/統計）
+var _dash_dir := 1.0
+var _dodged := false            # 這次衝刺是否已觸發完美閃避
+var _spark_t := 0.0             # 殘血冒火花計時
 const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
 const TRAIL_LIFE := 0.18
 var _trail: Array = []          # 殘影 {p, age}
@@ -137,6 +151,9 @@ func _physics_process(delta: float) -> void:
 		ko_t = minf(1.0, ko_t + delta * 4.0)
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		velocity.y += GRAVITY * delta
+	if dash_t > 0.0:
+		dash_t -= delta
+		velocity = Vector2(_dash_dir * DASH_V, 0.0)   # 衝刺中不受重力
 		move_and_slide()
 		queue_redraw()
 		return
@@ -173,6 +190,15 @@ func _physics_process(delta: float) -> void:
 	for k in cooldowns.size():
 		cooldowns[k] = maxf(0.0, cooldowns[k] - delta)
 	combo_t = maxf(0.0, combo_t - delta)
+	dash_cd = maxf(0.0, dash_cd - delta)
+	invuln = maxf(0.0, invuln - delta)
+	if low_hp() and arena:
+		_spark_t -= delta
+		if _spark_t <= 0.0:
+			# 殘血：機體冒火花
+			_spark_t = _rng.randf_range(0.18, 0.45)
+			var p := position + Vector2(_rng.randf_range(-16, 16), _rng.randf_range(-90, -40))
+			arena.effects.burst(p, Color("#ffb347"), 4, 140.0)
 	if combo_t <= 0.0:
 		combo = 0
 	combo_show_t = maxf(0.0, combo_show_t - delta)
@@ -187,7 +213,7 @@ func _physics_process(delta: float) -> void:
 			windup = 0.0   # 被打斷
 
 	# 防禦：按住消耗能量、減速、不能開火
-	guarding = controller.guard and energy > 0.2 and hitstun <= 0.0
+	guarding = controller.guard and energy > 0.2 and hitstun <= 0.0 and dash_t <= 0.0
 	if guarding:
 		energy = maxf(0.0, energy - GUARD_DRAIN * delta)
 	else:
@@ -206,6 +232,10 @@ func _physics_process(delta: float) -> void:
 	# 跳躍（含一次二段跳）與穿越平台
 	if on_floor:
 		air_jumps = 1
+		air_dash = 1
+	# 衝刺：往按住的方向（沒按就往面向）高速滑行，前段無敵
+	if controller.dash and can_dash():
+		_start_dash()
 	if _jump_buf > 0.0 and hitstun <= 0.0 and not guarding:
 		if on_floor:
 			_jump_buf = 0.0
@@ -249,12 +279,55 @@ func _physics_process(delta: float) -> void:
 		tr.age += delta
 	_trail = _trail.filter(func(tr): return tr.age < TRAIL_LIFE)
 	_trail_t -= delta
-	if _trail_t <= 0.0 and not Neon.low and (velocity.length() > 420.0 or hitstun > 0.0):
+	if _trail_t <= 0.0 and not Neon.low and (velocity.length() > 420.0 or hitstun > 0.0 or dash_t > 0.0):
 		_trail_t = 0.035
 		_trail.append({"p": position, "age": 0.0})
 	if absf(velocity.x) > 20.0 and grounded:
 		run_phase += delta * absf(velocity.x) / 22.0
 	queue_redraw()
+
+
+func low_hp() -> bool:
+	return not ko and hp < max_hp * LOW_HP
+
+
+func can_dash() -> bool:
+	return dash_cd <= 0.0 and dash_t <= 0.0 and energy >= DASH_COST and hitstun <= 0.0 \
+		and windup <= 0.0 and (is_on_floor() or air_dash > 0)
+
+
+func _start_dash() -> void:
+	_dash_dir = signf(controller.move_x) if absf(controller.move_x) > 0.2 else float(facing)
+	facing = int(_dash_dir)
+	if not is_on_floor():
+		air_dash -= 1
+	dash_t = DASH_TIME
+	invuln = DASH_IFRAME
+	dash_cd = DASH_CD
+	energy -= DASH_COST
+	guarding = false
+	_dodged = false
+	squash = -0.15
+	Sfx.play("jump", 1.7, -8.0)
+	if arena:
+		arena.effects.burst_dir(position + Vector2(0, -30), Color(color, 0.8), 8, 260.0, -_dash_dir)
+		arena.effects.ring(position + Vector2(-_dash_dir * 10.0, -40), Color(color, 0.5), 34.0)
+
+
+## 攻擊命中前呼叫：無敵中 → 攻擊穿過，並在第一次時給「完美閃避」獎勵（必殺量 +12、短暫停頓）。
+func dodges() -> bool:
+	if invuln <= 0.0 or ko:
+		return false
+	if not _dodged:
+		_dodged = true
+		dodge_count += 1
+		charge = minf(CHARGE_MAX, charge + 12.0)
+		Sfx.play("dazzle", 1.5, -6.0, 0.0)
+		if arena:
+			arena.effects.popup(position + Vector2(0, -120), I18n.t("DODGE!"), Color("#7dfcff"), 30)
+			arena.effects.ring(position + Vector2(0, -48), Color("#7dfcff"), 70.0)
+			arena.hitstop(0.05)
+	return true
 
 
 func _fire(k: int) -> void:
@@ -348,7 +421,7 @@ func _tesla(s: Dictionary) -> void:
 
 ## 被電弧擊中。
 func take_hit(stats: Dictionary, dir: float) -> void:
-	if ko:
+	if ko or dodges():
 		return
 	_count(stats.get("emitter", "gun"), "hit")
 	var dmg := float(stats.damage)

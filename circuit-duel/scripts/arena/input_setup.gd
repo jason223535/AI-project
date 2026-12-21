@@ -5,8 +5,9 @@ extends RefCounted
 ## P2：方向鍵 + , . /（或 Numpad 1/2/3） · 手把 1
 ## 手把：左搖桿/D-pad 移動、A 跳、X 武器1、B 武器2、RB 防禦、Y 必殺、下 = 穿越平台
 ## 必殺：P1 = I，P2 = ; 或 Numpad 4
+## 衝刺：P1 = 左 Shift / O，P2 = ' 或 Numpad 5，手把 LB
 
-const ACTIONS := ["left", "right", "jump", "down", "fire1", "fire2", "guard", "super"]
+const ACTIONS := ["left", "right", "jump", "down", "fire1", "fire2", "guard", "super", "dash"]
 
 
 static func ensure() -> void:
@@ -14,12 +15,12 @@ static func ensure() -> void:
 		return
 	var keys := {
 		"p1": {"left": [KEY_A], "right": [KEY_D], "jump": [KEY_W, KEY_SPACE], "down": [KEY_S],
-			"fire1": [KEY_J], "fire2": [KEY_K], "guard": [KEY_L], "super": [KEY_I]},
+			"fire1": [KEY_J], "fire2": [KEY_K], "guard": [KEY_L], "super": [KEY_I], "dash": [KEY_SHIFT, KEY_O]},
 		"p2": {"left": [KEY_LEFT], "right": [KEY_RIGHT], "jump": [KEY_UP], "down": [KEY_DOWN],
-			"fire1": [KEY_COMMA, KEY_KP_1], "fire2": [KEY_PERIOD, KEY_KP_2], "guard": [KEY_SLASH, KEY_KP_3], "super": [KEY_SEMICOLON, KEY_KP_4]},
+			"fire1": [KEY_COMMA, KEY_KP_1], "fire2": [KEY_PERIOD, KEY_KP_2], "guard": [KEY_SLASH, KEY_KP_3], "super": [KEY_SEMICOLON, KEY_KP_4], "dash": [KEY_APOSTROPHE, KEY_KP_5]},
 	}
 	var pad := {"jump": JOY_BUTTON_A, "fire1": JOY_BUTTON_X, "fire2": JOY_BUTTON_B,
-		"guard": JOY_BUTTON_RIGHT_SHOULDER, "super": JOY_BUTTON_Y, "left": JOY_BUTTON_DPAD_LEFT,
+		"guard": JOY_BUTTON_RIGHT_SHOULDER, "super": JOY_BUTTON_Y, "dash": JOY_BUTTON_LEFT_SHOULDER, "left": JOY_BUTTON_DPAD_LEFT,
 		"right": JOY_BUTTON_DPAD_RIGHT, "down": JOY_BUTTON_DPAD_DOWN}
 	for p in ["p1", "p2"]:
 		var device := 0 if p == "p1" else 1
@@ -29,6 +30,8 @@ static func ensure() -> void:
 			for k in keys[p][a]:
 				var ev := InputEventKey.new()
 				ev.physical_keycode = k
+				if k == KEY_SHIFT:
+					ev.location = KEY_LOCATION_LEFT   # 只用左 Shift（右 Shift 靠近 P2 的按鍵）
 				InputMap.action_add_event(name, ev)
 			var jb := InputEventJoypadButton.new()
 			jb.device = device
