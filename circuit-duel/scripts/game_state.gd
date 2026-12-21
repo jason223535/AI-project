@@ -75,6 +75,7 @@ var stage := 0
 var cleared := 0
 var sound_on := true
 var music_on := true
+var low_fx := false          # 畫質：低（關掉外層光暈與殘影，給效能較弱的裝置）
 var howto_seen := false     # 看過新手教學（主選單不再高亮）
 var tutorial_done := false  # 完成過訓練場
 var unlock_all := false   # 測試開關：暫時解鎖全部關卡/元件，不改 cleared
@@ -85,6 +86,7 @@ func _ready() -> void:
 	load_game()
 	Sfx.set_enabled(sound_on)
 	Sfx.set_music_enabled(music_on)
+	Neon.low = low_fx
 
 
 ## 全域字型：裁剪過的 Noto Sans TC（中英文共用）。project.godot 的 gui/theme/custom_font 也指向它。
@@ -157,7 +159,7 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "lang": I18n.lang, "test_unlock_all": unlock_all,
+		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "low_fx": low_fx, "lang": I18n.lang, "test_unlock_all": unlock_all,
 		"howto_seen": howto_seen, "tutorial_done": tutorial_done}, "\t"))
 
 
@@ -177,6 +179,7 @@ func load_game() -> void:
 	cleared = int(data.get("cleared", 0))
 	sound_on = bool(data.get("sound", true))
 	music_on = bool(data.get("music", true))
+	low_fx = bool(data.get("low_fx", false))
 	unlock_all = bool(data.get("test_unlock_all", false))
 	howto_seen = bool(data.get("howto_seen", false))
 	tutorial_done = bool(data.get("tutorial_done", false))

@@ -21,6 +21,8 @@ const ZH_TW := {
 	"Sound: Music + SFX": "聲音：音樂＋音效",
 	"Sound: SFX only": "聲音：只有音效",
 	"Sound: Off": "聲音：全關",
+	"Graphics: High": "畫質：高",
+	"Graphics: Low (smoother)": "畫質：低（較順）",
 	"Language: %s": "語言：%s",
 	"Quit": "離開",
 	# --- 關卡 ---

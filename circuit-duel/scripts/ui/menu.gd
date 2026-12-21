@@ -61,7 +61,12 @@ func _ready() -> void:
 	var snd := I18n.t("Sound: Off")
 	if Game.sound_on:
 		snd = I18n.t("Sound: Music + SFX") if Game.music_on else I18n.t("Sound: SFX only")
-	_button(vb, snd, _toggle_sound)
+	# 設定列：聲音與畫質並排，節省垂直空間
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	vb.add_child(row)
+	_button(row, snd, _toggle_sound).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(row, I18n.t("Graphics: Low (smoother)") if Game.low_fx else I18n.t("Graphics: High"), _toggle_fx).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(vb, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button(vb, I18n.t("Quit"), func(): get_tree().quit())
@@ -87,6 +92,15 @@ func _toggle_sound() -> void:
 		Game.music_on = true
 	Sfx.set_enabled(Game.sound_on)
 	Sfx.set_music_enabled(Game.music_on)
+	Game.save_game()
+	for c in get_children():
+		c.queue_free()
+	_ready()
+
+
+func _toggle_fx() -> void:
+	Game.low_fx = not Game.low_fx
+	Neon.low = Game.low_fx
 	Game.save_game()
 	for c in get_children():
 		c.queue_free()

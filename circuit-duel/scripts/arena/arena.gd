@@ -703,10 +703,39 @@ func _refresh_tutorial() -> void:
 
 ## 遠景節點：畫在 Arena 後面，位置由攝影機帶動做視差。
 class Backdrop extends Node2D:
+	## 靜態背景烘焙成一張貼圖（SubViewport 只渲染一次），每幀只重畫少量動畫。
 	var arena: Node
+	var _vp: SubViewport
+
+	func _ready() -> void:
+		var R := ArenaLayouts.BAKE_RECT
+		_vp = SubViewport.new()
+		_vp.size = Vector2i(R.size)
+		_vp.transparent_bg = false
+		_vp.disable_3d = true
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var painter := _Painter.new()
+		painter.arena = arena
+		painter.position = -R.position
+		_vp.add_child(painter)
+		add_child(_vp)
 
 	func _process(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
-		ArenaLayouts.draw_backdrop(self, arena.layout_id, arena.layout, Time.get_ticks_msec() / 1000.0)
+		var L: Dictionary = arena.layout
+		var R := ArenaLayouts.BAKE_RECT
+		# 烘焙範圍外（超寬螢幕、畫面上緣）補天空
+		ArenaLayouts.draw_sky(self, L, -1400.0, R.position.x)
+		ArenaLayouts.draw_sky(self, L, R.end.x, 2680.0)
+		draw_rect(Rect2(R.position.x, -1200, R.size.x, 1200 + R.position.y), Color(L.sky_top))
+		draw_texture(_vp.get_texture(), ArenaLayouts.BAKE_RECT.position)
+		ArenaLayouts.draw_backdrop_dynamic(self, arena.layout_id, L, Time.get_ticks_msec() / 1000.0)
+
+
+class _Painter extends Node2D:
+	var arena: Node
+
+	func _draw() -> void:
+		ArenaLayouts.draw_backdrop_static(self, arena.layout_id, arena.layout)

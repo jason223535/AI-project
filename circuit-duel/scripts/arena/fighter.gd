@@ -233,7 +233,7 @@ func _physics_process(delta: float) -> void:
 		tr.age += delta
 	_trail = _trail.filter(func(tr): return tr.age < TRAIL_LIFE)
 	_trail_t -= delta
-	if _trail_t <= 0.0 and (velocity.length() > 420.0 or hitstun > 0.0):
+	if _trail_t <= 0.0 and not Neon.low and (velocity.length() > 420.0 or hitstun > 0.0):
 		_trail_t = 0.035
 		_trail.append({"p": position, "age": 0.0})
 	if absf(velocity.x) > 20.0 and grounded:

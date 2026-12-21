@@ -46,21 +46,49 @@ static func get_layout(id: String) -> Dictionary:
 
 
 ## 遠景（Backdrop 節點畫，有視差）：天空漸層、場地主題的霓虹線條、沿線流動的光點、漂浮微粒。
-static func draw_backdrop(ci: CanvasItem, id: String, L: Dictionary, t: float) -> void:
+## 背景分兩層：
+## - draw_backdrop_static：不隨時間變的部分（天空、點陣、鐵塔、機櫃外框…），只畫一次並烘焙成貼圖。
+## - draw_backdrop_dynamic：每幀重畫的少量動畫（流動光點、閃爍燈、示波器、微粒）。
+const BAKE_RECT := Rect2(-400, -300, 2080, 980)   # 烘焙範圍（背景本地座標）
+
+
+## x0..x1：只畫這段水平範圍（預設整片）；烘焙貼圖已蓋住中間時只補左右邊緣，避免重複填色。
+static func draw_sky(ci: CanvasItem, L: Dictionary, x0: float = -1400.0, x1: float = 2680.0) -> void:
+	var neon := Color(L.neon)
+	var w := x1 - x0
+	Neon.vgradient(ci, Rect2(x0, -1200, w, 1200 + 200), Color(L.sky_top), Color(L.sky_top))
+	Neon.vgradient(ci, Rect2(x0, 0, w, FLOOR_Y + 60), Color(L.sky_top), Color(L.sky_bottom))
+	# 地平線光帶
+	Neon.vgradient(ci, Rect2(x0, FLOOR_Y - 160, w, 160), Color(neon, 0.0), Color(neon, 0.13))
+
+
+static func _wire() -> PackedVector2Array:
+	var wire := PackedVector2Array()
+	for i in 41:
+		var x := lerpf(175.0, 1105.0, i / 40.0)
+		wire.append(Vector2(x, 130.0 + sin(i / 40.0 * PI) * 46.0))
+	return wire
+
+
+const LAB_TRACES := [[Vector2(-200, 120), Vector2(180, 120), Vector2(240, 180), Vector2(420, 180)],
+	[Vector2(1480, 90), Vector2(1080, 90), Vector2(1020, 150), Vector2(860, 150)],
+	[Vector2(80, 600), Vector2(80, 380), Vector2(140, 320)], [Vector2(1200, 600), Vector2(1200, 360), Vector2(1140, 300)],
+	[Vector2(-200, 260), Vector2(40, 260), Vector2(80, 220)], [Vector2(1480, 250), Vector2(1240, 250), Vector2(1200, 210)]]
+const DC_BUS := [Vector2(-200, 110), Vector2(1480, 110)]
+
+
+static func draw_backdrop_static(ci: CanvasItem, id: String, L: Dictionary) -> void:
 	var W := 1280.0
 	var neon := Color(L.neon)
 	var trace := Color(L.trace)
-	Neon.vgradient(ci, Rect2(-1400, -1200, W + 2800, 1200 + 200), Color(L.sky_top), Color(L.sky_top))
-	Neon.vgradient(ci, Rect2(-1400, 0, W + 2800, FLOOR_Y + 60), Color(L.sky_top), Color(L.sky_bottom))
-	# 地平線光帶
-	Neon.vgradient(ci, Rect2(-1400, FLOOR_Y - 160, W + 2800, 160), Color(neon, 0.0), Color(neon, 0.13))
+	draw_sky(ci, L)
 	# 背景點陣
 	for x in range(-200, int(W) + 201, 48):
 		for y in range(24, int(FLOOR_Y) - 40, 48):
 			ci.draw_rect(Rect2(x - 1, y - 1, 2, 2), Color(neon, 0.07))
 	match id:
 		"substation":
-			# 輸電鐵塔 + 高壓線（光點沿線流動）+ 變壓器 + 警告標誌
+			# 輸電鐵塔 + 高壓線 + 變壓器 + 警告標誌
 			for px in [120.0, 1160.0]:
 				var top := Vector2(px, 90)
 				Neon.polyline(ci, PackedVector2Array([Vector2(px - 70, FLOOR_Y), top, Vector2(px + 70, FLOOR_Y)]), Color(trace, 0.9), 3.0, 0.8)
@@ -69,13 +97,7 @@ static func draw_backdrop(ci: CanvasItem, id: String, L: Dictionary, t: float) -
 					var hw := 15.0 + (y - 90.0) * 0.12
 					Neon.line(ci, Vector2(px - hw, y), Vector2(px + hw, y), Color(trace, 0.8), 2.0, 0.6)
 				Neon.line(ci, Vector2(px - 55, 130), Vector2(px + 55, 130), trace, 3.0, 0.8)
-			var wire := PackedVector2Array()
-			for i in 41:
-				var x := lerpf(175.0, 1105.0, i / 40.0)
-				wire.append(Vector2(x, 130.0 + sin(i / 40.0 * PI) * 46.0))
-			Neon.polyline(ci, wire, Color(neon, 0.55), 2.0, 0.8)
-			_pulse(ci, wire, t * 0.35, neon)
-			_pulse(ci, wire, t * 0.35 + 0.5, neon)
+			Neon.polyline(ci, _wire(), Color(neon, 0.55), 2.0, 0.8)
 			for bx in [240.0, 960.0]:
 				ci.draw_rect(Rect2(bx, 520, 80, 100), Color(L.sky_top))
 				Neon.rect(ci, Rect2(bx, 520, 80, 100), Color(trace, 0.9), 2.0, 0.7)
@@ -87,47 +109,60 @@ static func draw_backdrop(ci: CanvasItem, id: String, L: Dictionary, t: float) -
 				Neon.polyline(ci, tri, Color("#ffce54", 0.75), 2.5, 0.8)
 				Neon.polyline(ci, PackedVector2Array([c + Vector2(4, -10), c + Vector2(-5, 4), c + Vector2(5, 4), c + Vector2(-4, 16)]), Color("#ffce54"), 2.0)
 		"datacenter":
-			# 機櫃：深色本體 + 霓虹外框 + 閃爍狀態燈（帶光暈）
+			# 機櫃：深色本體 + 霓虹外框 + 抽屜格
 			for i in 8:
 				var x := 40.0 + i * 155.0
 				ci.draw_rect(Rect2(x, 140, 110, 480), Color(L.sky_top, 0.9))
 				Neon.rect(ci, Rect2(x, 140, 110, 480), Color(trace, 0.45), 1.5, 0.25)
 				for r in 14:
+					ci.draw_rect(Rect2(x + 10, 156.0 + r * 32.0, 90, 20), Color(trace, 0.1))
+			Neon.polyline(ci, PackedVector2Array(DC_BUS), Color(neon, 0.5), 2.0)
+		_:
+			# PCB 走線
+			for tr in LAB_TRACES:
+				Neon.polyline(ci, PackedVector2Array(tr), Color(trace, 0.95), 3.0, 0.8)
+				Neon.orb(ci, tr[-1], 5.0, Color(trace).lightened(0.3), 0.6)
+
+
+static func draw_backdrop_dynamic(ci: CanvasItem, id: String, L: Dictionary, t: float) -> void:
+	var W := 1280.0
+	var neon := Color(L.neon)
+	match id:
+		"substation":
+			var wire := _wire()
+			_pulse(ci, wire, t * 0.35, neon)
+			_pulse(ci, wire, t * 0.35 + 0.5, neon)
+		"datacenter":
+			# 閃爍狀態燈
+			for i in 8:
+				var x := 40.0 + i * 155.0
+				for r in 14:
 					var y := 156.0 + r * 32.0
-					ci.draw_rect(Rect2(x + 10, y, 90, 20), Color(trace, 0.1))
-					var on := int(t * 3.0 + i * 1.7 + r * 0.9) % 4 != 0
-					if on:
+					if int(t * 3.0 + i * 1.7 + r * 0.9) % 4 != 0:
 						Neon.orb(ci, Vector2(x + 88, y + 10), 2.2, Color("#7dffb0"), 0.6)
 					if (r + i) % 5 == 0 and int(t * 5.0 + r) % 2 == 0:
 						Neon.orb(ci, Vector2(x + 78, y + 10), 2.2, Color("#ffb547"), 0.6)
-			# 天花板資料匯流排
-			var bus := PackedVector2Array([Vector2(-200, 110), Vector2(W + 200, 110)])
-			Neon.polyline(ci, bus, Color(neon, 0.5), 2.0)
+			var bus := PackedVector2Array(DC_BUS)
 			for k in 3:
 				_pulse(ci, bus, t * 0.25 + k / 3.0, neon)
 		_:
-			# PCB 走線（光點流動）+ 示波器正弦
-			var traces := [[Vector2(-200, 120), Vector2(180, 120), Vector2(240, 180), Vector2(420, 180)],
-				[Vector2(W + 200, 90), Vector2(1080, 90), Vector2(1020, 150), Vector2(860, 150)],
-				[Vector2(80, 600), Vector2(80, 380), Vector2(140, 320)], [Vector2(1200, 600), Vector2(1200, 360), Vector2(1140, 300)],
-				[Vector2(-200, 260), Vector2(40, 260), Vector2(80, 220)], [Vector2(W + 200, 250), Vector2(1240, 250), Vector2(1200, 210)]]
 			var k := 0
-			for tr in traces:
-				var pts := PackedVector2Array(tr)
-				Neon.polyline(ci, pts, Color(trace, 0.95), 3.0, 0.8)
-				Neon.orb(ci, tr[-1], 5.0, Color(trace).lightened(0.3), 0.6)
-				_pulse(ci, pts, t * 0.3 + k * 0.37, neon)
+			for tr in LAB_TRACES:
+				_pulse(ci, PackedVector2Array(tr), t * 0.3 + k * 0.37, neon)
 				k += 1
+			# 示波器正弦
 			var wave := PackedVector2Array()
 			for i in 65:
 				wave.append(Vector2(340.0 + i * 9.0, 150 + sin(i * 0.35 + t * 2.5) * 18.0))
 			Neon.polyline(ci, wave, Color(neon, 0.6), 2.0, 0.9)
-	# 漂浮微粒（緩慢上升）
+	# 漂浮微粒（緩慢上升）：貼圖光點
+	var tex := Neon.glow_tex()
 	for i in 36:
 		var sx := fmod(i * 137.0 + t * (6.0 + i % 5 * 3.0), W + 400.0) - 200.0
 		var sy := FLOOR_Y - fmod(i * 91.0 + t * (10.0 + i % 3 * 6.0), FLOOR_Y)
 		var a := 0.15 + 0.15 * sin(t * 2.0 + i)
-		ci.draw_circle(Vector2(sx, sy), 1.5 + i % 3 * 0.6, Color(neon, a))
+		var r := 3.0 + i % 3 * 1.2
+		ci.draw_texture_rect(tex, Rect2(sx - r, sy - r, r * 2.0, r * 2.0), false, Color(neon, a * 1.6))
 
 
 ## 沿折線移動的光點（u = 0..1 循環）。
@@ -154,7 +189,7 @@ static func draw_floor(ci: CanvasItem, L: Dictionary, t: float) -> void:
 	for x in range(-1400, int(W) + 1401, 90):
 		var a := Vector2(x, FLOOR_Y)
 		var b := a + (a - vp) * 1.6
-		ci.draw_line(a, b, Color(neon, 0.13), 1.5, true)
+		ci.draw_line(a, b, Color(neon, 0.13), 1.5)
 	for k in 9:
 		var y := FLOOR_Y + 6.0 + pow(k + fmod(t * 0.6, 1.0), 2.0) * 4.5
 		ci.draw_line(Vector2(-1400, y), Vector2(W + 1400, y), Color(neon, 0.16 * (1.0 - k / 9.0)), 1.5)
