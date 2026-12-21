@@ -37,6 +37,8 @@ var _rng := RandomNumberGenerator.new()
 const ZOOM_MAX := 1.4
 var cam_zoom := 1.0
 var cam_center := Vector2(W / 2.0, H / 2.0)
+var _punch := 0.0           # 鏡頭衝擊：額外推近比例（重擊、必殺），快速回彈
+var _punch_focus := Vector2(W / 2.0, H / 2.0)
 var _backdrop: Node2D
 var stage3d: Stage3D        # 2.5D 原型：3D 背景/地板/平台（null = 純 2D）
 
@@ -99,6 +101,12 @@ func _ready() -> void:
 		fighters.append(f)
 	fighters[0].opponent = fighters[1]
 	fighters[1].opponent = fighters[0]
+	# 過載必殺（雙方都有）
+	for f in fighters:
+		var od := Overdrive.new()
+		od.setup(f, self)
+		add_child(od)
+		f.overdrive = od
 	var special: String = cfg.p2.get("special", "")
 	if BossMove.MOVES.has(special):
 		var bm := BossMove.new()
@@ -146,6 +154,13 @@ func _countdown() -> void:
 ## 打擊停頓：短暫凍結角色與電弧（特效、震動照跑），讓命中有「重量」。
 func hitstop(t: float) -> void:
 	frozen = maxf(frozen, t)
+
+
+## 鏡頭衝擊：瞬間往 focus 推近 amount（例如 0.08 = 8%），之後自動回彈。
+func punch(amount: float, focus: Vector2) -> void:
+	if amount >= _punch:
+		_punch_focus = focus
+	_punch = maxf(_punch, amount)
 
 
 func flash_screen(col: Color, alpha: float) -> void:
@@ -283,12 +298,16 @@ func _update_camera(delta: float) -> void:
 	want_c.x = clampf(want_c.x, minf(half.x, W / 2.0), maxf(W - half.x, W / 2.0))
 	want_c.y = clampf(want_c.y, minf(half.y, H / 2.0), maxf(H - half.y, H / 2.0))
 	cam_center = cam_center.lerp(want_c, k)
-	scale = Vector2(cam_zoom, cam_zoom)
-	position = vp / 2.0 - cam_center * cam_zoom + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
-	_backdrop.position = (cam_center - Vector2(W / 2.0, H / 2.0)) * 0.35   # 視差：遠景移動較慢
+	# 鏡頭衝擊不經過平滑：瞬間推近、快速回彈（停頓中也會回彈，用真實時間）
+	_punch = move_toward(_punch, 0.0, delta * 0.45)
+	var z := cam_zoom * (1.0 + _punch)
+	var c := cam_center.lerp(_punch_focus, clampf(_punch * 4.0, 0.0, 0.6))
+	scale = Vector2(z, z)
+	position = vp / 2.0 - c * z + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
+	_backdrop.position = (c - Vector2(W / 2.0, H / 2.0)) * 0.35   # 視差：遠景移動較慢
 	if stage3d:
-		# 3D 攝影機對齊目前 2D 畫面（含震動）
-		stage3d.sync_camera(vp, (vp / 2.0 - position) / cam_zoom, cam_zoom)
+		# 3D 攝影機對齊目前 2D 畫面（含震動與衝擊）
+		stage3d.sync_camera(vp, (vp / 2.0 - position) / z, z)
 
 
 func _draw() -> void:
@@ -595,7 +614,8 @@ func _build_touch() -> void:
 	var defs := [["p1_left", "<", 62, Color("#9aa3d6")], ["p1_right", ">", 62, Color("#9aa3d6")],
 		["p1_down", "v", 40, Color("#9aa3d6")],
 		["p1_jump", I18n.t("JUMP"), 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
-		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", I18n.t("GUARD"), 48, Color("#9ad7ff")]]
+		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", I18n.t("GUARD"), 48, Color("#9ad7ff")],
+		["p1_super", I18n.t("SUPER"), 46, Color("#ffd23f")]]
 	for d in defs:
 		var b := TouchButton.new().make(d[0], d[1], d[2], d[3])
 		b.name = d[0]
@@ -611,6 +631,7 @@ func _relayout() -> void:
 		"p1_left": Vector2(90, vs.y - 100), "p1_right": Vector2(230, vs.y - 100), "p1_down": Vector2(160, vs.y - 205),
 		"p1_jump": Vector2(vs.x - 100, vs.y - 100), "p1_fire1": Vector2(vs.x - 240, vs.y - 120),
 		"p1_fire2": Vector2(vs.x - 130, vs.y - 245), "p1_guard": Vector2(vs.x - 270, vs.y - 250),
+		"p1_super": Vector2(vs.x - 385, vs.y - 105),
 	}
 	for k in pos:
 		(t.get_node(k) as Node2D).position = pos[k]

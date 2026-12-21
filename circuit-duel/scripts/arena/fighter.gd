@@ -9,6 +9,8 @@ extends CharacterBody2D
 
 const MAX_HP := 150.0
 const MAX_ENERGY := 12.0
+const CHARGE_MAX := 100.0       # 必殺量表（打人/被打都會累積）
+const COMBO_WINDOW := 0.9        # 連段：上一擊後這段時間內再命中就算連段
 const START_ENERGY := 8.0
 const REGEN := 2.6              # 能量/秒
 const SPEED := 330.0
@@ -69,6 +71,12 @@ var min_hp := 0.0               # 訓練場：血量不會低於此值（> 0 = �
 var fire_count: Array[int] = [0, 0]   # 訓練場步驟判定用
 var guard_blocks := 0
 var boss_move: BossMove         # Boss 專屬招式（出招中接管輸入）
+var overdrive: Overdrive        # 過載必殺
+var charge := 0.0               # 必殺量表 0..CHARGE_MAX
+var combo := 0                  # 目前連段數（我打對手）
+var combo_t := 0.0              # 連段剩餘判定時間
+var combo_show := 0             # HUD 顯示用：連段結束後保留一下
+var combo_show_t := 0.0
 const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
 const TRAIL_LIFE := 0.18
 var _trail: Array = []          # 殘影 {p, age}
@@ -153,6 +161,8 @@ func _physics_process(delta: float) -> void:
 		controller.guard = false
 	if boss_move:
 		boss_move.override(controller)
+	if overdrive:
+		overdrive.override(controller)
 	squash = move_toward(squash, 0.0, delta * 3.0)
 	flash = maxf(0.0, flash - delta)
 	hitstun = maxf(0.0, hitstun - delta)
@@ -162,6 +172,10 @@ func _physics_process(delta: float) -> void:
 	tesla_t = maxf(0.0, tesla_t - delta)
 	for k in cooldowns.size():
 		cooldowns[k] = maxf(0.0, cooldowns[k] - delta)
+	combo_t = maxf(0.0, combo_t - delta)
+	if combo_t <= 0.0:
+		combo = 0
+	combo_show_t = maxf(0.0, combo_show_t - delta)
 	_tick_burns(delta)
 	if ko:
 		return
@@ -217,6 +231,8 @@ func _physics_process(delta: float) -> void:
 	for k in 2:
 		if controller.fire[k] and can_fire(k):
 			_fire(k)
+	if controller.special and overdrive and overdrive.can_start():
+		overdrive.activate()
 
 	_fall_speed = velocity.y
 	move_and_slide()
@@ -338,10 +354,27 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 	var dmg := float(stats.damage)
 	var guarded: bool = guarding and not stats.tags.has("pierce")
 	if guarded:
-		dmg *= 1.0 - GUARD_REDUCTION
+		dmg *= 1.0 - (0.25 if stats.tags.has("crush") else GUARD_REDUCTION)
+	# 連段：對手還在硬直中、或上一擊後 COMBO_WINDOW 內再命中 → 連段 +1，每段 +5% 傷害（最多 +25%）
+	var atk := opponent
+	if atk:
+		if guarded:
+			atk.combo = 0
+			atk.combo_t = 0.0
+		else:
+			atk.combo = atk.combo + 1 if (hitstun > 0.0 or atk.combo_t > 0.0) else 1
+			atk.combo_t = COMBO_WINDOW
+			dmg *= 1.0 + minf(0.25, 0.05 * (atk.combo - 1))
+			if atk.combo >= 2:
+				atk.combo_show = atk.combo
+				atk.combo_show_t = 1.4
+		# 必殺量表：打人多一點、被打少一點（落後方也有翻盤機會）；必殺本身不回量
+		if stats.get("emitter", "") != "super":
+			atk.charge = minf(CHARGE_MAX, atk.charge + dmg * (0.4 if guarded else 0.85))
+			charge = minf(CHARGE_MAX, charge + dmg * (0.3 if guarded else 0.6) * MAX_HP / max_hp)
 	hp -= dmg
 	flash = 0.12
-	var heavy := dmg >= 25.0
+	var heavy := dmg >= 22.0
 	var hit_pos := position + Vector2(0, -48)
 	if guarded:
 		guard_blocks += 1
@@ -352,19 +385,22 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 			arena.effects.burst_dir(hit_pos, Color("#9ad7ff"), 8, 260.0, -dir)
 			arena.hitstop(0.03)
 	else:
-		hitstun = 0.1 + dmg * 0.004
-		velocity = Vector2(dir * (140.0 + dmg * 7.0), -150.0 - dmg * 3.0)
+		hitstun = 0.12 + dmg * 0.005
+		# 擊退隨傷害放大：重擊會把人打飛
+		velocity = Vector2(dir * (160.0 + dmg * 9.0), -170.0 - dmg * 4.5)
 		squash = 0.3
 		Sfx.play("hit_heavy" if heavy else "hit", clampf(1.15 - dmg / 120.0, 0.75, 1.2), -2.0 if heavy else -5.0)
 		_rumble(0.3, clampf(dmg / 40.0, 0.2, 1.0), 0.12 + dmg * 0.004)
 		if arena:
 			# 打擊停頓長度隨傷害（最多 0.12 秒）；重擊加白閃
-			arena.hitstop(minf(0.12, 0.035 + dmg * 0.0018))
+			# 打擊停頓隨傷害（最多 0.16 秒）；重擊加白閃 + 鏡頭往命中點推近
+			arena.hitstop(minf(0.16, 0.05 + dmg * 0.0028))
 			arena.effects.impact(hit_pos, Bolt.color_for(stats) if stats.get("emitter", "") != "boss" else Color("#ff8a5c"), dmg, dir)
 			if heavy:
-				arena.flash_screen(Color.WHITE, 0.18)
+				arena.flash_screen(Color.WHITE, 0.22)
+				arena.punch(clampf(dmg / 400.0, 0.05, 0.1), hit_pos)
 	if arena:
-		var col := Color("#9ad7ff") if guarded else Color("#ffffff")
+		var col := Color("#9ad7ff") if guarded else (Color("#ffb347") if heavy else Color("#ffffff"))
 		arena.effects.popup(position + Vector2(0, -110), "%d%s" % [roundi(dmg), I18n.t(" (guard)") if guarded else ""], col, 22 + mini(18, roundi(dmg / 3.0)))
 		arena.shake(minf(12.0, 2.0 + dmg * 0.2))
 	if stats.tags.has("dot"):

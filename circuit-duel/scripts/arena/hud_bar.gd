@@ -19,7 +19,7 @@ func setup(fighter: Fighter, mirrored: bool) -> void:
 	flip = mirrored
 	_chip = f.hp
 	_last_hp = f.hp
-	custom_minimum_size = Vector2(0, 104)
+	custom_minimum_size = Vector2(0, 122)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -92,6 +92,51 @@ func _draw() -> void:
 	var cw := (bar_w - 8.0) / 2.0
 	for k in f.weapons.size():
 		_weapon_card(k, k * (cw + 8.0), cy, cw, 32.0, font)
+	_overdrive_gauge(cy + 40.0, bar_w, font)
+	_combo(cy + 92.0, font)
+
+
+## 必殺量表：滿了發光閃爍並顯示「必殺 READY」。
+func _overdrive_gauge(y: float, bar_w: float, font: Font) -> void:
+	var gw := bar_w * 0.5
+	var k := clampf(f.charge / Fighter.CHARGE_MAX, 0.0, 1.0)
+	var full := k >= 1.0
+	var gold := Color("#ffd23f")
+	_para(0.0, gw, y, 9.0, Color(0, 0, 0, 0.55))
+	if k > 0.0:
+		var c := gold.lerp(Color.WHITE, 0.35 + 0.35 * sin(_t * 12.0)) if full else Color(gold, 0.75)
+		_para(0.0, gw * k, y, 9.0, c)
+	var ol := _para_pts(0.0, gw, y, 9.0)
+	ol.append(ol[0])
+	Neon.polyline(self, ol, Color(gold, 0.9 if full else 0.4), 1.2, 1.4 if full else 0.4)
+	var label := I18n.t("SUPER READY") if full else I18n.t("SUPER")
+	var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var lx := _x(gw + 12.0) if not flip else _x(gw + 12.0) - lw
+	var lc := gold if full else Color(1, 1, 1, 0.5)
+	if full:
+		draw_string_outline(font, Vector2(lx, y + 10.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.7))
+	draw_string(font, Vector2(lx, y + 10.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, lc)
+
+
+## 連段數：命中時跳出放大，結束後淡出；段數越高顏色越熱。
+func _combo(y: float, font: Font) -> void:
+	if f.combo_show < 2 or f.combo_show_t <= 0.0:
+		return
+	var n := f.combo_show
+	var a := clampf(f.combo_show_t / 0.4, 0.0, 1.0)
+	var pop := 1.0 + 0.35 * clampf((f.combo_show_t - 1.2) / 0.2, 0.0, 1.0)   # 剛命中時放大
+	var sz := int((34 + mini(n, 8) * 3) * pop)
+	# 2–3 青、4–5 黃、6+ 紅橘
+	var col := Color("#7dfcff") if n <= 3 else (Color("#ffd23f") if n <= 5 else Color("#ff6b3d"))
+	var txt := I18n.t("%d HITS") % n
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	var x := _x(8.0) if not flip else _x(8.0) - tw
+	draw_string_outline(font, Vector2(x, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 7, Color(0, 0, 0, 0.75 * a))
+	draw_string(font, Vector2(x, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, Color(col, a))
+	if n >= 3:
+		var bonus := "+%d%%" % roundi(minf(25.0, 5.0 * (n - 1)))
+		var bx := x + tw + 8.0 if not flip else x - 8.0 - font.get_string_size(bonus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2(bx, y), bonus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8 * a))
 
 
 func _weapon_card(k: int, x: float, y: float, w: float, h: float, font: Font) -> void:

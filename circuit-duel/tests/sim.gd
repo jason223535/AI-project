@@ -90,6 +90,11 @@ func _ready() -> void:
 		var b: Dictionary = BossMove.stats[k]
 		print("  %-5s used %4d  hit %4d  (%3.0f%%)" % [k, b.use, b.hit, 100.0 * b.hit / maxf(1.0, b.use)])
 		check(b.use > 0 and b.hit > 0 and b.hit < b.use, "boss move %s fires and can be dodged" % k)
+	print("== Overdrive ==")
+	for k in Overdrive.stats:
+		var b: Dictionary = Overdrive.stats[k]
+		print("  %-4s used %4d  hit %4d  (%3.0f%%)" % [k, b.use, b.hit, 100.0 * b.hit / maxf(1.0, b.use)])
+	check(Overdrive.stats.has("P1") and Overdrive.stats["P1"].use > 0, "overdrive is used")
 	for e in EmitterDB.ITEMS if only < 0 else []:
 		check(Fighter.usage.has(e) and Fighter.usage[e].hit > 0, "emitter %s used and lands hits" % e)
 	print("SIM %s" % ("PASS" if failures == 0 else "FAIL"))

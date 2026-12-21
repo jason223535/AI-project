@@ -26,6 +26,8 @@ var _hop_dir := 0.0
 var _mine_run := false
 var _boss_seen := -1           # 對手 Boss 招式：每次出招只決定一次要不要閃
 var _boss_react := false
+var _od_seen := -1             # 對手必殺：每次只決定一次要不要閃
+var _od_react := false
 
 
 func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
@@ -47,6 +49,7 @@ func update(f: Node, delta: float) -> void:
 	jump = false
 	drop = false
 	fire = [false, false]
+	special = false
 	_think -= delta
 	_dodge_cd -= delta
 	_guard_t -= delta
@@ -92,7 +95,21 @@ func update(f: Node, delta: float) -> void:
 				jump = true
 				_guard_t = 0.0
 
+	# 對手必殺：預警最後一刻跳過光束
+	var od: Overdrive = o.overdrive
+	if od and od.state != "idle":
+		if od.uses != _od_seen:
+			_od_seen = od.uses
+			_od_react = rng.randf() < 0.25 + difficulty * 0.6
+		if _od_react and od.danger(me) and (me.is_on_floor() or me.air_jumps > 0):
+			jump = true
+			_guard_t = 0.0
+
 	_think_mine = _think <= 0.0
+	# 必殺量表滿、對手在同一高度 → 找機會放
+	if _think_mine and me.overdrive and me.charge >= Fighter.CHARGE_MAX and absf(dy) < 50.0 \
+			and not o.ko and rng.randf() < 0.3 + difficulty * 0.5:
+		special = true
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
 		var dist := absf(dx)

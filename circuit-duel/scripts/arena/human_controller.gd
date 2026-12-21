@@ -15,6 +15,7 @@ func update(_f: Node, _delta: float) -> void:
 	drop = false
 	fire = [false, false]
 	guard = false
+	special = false
 	for p in prefixes:
 		move_x += Input.get_action_strength(p + "_right") - Input.get_action_strength(p + "_left")
 		jump = jump or Input.is_action_just_pressed(p + "_jump")
@@ -22,4 +23,5 @@ func update(_f: Node, _delta: float) -> void:
 		fire[0] = fire[0] or Input.is_action_pressed(p + "_fire1")
 		fire[1] = fire[1] or Input.is_action_pressed(p + "_fire2")
 		guard = guard or Input.is_action_pressed(p + "_guard")
+		special = special or Input.is_action_just_pressed(p + "_super")
 	move_x = clampf(move_x, -1.0, 1.0)

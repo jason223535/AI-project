@@ -139,10 +139,15 @@ const ZH_TW := {
 	" (guard)": "（防禦）",
 	"ARC FLASH -%d": "電弧閃絡 -%d",
 	"back-EMF -%d": "反電動勢 -%d",
-	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu":
-		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白鍵（可二段跳）· 下平台 S / 下 · 射擊 J、K · 防禦 L · Esc 選單",
-	"P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported":
-		"P1：A D W S + J K L     P2：方向鍵 + , . /（或數字鍵 1 2 3）     支援手把",
+	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Super I · Esc menu":
+		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白鍵（可二段跳）· 下平台 S / 下 · 射擊 J、K · 防禦 L · 必殺 I · Esc 選單",
+	"P1: A D W S + J K L, Super I     P2: Arrows + , . /, Super ;  (or Numpad 1 2 3 4)     Gamepads supported":
+		"P1：A D W S + J K L，必殺 I     P2：方向鍵 + , . /，必殺 ;（或數字鍵 1 2 3 4）     支援手把",
+	"SUPER": "必殺",
+	"SUPER READY": "必殺就緒！",
+	"%d HITS": "%d 連擊",
+	"Land hits back to back for a [b]combo[/b] (+5% damage per hit). Dealing and taking damage fills the gold [b]SUPER[/b] gauge: when full, press [b]I[/b] for a screen-wide OVERDRIVE beam. Guarding barely helps against it: jump over it!":
+		"連續命中會打出[b]連段[/b]（每段 +5% 傷害）。打人和被打都會累積金色的[b]必殺[/b]量表，滿了按 [b]I[/b] 放出橫跨全場的 OVERDRIVE 光束。防禦幾乎擋不住：要跳過去！",
 	# ---- 新手教學 / 訓練場 / 工坊建議 ----
 	"How to Play": "新手教學",
 	"New here? How to Play": "第一次玩？先看新手教學",

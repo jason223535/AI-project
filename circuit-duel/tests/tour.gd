@@ -143,6 +143,25 @@ func _ready() -> void:
 			tt += get_process_delta_time()
 		await _frames(3 if bs[1] != "slam" else 10)
 		await _shot("11_boss_%s_hit" % bs[1])
+	# 必殺 + 連段 HUD
+	Game.stage = 0
+	main.show_battle("demo")
+	await _seconds(4.0)
+	var sa = main.current
+	var me: Fighter = sa.fighters[0]
+	me.charge = Fighter.CHARGE_MAX
+	me.combo_show = 5
+	me.combo_show_t = 1.3
+	await _shot("12_super_ready")
+	me.overdrive.activate()
+	await _seconds(0.15)
+	await _shot("12_super_cast")
+	var tt2 := 0.0
+	while me.overdrive.state != "active" and tt2 < 3.0:
+		await get_tree().process_frame
+		tt2 += get_process_delta_time()
+	await _frames(2)
+	await _shot("12_super_beam")
 	Game.unlock_all = saved_unlock
 	Game.cleared = saved_cleared
 	Game.stage = 0
