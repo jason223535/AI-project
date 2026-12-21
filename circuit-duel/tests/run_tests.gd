@@ -74,6 +74,8 @@ func _test_i18n() -> void:
 	for pg in howto.get_script_constant_map()["PAGES"]:
 		keys.append(pg.title)
 		keys.append_array(pg.body)
+	for k in BossMove.MOVES:
+		keys.append(BossMove.MOVES[k].hint)
 	var ws := FileAccess.get_file_as_string("res://scripts/ui/workshop.gd")
 	var tip_re := RegEx.new()
 	tip_re.compile('tip = "((?:[^"\\\\]|\\\\.)*)"')

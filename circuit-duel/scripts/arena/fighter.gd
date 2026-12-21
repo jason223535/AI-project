@@ -67,6 +67,7 @@ var joy_device := -1            # 真人玩家的手把編號（震動用），A
 var min_hp := 0.0               # 訓練場：血量不會低於此值（> 0 = 打不倒）
 var fire_count: Array[int] = [0, 0]   # 訓練場步驟判定用
 var guard_blocks := 0
+var boss_move: BossMove         # Boss 專屬招式（出招中接管輸入）
 var _was_air := false
 var _jump_buf := 0.0             # 跳躍輸入緩衝：hit-stop 中或落地前按的跳也算
 var _fall_speed := 0.0
@@ -145,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		controller.drop = false
 		controller.fire = [false, false]
 		controller.guard = false
+	if boss_move:
+		boss_move.override(controller)
 	squash = move_toward(squash, 0.0, delta * 3.0)
 	flash = maxf(0.0, flash - delta)
 	hitstun = maxf(0.0, hitstun - delta)

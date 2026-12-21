@@ -104,7 +104,8 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 		"p1": {"name": "Volt", "tag": "P1", "color": Color("#4ecdc4"), "weapons": Game.weapons, "controller": p1_ctrl},
 		"p2": {"name": enemy.name if mode != "2p" else "Ampere", "tag": "BOT" if training else ("CPU" if mode != "2p" else "P2"),
 			"color": Color(enemy.color) if mode != "2p" else Color("#ff9f43"), "weapons": enemy.weapons, "controller": p2_ctrl,
-			"hp_mult": float(enemy.get("hp", 1.0)) if mode != "2p" else 1.0},
+			"hp_mult": float(enemy.get("hp", 1.0)) if mode != "2p" else 1.0,
+			"special": enemy.get("special", "") if mode in ["cpu", "demo"] else ""},
 	})
 	a.finished.connect(func(w: int):
 		if training:

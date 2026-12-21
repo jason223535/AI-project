@@ -63,11 +63,11 @@ func _ready() -> void:
 		var hazard_hits := 0
 		for g in N:
 			var a := Arena.new()
-			a.setup({"sim": true, "time_limit": 99.0, "arena": enemy.arena,
+			a.setup({"sim": true, "seed": g * 7 + i, "time_limit": 99.0, "arena": enemy.arena,
 				"p1": {"name": "P1", "tag": "P1", "color": Color.CYAN, "weapons": weapons,
 					"controller": AIController.new(0.7, g * 2)},
 				"p2": {"name": enemy.name, "tag": "CPU", "color": Color.RED, "weapons": enemy.weapons,
-					"hp_mult": float(enemy.get("hp", 1.0)),
+					"hp_mult": float(enemy.get("hp", 1.0)), "special": enemy.get("special", ""),
 					"controller": AIController.new(enemy.ai, g * 2 + 1, enemy.style)}})
 			add_child(a)
 			var w: int = await a.finished
@@ -85,6 +85,11 @@ func _ready() -> void:
 	for e in Fighter.usage:
 		var u: Dictionary = Fighter.usage[e]
 		print("  %-6s fired %5d  hit %5d  (%3.0f%%)" % [e, u.fire, u.hit, 100.0 * u.hit / maxf(1.0, u.fire)])
+	print("== Boss moves (P1 AI dodges like a decent player) ==")
+	for k in BossMove.stats:
+		var b: Dictionary = BossMove.stats[k]
+		print("  %-5s used %4d  hit %4d  (%3.0f%%)" % [k, b.use, b.hit, 100.0 * b.hit / maxf(1.0, b.use)])
+		check(b.use > 0 and b.hit > 0 and b.hit < b.use, "boss move %s fires and can be dodged" % k)
 	for e in EmitterDB.ITEMS if only < 0 else []:
 		check(Fighter.usage.has(e) and Fighter.usage[e].hit > 0, "emitter %s used and lands hits" % e)
 	print("SIM %s" % ("PASS" if failures == 0 else "FAIL"))

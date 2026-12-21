@@ -85,6 +85,13 @@ func _ready() -> void:
 		fighters.append(f)
 	fighters[0].opponent = fighters[1]
 	fighters[1].opponent = fighters[0]
+	var special: String = cfg.p2.get("special", "")
+	if BossMove.MOVES.has(special):
+		var bm := BossMove.new()
+		bm.setup(fighters[1], special, self, int(cfg.get("seed", -1)))
+		bm.z_index = 5
+		add_child(bm)
+		fighters[1].boss_move = bm
 	if cfg.get("tutorial", false):
 		fighters[0].min_hp = 1.0                    # 玩家不會被打倒
 		fighters[1].min_hp = fighters[1].max_hp     # 假人在最後一步前打不倒（也不掉血）

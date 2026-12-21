@@ -123,6 +123,26 @@ func _ready() -> void:
 		t += get_process_delta_time()
 	await _seconds(0.4)
 	await _shot("10_mine")
+
+	# Boss 專屬招式：預警與發動各拍一張
+	for bs in [[2, "slam"], [5, "beam"], [8, "grid"]]:
+		Game.stage = bs[0]
+		main.show_battle("demo")
+		var ba = main.current
+		var bm: BossMove = ba.fighters[1].boss_move
+		bm.cd = 0.5
+		var tt := 0.0
+		while bm.state != "warn" and tt < 20.0:
+			await get_tree().process_frame
+			tt += get_process_delta_time()
+		await _seconds(bm.info().warn * 0.6)
+		await _shot("11_boss_%s_warn" % bs[1])
+		tt = 0.0
+		while not (bm.state == "active" or (bs[1] == "slam" and not bm._waves.is_empty())) and tt < 5.0:
+			await get_tree().process_frame
+			tt += get_process_delta_time()
+		await _frames(3 if bs[1] != "slam" else 10)
+		await _shot("11_boss_%s_hit" % bs[1])
 	Game.unlock_all = saved_unlock
 	Game.cleared = saved_cleared
 	Game.stage = 0

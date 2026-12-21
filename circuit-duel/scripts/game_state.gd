@@ -20,7 +20,7 @@ const STAGES := [
 			{"name": "Coil Lance", "parts": ["bat_9v", "inductor", "res_2"], "emitter": "baton"},
 			{"name": "Piercer", "parts": ["bat_9v", "diode"]},
 		]},
-	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.55, "hp": 1.4, "boss": true,
+	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.55, "hp": 1.4, "boss": true, "special": "slam",
 		"style": {"range": [260, 480], "guard": 0.8, "jump": 0.3},
 		"weapons": [
 			{"name": "Breaker", "parts": ["bat_9v", "bat_9v", "res_2", "diode"], "emitter": "baton"},
@@ -38,7 +38,7 @@ const STAGES := [
 			{"name": "HV Rail", "parts": ["bat_24v", "res_2", "heatsink", "diode"]},
 			{"name": "Line Tap", "parts": ["bat_9v", "bat_9v", "res_2", "inductor"], "emitter": "mine"},
 		]},
-	{"name": "Overvolt Titan", "arena": "substation", "color": "#e9573f", "ai": 0.75, "hp": 1.5, "boss": true,
+	{"name": "Overvolt Titan", "arena": "substation", "color": "#e9573f", "ai": 0.75, "hp": 1.5, "boss": true, "special": "beam",
 		"style": {"range": [260, 500], "guard": 0.5, "jump": 0.4},
 		"weapons": [
 			{"name": "Titan Cannon", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},
@@ -56,7 +56,7 @@ const STAGES := [
 			{"name": "Flux Hammer", "parts": ["bat_9v", "bat_9v", "inductor", "res_2"], "emitter": "baton"},
 			{"name": "Flicker", "parts": ["bat_9v", "bat_9v", "fuse", "led"], "emitter": "tesla"},
 		]},
-	{"name": "Mainframe", "arena": "datacenter", "color": "#ec87c0", "ai": 0.8, "hp": 1.4, "boss": true,
+	{"name": "Mainframe", "arena": "datacenter", "color": "#ec87c0", "ai": 0.8, "hp": 1.4, "boss": true, "special": "grid",
 		"style": {"range": [260, 520], "guard": 0.6, "jump": 0.5},
 		"weapons": [
 			{"name": "Core Laser", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},

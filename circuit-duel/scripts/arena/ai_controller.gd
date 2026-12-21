@@ -24,6 +24,8 @@ var _think_mine := false
 var _hop_t := 0.0              # 跳過地雷中：空中保持全速
 var _hop_dir := 0.0
 var _mine_run := false
+var _boss_seen := -1           # 對手 Boss 招式：每次出招只決定一次要不要閃
+var _boss_react := false
 
 
 func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
@@ -77,6 +79,19 @@ func update(f: Node, delta: float) -> void:
 				_retreat_t = 0.35
 				jump = me.is_on_floor() and rng.randf() < 0.5
 
+	# 對手 Boss 招式：依難度決定這一招閃不閃
+	var boss_dz := {"jump": false, "move": 0.0}
+	var bm: BossMove = o.boss_move
+	if bm:
+		if bm.uses != _boss_seen:
+			_boss_seen = bm.uses
+			_boss_react = rng.randf() < 0.3 + difficulty * 0.6
+		if _boss_react:
+			boss_dz = bm.danger(me)
+			if boss_dz.jump and me.is_on_floor():
+				jump = true
+				_guard_t = 0.0
+
 	_think_mine = _think <= 0.0
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
@@ -127,6 +142,8 @@ func update(f: Node, delta: float) -> void:
 		_hop_dir = signf(move_x)
 		_hop_t = 0.75
 		move_x = _hop_dir
+	if boss_dz.move != 0.0:
+		move_x = boss_dz.move
 	guard = _guard_t > 0.0
 	if _want >= 0 and not guard and _in_range(me, _want, dx, dy) and me.can_fire(_want):
 		if signf(dx) != float(me.facing):

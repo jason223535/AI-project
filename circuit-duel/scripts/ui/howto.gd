@@ -40,6 +40,7 @@ const PAGES := [
 		"Watch the enemy's wind-up: a baton or coil flashes just before it hits. Guard or step away.",
 		"A [b]diode[/b] pierces guard, so don't just hold guard against it.",
 		"Mines can be jumped over. Arc pillars flicker before they fire: get out of the way.",
+		"Bosses have a signature move marked with [b]![/b]. They stand still while charging: dodge it, then hit back.",
 		"Win a stage to unlock new parts and output devices.",
 		"Ready? Try everything in the [b]Training Ground[/b]."]},
 ]

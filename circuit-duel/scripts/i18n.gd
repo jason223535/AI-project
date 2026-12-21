@@ -220,6 +220,11 @@ const ZH_TW := {
 	"Win a stage to unlock new parts and output devices.": "贏下關卡可以解鎖新元件與輸出裝置。",
 	"Ready? Try everything in the [b]Training Ground[/b].": "準備好了？到[b]訓練場[/b]實際練一次。",
 	"Tip:": "建議：",
+	"JUMP!": "跳！",
+	"JUMP or change level!": "跳起來或換一層平台！",
+	"MOVE between the pillars!": "走到柱子之間！",
+	"Bosses have a signature move marked with [b]![/b]. They stand still while charging: dodge it, then hit back.":
+		"Boss 有專屬大招，出招前頭上會出現 [b]![/b]。蓄力時 Boss 站著不動：先閃開，再趁機反擊。",
 	"No battery = no push = no current. Add a battery first.": "沒有電池＝沒有推力＝沒有電流。先放一顆電池。",
 	"Too many parts or points. Remove something (tap a part in the circuit).": "元件或點數超過上限。點電路圖上的元件把它拿掉。",
 	"Too much current: every shot burns you. Add a resistor (less current), a heatsink (higher limit) or a fuse (caps it).":
