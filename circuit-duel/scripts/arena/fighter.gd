@@ -91,6 +91,7 @@ var dodge_count := 0            # 完美閃避次數（測試/統計）
 var _dash_dir := 1.0
 var _dodged := false            # 這次衝刺是否已觸發完美閃避
 var _spark_t := 0.0             # 殘血冒火花計時
+var model: Dictionary = FighterArt.MODELS.volt   # 外型（依名字）
 const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
 const TRAIL_LIFE := 0.18
 var _trail: Array = []          # 殘影 {p, age}
@@ -102,6 +103,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func setup(fname: String, ftag: String, col: Color, weapon_defs: Array, ctrl: FighterController, face: int, hp_mult: float = 1.0) -> void:
+	model = FighterArt.model_for(fname)
 	max_hp = MAX_HP * hp_mult
 	hp = max_hp
 	display_name = fname
@@ -560,26 +562,22 @@ func _draw() -> void:
 		draw_circle(off + Vector2(0, -92), 15, Color(color, a * 0.5))
 
 	# 擠壓伸展：以腳底為原點縮放（視覺放大 VIS 倍，判定不變）
-	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6) * VIS
-	draw_set_transform(Vector2.ZERO, -facing * PI * 0.5 * ko_t if ko else 0.0, sc)
+	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6) * VIS * float(model.scale)
+	var rot := -facing * PI * 0.5 * ko_t if ko else 0.0
+	if dash_t > 0.0:
+		rot = facing * 0.22   # 衝刺：身體前傾
+	draw_set_transform(Vector2.ZERO, rot, sc)
 
 	var moving := absf(velocity.x) > 20.0 and is_on_floor()
 	var bob := sin(run_phase * 2.0) * 2.0 if moving else 0.0
 	var air := not is_on_floor() and not ko
 
-	# 腳
-	var hip := Vector2(0, -34 + bob)
-	var swing := sin(run_phase) * 14.0 if moving else 0.0
-	var foot_l := Vector2(-6 + swing, 0)
-	var foot_r := Vector2(6 - swing, 0)
-	if air:
-		foot_l = Vector2(-10, -12)
-		foot_r = Vector2(8, -6)
-	for foot in [foot_l, foot_r]:
-		var knee: Vector2 = (hip + foot) * 0.5 + Vector2(facing * 4, 0)
-		draw_polyline(PackedVector2Array([hip, knee, foot]), body, 8.0, true)
-		Neon.polyline(self, PackedVector2Array([hip, knee, foot]), limb, 2.5, 0.6)
-		Neon.line(self, Vector2(foot.x - 7 + facing * 2, foot.y - 1), Vector2(foot.x + 7 + facing * 2, foot.y - 1), col, 3.0, 0.7)
+	var ctx := {"model": model, "facing": float(facing), "bob": bob, "moving": moving, "air": air,
+		"run_phase": run_phase, "col": col, "body": body, "limb": limb, "ratio": energy / MAX_ENERGY,
+		"dazzle": dazzle, "time": Time.get_ticks_msec() / 1000.0, "rot": rot, "sc": sc,
+		"base": Transform2D(rot, sc, 0.0, Vector2.ZERO)}
+	FighterArt.back(self, ctx)
+	FighterArt.legs(self, ctx)
 
 	# 防禦護盾：六角形絕緣場
 	if guarding:
@@ -592,32 +590,7 @@ func _draw() -> void:
 		ring.append(hexp[0])
 		Neon.polyline(self, ring, Color(0.6, 0.9, 1.0, 0.9), 2.5, 1.2)
 
-	# 軀幹（梯形）+ 胸口能量核心
-	var t0 := Vector2(-18, -78 + bob)
-	var torso := PackedVector2Array([t0, Vector2(18, -78 + bob), Vector2(14, -32 + bob), Vector2(-14, -32 + bob)])
-	draw_colored_polygon(torso, body)
-	var outline := torso.duplicate()
-	outline.append(t0)
-	Neon.polyline(self, outline, col, 2.5, 1.0)
-	var ratio := energy / MAX_ENERGY
-	var core := Vector2(0, -56 + bob)
-	var core_col := Color("#7dffb0").lerp(Color("#ff5a5a"), clampf(1.0 - ratio * 1.4, 0.0, 1.0))
-	draw_rect(Rect2(core.x - 6, core.y - 12, 12, 24), Color("#05070f"))
-	draw_rect(Rect2(core.x - 4, core.y + 10 - 20 * ratio, 8, 20 * ratio), core_col)
-	Neon.halo(self, core, 16.0 + 8.0 * ratio, core_col, 0.35 * ratio)
-
-	# 頭 + 發光護目鏡 + 天線
-	var head := Vector2(0, -92 + bob)
-	draw_circle(head, 15, body)
-	Neon.arc(self, head, 15, 0, TAU, col, 2.2, 0.9)
-	var visor_col := Color("#7dfcff")
-	if dazzle > 0.0:
-		visor_col = Color.WHITE if int(dazzle * 12.0) % 2 == 0 else Color("#ffe066")
-	var vx := head.x + (3.0 if facing > 0 else -13.0)
-	Neon.line(self, Vector2(vx, head.y - 1), Vector2(vx + 10, head.y - 1), visor_col, 4.0, 1.3)
-	var tip := head + Vector2(-facing * 7, -26)
-	Neon.line(self, head + Vector2(-facing * 3, -15), tip, Color(limb, 0.8), 1.5, 0.4)
-	Neon.orb(self, tip, 3.5, Color("#7dffb0").lerp(Color("#ff5a5a"), 1.0 - ratio), 0.8)
+	FighterArt.torso_head(self, ctx)
 
 	# 手臂 + 手上的輸出裝置（最後使用的武器）
 	var shoulder := Vector2(facing * 4, -66 + bob)
@@ -653,6 +626,8 @@ func _draw() -> void:
 			Neon.line(self, hand + Vector2(0, 5), barrel_end + Vector2(0, 5), Color("#7dfcff", 0.8), 1.5, 0.5)
 			Neon.orb(self, barrel_end, 4.0 + recoil * 4.0, Color("#7dfcff") if recoil > 0.3 else Color("#2b6b80"), 0.5 + recoil)
 
+	FighterArt.front(self, ctx)
+
 	# 線圈蓄電：範圍預告圈逐漸擴大 + 線圈上的小電弧
 	if windup > 0.0 and windup_stats.get("emitter", "") == "tesla":
 		var k := 1.0 - windup / WINDUP.tesla
@@ -671,14 +646,14 @@ func _draw() -> void:
 	if dazzle > 0.0:
 		for i in 3:
 			var a := Time.get_ticks_msec() / 200.0 + i * TAU / 3.0
-			Neon.orb(self, head + Vector2(cos(a) * 20, -22 + sin(a) * 5), 2.5, Color("#ffe066"), 0.8)
+			Neon.orb(self, Vector2(0, -92 + bob) + Vector2(cos(a) * 20, -22 + sin(a) * 5), 2.5, Color("#ffe066"), 0.8)
 
 	draw_set_transform(Vector2.ZERO, 0.0)
 	if not ko:
 		var font := ThemeDB.fallback_font
 		var w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_string_outline(font, Vector2(-w / 2.0, -128), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-		draw_string(font, Vector2(-w / 2.0, -128), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
+		draw_string_outline(font, Vector2(-w / 2.0, -128.0 * float(model.scale) - (14.0 if float(model.scale) > 1.1 else 0.0)), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+		draw_string(font, Vector2(-w / 2.0, -128.0 * float(model.scale) - (14.0 if float(model.scale) > 1.1 else 0.0)), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
 
 
 func _arm(shoulder: Vector2, hand: Vector2, body: Color, limb: Color) -> void:
