@@ -37,6 +37,14 @@ godot --headless --path . --fixed-fps 60 res://tests/mine_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/training_test.tscn
 ```
 
+背景音樂（程序化合成，改 `scripts/audio/music_bank.gd` 的歌曲資料後重新產生）：
+
+```bash
+godot --headless --path . -s res://tools/render_music.gd   # 輸出 assets/music/{menu,battle,boss}.wav
+```
+
+三首可無縫循環：選單/工坊/教學/訓練場＝menu（D 小調 96 BPM）、一般關＝battle（A 小調 140 BPM）、Boss 關＝boss（E 弗里吉安 150 BPM）。WAV 匯入時壓成 QOA（三首合計約 640 KB）。主選單「聲音」三段切換：音樂＋音效 → 只有音效 → 全關。
+
 音效試聽（輸出成 WAV）：
 
 ```bash

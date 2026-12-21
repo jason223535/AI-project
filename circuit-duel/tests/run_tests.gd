@@ -39,6 +39,7 @@ func _init() -> void:
 
 	_test_emitters()
 	_test_i18n()
+	_test_music()
 	print("\n%s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -113,3 +114,15 @@ func _test_emitters() -> void:
 	check(mine.damage == 25 and mine.reach > 0.0, "mine x1.25 dmg with trigger radius")
 	check(Circuit.analyze(["bat_3v"], "baton").energy >= 1, "energy never below 1")
 	check(Circuit.analyze(parts, "nope").emitter == "gun", "unknown emitter falls back to gun")
+
+
+## 背景音樂：每首都已離線算好、匯入成循環串流，長度合理。
+func _test_music() -> void:
+	print("== music ==")
+	for n in MusicBank.names():
+		var path := "res://assets/music/%s.wav" % n
+		var w: AudioStreamWAV = load(path) if ResourceLoader.exists(path) else null
+		check(w != null, "%s exists (run tools/render_music.gd)" % n)
+		if w:
+			check(w.loop_mode == AudioStreamWAV.LOOP_FORWARD, "%s loops" % n)
+			check(w.get_length() > 10.0, "%s length %.1f s" % [n, w.get_length()])

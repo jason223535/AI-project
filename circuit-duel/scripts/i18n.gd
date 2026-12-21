@@ -18,7 +18,9 @@ const ZH_TW := {
 	"Workshop": "工坊",
 	"Stage Select": "選擇關卡",
 	"Sound: On": "音效：開",
-	"Sound: Off": "音效：關",
+	"Sound: Music + SFX": "聲音：音樂＋音效",
+	"Sound: SFX only": "聲音：只有音效",
+	"Sound: Off": "聲音：全關",
 	"Language: %s": "語言：%s",
 	"Quit": "離開",
 	# --- 關卡 ---

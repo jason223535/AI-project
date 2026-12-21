@@ -32,6 +32,7 @@ func _swap(screen: Node) -> void:
 
 
 func show_menu() -> void:
+	Sfx.play_music("menu")
 	var m := MenuScreen.new()
 	m.start_battle.connect(show_battle.bind("cpu"))
 	m.start_versus.connect(show_battle.bind("2p"))
@@ -42,6 +43,7 @@ func show_menu() -> void:
 
 
 func show_howto() -> void:
+	Sfx.play_music("menu")
 	Game.howto_seen = true
 	Game.save_game()
 	var h := HowToScreen.new()
@@ -51,6 +53,7 @@ func show_howto() -> void:
 
 
 func show_stage_select() -> void:
+	Sfx.play_music("menu")
 	var st := StageSelectScreen.new()
 	st.back.connect(show_menu)
 	st.picked.connect(func(i: int):
@@ -61,6 +64,7 @@ func show_stage_select() -> void:
 
 
 func show_workshop() -> void:
+	Sfx.play_music("menu")
 	var w := WorkshopScreen.new()
 	w.back.connect(show_menu)
 	_swap(w)
@@ -91,6 +95,8 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 	if mode == "2p":
 		hint = I18n.t("P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported")
 	var training := mode == "training"
+	# Boss 關換 Boss 曲；訓練場維持選單曲（輕鬆一點）
+	Sfx.play_music("menu" if training else ("boss" if mode == "cpu" and enemy.get("boss", false) else "battle"))
 	var a := Arena.new()
 	a.setup({"tutorial": training,
 		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,

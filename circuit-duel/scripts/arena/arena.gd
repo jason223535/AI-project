@@ -389,6 +389,7 @@ func _end(w: int, text: String) -> void:
 	if cfg.get("sim", false):
 		finished.emit(w)
 		return
+	Sfx.duck_music()
 	_banner.text = text
 	_banner.visible = true
 	Engine.time_scale = 0.3

@@ -65,6 +65,23 @@ func _ready() -> void:
 	await _frames(120)
 	check(a.over and a.winner == 0, "bot KO ends training")
 	check(p.hp >= 1.0, "player never dies")
+	# 背景音樂切換：訓練場 = menu；一般關 = battle；Boss 關 = boss；結算時壓低
+	check(Sfx.music_name == "menu", "training plays menu music (%s)" % Sfx.music_name)
+	Game.stage = 0
+	m.show_battle("cpu")
+	await _frames(2)
+	check(Sfx.music_name == "battle", "stage 1 plays battle music")
+	for i in Game.STAGES.size():
+		if Game.STAGES[i].get("boss", false):
+			Game.stage = i
+			break
+	m.show_battle("cpu")
+	await _frames(2)
+	check(Sfx.music_name == "boss", "boss stage plays boss music")
+	m.show_menu()
+	await _frames(70)
+	check(Sfx.music_name == "menu" and Sfx._music[Sfx._music_i].playing, "menu music playing after fade")
+	Game.stage = 0
 	print("TRAINING TEST %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

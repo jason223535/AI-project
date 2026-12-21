@@ -58,7 +58,10 @@ func _ready() -> void:
 	_button(vb, I18n.t("Stage Select"), func(): open_stages.emit())
 	if Game.howto_seen:
 		_button(vb, howto_text, func(): open_howto.emit())
-	_button(vb, I18n.t("Sound: On") if Game.sound_on else I18n.t("Sound: Off"), _toggle_sound)
+	var snd := I18n.t("Sound: Off")
+	if Game.sound_on:
+		snd = I18n.t("Sound: Music + SFX") if Game.music_on else I18n.t("Sound: SFX only")
+	_button(vb, snd, _toggle_sound)
 	_button(vb, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button(vb, I18n.t("Quit"), func(): get_tree().quit())
@@ -73,9 +76,17 @@ func _button(parent: Control, text: String, cb: Callable) -> Button:
 	return b
 
 
+## 三段循環：音樂+音效 → 只有音效 → 全關 → 音樂+音效
 func _toggle_sound() -> void:
-	Game.sound_on = not Game.sound_on
+	if Game.sound_on and Game.music_on:
+		Game.music_on = false
+	elif Game.sound_on:
+		Game.sound_on = false
+	else:
+		Game.sound_on = true
+		Game.music_on = true
 	Sfx.set_enabled(Game.sound_on)
+	Sfx.set_music_enabled(Game.music_on)
 	Game.save_game()
 	for c in get_children():
 		c.queue_free()
