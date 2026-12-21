@@ -4,6 +4,11 @@ extends Control
 const MenuScreen := preload("res://scripts/ui/menu.gd")
 const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
 const StageSelectScreen := preload("res://scripts/ui/stage_select.gd")
+const HowToScreen := preload("res://scripts/ui/howto.gd")
+
+## 訓練場的假人與它的練習武器（弱槍）
+const TRAINING_BOT := {"name": "Training Bot", "ai": 0.0, "color": "#8a93b8", "arena": "lab", "hp": 0.6,
+	"weapons": [{"name": "Practice Zapper", "parts": ["bat_9v"]}, {"name": "Practice Zapper", "parts": ["bat_9v"]}]}
 
 var current: Node
 
@@ -32,7 +37,17 @@ func show_menu() -> void:
 	m.start_versus.connect(show_battle.bind("2p"))
 	m.open_workshop.connect(show_workshop)
 	m.open_stages.connect(show_stage_select)
+	m.open_howto.connect(show_howto)
 	_swap(m)
+
+
+func show_howto() -> void:
+	Game.howto_seen = true
+	Game.save_game()
+	var h := HowToScreen.new()
+	h.back.connect(show_menu)
+	h.start_training.connect(show_battle.bind("training"))
+	_swap(h)
 
 
 func show_stage_select() -> void:
@@ -51,9 +66,9 @@ func show_workshop() -> void:
 	_swap(w)
 
 
-## mode: "cpu" = 玩家 vs AI（關卡）、"2p" = 同機雙人、"demo" = AI vs AI（展示/截圖）
+## mode: "cpu" = 玩家 vs AI（關卡）、"2p" = 同機雙人、"demo" = AI vs AI（展示/截圖）、"training" = 訓練場
 func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
-	var enemy: Dictionary = Game.current_enemy()
+	var enemy: Dictionary = TRAINING_BOT if mode == "training" else Game.current_enemy()
 	var touch := (DisplayServer.is_touchscreen_available() or force_touch) and mode != "demo"
 	var p1_ctrl: FighterController
 	var p2_ctrl: FighterController
@@ -65,6 +80,9 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 		"demo":
 			p1_ctrl = AIController.new(0.7)
 			p2_ctrl = AIController.new(enemy.ai, -1, enemy.style)
+		"training":
+			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
+			p2_ctrl = TrainingDummyController.new()
 		_:
 			# 單人：兩組鍵位都可以操作 P1
 			p1_ctrl = HumanController.new(["p1", "p2"] as Array[String])
@@ -72,16 +90,20 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 	var hint := I18n.t("Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Esc menu")
 	if mode == "2p":
 		hint = I18n.t("P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported")
+	var training := mode == "training"
 	var a := Arena.new()
-	a.setup({
+	a.setup({"tutorial": training,
 		"mode": mode, "touch": touch, "hint": hint, "time_limit": 99.0,
-		"arena": enemy.arena, "title": Game.stage_title(Game.stage) if mode != "2p" else "",
+		"arena": enemy.arena, "title": I18n.t("Training Ground") if training else (Game.stage_title(Game.stage) if mode != "2p" else ""),
 		"p1": {"name": "Volt", "tag": "P1", "color": Color("#4ecdc4"), "weapons": Game.weapons, "controller": p1_ctrl},
-		"p2": {"name": enemy.name if mode != "2p" else "Ampere", "tag": "CPU" if mode != "2p" else "P2",
+		"p2": {"name": enemy.name if mode != "2p" else "Ampere", "tag": "BOT" if training else ("CPU" if mode != "2p" else "P2"),
 			"color": Color(enemy.color) if mode != "2p" else Color("#ff9f43"), "weapons": enemy.weapons, "controller": p2_ctrl,
 			"hp_mult": float(enemy.get("hp", 1.0)) if mode != "2p" else 1.0},
 	})
 	a.finished.connect(func(w: int):
+		if training:
+			Game.tutorial_done = true
+			Game.save_game()
 		if mode == "cpu" and w == 0:
 			var names: Array = []
 			for n in Game.on_battle_won():
@@ -90,7 +112,12 @@ func show_battle(mode: String = "cpu", force_touch: bool = false) -> void:
 				a.result_note = I18n.t("Unlocked: ") + ", ".join(names))
 	a.menu_pressed.connect(show_menu)
 	a.workshop_pressed.connect(show_workshop)
-	a.retry_pressed.connect(show_battle.bind(mode))
+	if training:
+		a.retry_pressed.connect(func():
+			Game.stage = 0
+			show_battle("cpu"))
+	else:
+		a.retry_pressed.connect(show_battle.bind(mode))
 	_swap(a)
 
 

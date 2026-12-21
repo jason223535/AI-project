@@ -5,6 +5,7 @@ signal start_battle
 signal start_versus
 signal open_workshop
 signal open_stages
+signal open_howto
 
 
 func _ready() -> void:
@@ -36,10 +37,27 @@ func _ready() -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
 
+	# 新玩家：教學按鈕放最上面並高亮
+	var howto_text := I18n.t("How to Play") if Game.howto_seen else I18n.t("New here? How to Play")
+	var howto: Button
+	if not Game.howto_seen:
+		howto = _button(vb, howto_text, func(): open_howto.emit())
+		howto.add_theme_color_override("font_color", Color("#14182b"))
+		howto.add_theme_color_override("font_hover_color", Color("#14182b"))
+		var hl := StyleBoxFlat.new()
+		hl.bg_color = Color("#ffd23f")
+		hl.set_corner_radius_all(10)
+		hl.set_content_margin_all(12)
+		howto.add_theme_stylebox_override("normal", hl)
+		var hh := hl.duplicate()
+		hh.bg_color = Color("#ffe27a")
+		howto.add_theme_stylebox_override("hover", hh)
 	_button(vb, I18n.t("Fight: %s") % enemy.name, func(): start_battle.emit())
 	_button(vb, I18n.t("Local 2P Versus"), func(): start_versus.emit())
 	_button(vb, I18n.t("Workshop"), func(): open_workshop.emit())
 	_button(vb, I18n.t("Stage Select"), func(): open_stages.emit())
+	if Game.howto_seen:
+		_button(vb, howto_text, func(): open_howto.emit())
 	_button(vb, I18n.t("Sound: On") if Game.sound_on else I18n.t("Sound: Off"), _toggle_sound)
 	_button(vb, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):

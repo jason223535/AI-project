@@ -74,6 +74,8 @@ var weapons: Array = []
 var stage := 0
 var cleared := 0
 var sound_on := true
+var howto_seen := false     # 看過新手教學（主選單不再高亮）
+var tutorial_done := false  # 完成過訓練場
 var unlock_all := false   # 測試開關：暫時解鎖全部關卡/元件，不改 cleared
 
 
@@ -153,7 +155,8 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared, "sound": sound_on, "lang": I18n.lang, "test_unlock_all": unlock_all}, "\t"))
+		"stage": stage, "cleared": cleared, "sound": sound_on, "lang": I18n.lang, "test_unlock_all": unlock_all,
+		"howto_seen": howto_seen, "tutorial_done": tutorial_done}, "\t"))
 
 
 func load_game() -> void:
@@ -172,6 +175,8 @@ func load_game() -> void:
 	cleared = int(data.get("cleared", 0))
 	sound_on = bool(data.get("sound", true))
 	unlock_all = bool(data.get("test_unlock_all", false))
+	howto_seen = bool(data.get("howto_seen", false))
+	tutorial_done = bool(data.get("tutorial_done", false))
 	var lang := str(data.get("lang", I18n.lang))
 	if lang in I18n.LANGS:
 		I18n.lang = lang

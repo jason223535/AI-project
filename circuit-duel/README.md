@@ -31,6 +31,12 @@ godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
 godot --headless --path . --fixed-fps 60 res://tests/mine_test.tscn
 ```
 
+訓練場流程測試（模擬按鍵走完 8 個步驟，確認假人最後一步前打不倒）：
+
+```bash
+godot --headless --path . --fixed-fps 60 res://tests/training_test.tscn
+```
+
 音效試聽（輸出成 WAV）：
 
 ```bash
@@ -80,6 +86,8 @@ python3 tools/package_web.py build/web dist/web
 | 移動 / 跳 / 穿越平台 | A D / W 或 Space / S | ← → / ↑ / ↓ |
 | 武器 1 / 武器 2 / 防禦 | J / K / L | , . / （或 Numpad 1 2 3） |
 | 手把 | 第 1 支：搖桿移動、A 跳、X/B 武器、RB 防禦 | 第 2 支 |
+
+新玩家：主選單第一顆（黃色）是「新手教學」：7 頁圖解（水管比喻講電壓/電阻/電流、安全 vs 過載範例、元件/輸出裝置一覽、操作、技巧），最後接「訓練場」（移動 → 跳 → 二段跳 → 穿平台 → 武器 1/2 → 防禦 → 擊倒假人，無時間限制、不會死）。工坊右側會依目前電路給白話建議。
 
 測試後面關卡：「選擇關卡」右上角開「測試：全部解鎖」（不影響真正進度）。
 

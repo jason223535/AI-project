@@ -137,6 +137,97 @@ const ZH_TW := {
 		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白鍵（可二段跳）· 下平台 S / 下 · 射擊 J、K · 防禦 L · Esc 選單",
 	"P1: A D W S + J K L     P2: Arrows + , . /  (or Numpad 1 2 3)     Gamepads supported":
 		"P1：A D W S + J K L     P2：方向鍵 + , . /（或數字鍵 1 2 3）     支援手把",
+	# ---- 新手教學 / 訓練場 / 工坊建議 ----
+	"How to Play": "新手教學",
+	"New here? How to Play": "第一次玩？先看新手教學",
+	"Prev": "上一頁",
+	"Next": "下一頁",
+	"Training Ground": "訓練場",
+	"Training Bot": "Training Bot",
+	"Practice Zapper": "Practice Zapper",
+	"TRAINING": "訓練項目",
+	"Nice!": "很好！",
+	"Training complete!": "訓練完成！",
+	"Start Stage 1": "開始第 1 關",
+	"Move left and right: A / D or Arrow keys": "左右移動：A / D 或方向鍵",
+	"Move left and right: < >": "左右移動：< >",
+	"Jump: W / Up / Space": "跳躍：W / 上 / 空白鍵",
+	"Jump: JUMP": "跳躍：按「跳」",
+	"Double jump: press jump again in mid-air": "二段跳：在空中再按一次跳",
+	"Double jump: press JUMP again in mid-air": "二段跳：在空中再按一次「跳」",
+	"Stand on a platform, then press S / Down to drop through": "站上平台，按 S / 下 穿過平台落下",
+	"Stand on a platform, then press v to drop through": "站上平台，按 v 穿過平台落下",
+	"Fire weapon 1: J": "發射武器 1：J",
+	"Fire weapon 1: W1": "發射武器 1：W1",
+	"Fire weapon 2: K": "發射武器 2：K",
+	"Fire weapon 2: W2": "發射武器 2：W2",
+	"Stand on the floor and hold L to guard the bot's shot": "站在地面，按住 L 擋下假人的電弧",
+	"Stand on the floor and hold GUARD to block the bot's shot": "站在地面，按住「防禦」擋下假人的電弧",
+	"Now knock out the Training Bot!": "最後：把 Training Bot 打倒！",
+	"1. The idea": "1. 遊戲概念",
+	"Every weapon is a small [b]circuit[/b]: batteries push electricity through parts, and the output device turns it into an attack.":
+		"每把武器都是一個小[b]電路[/b]：電池把電「推」過元件，最後由輸出裝置變成攻擊。",
+	"A stronger circuit hits harder. A circuit that is [color=#ff6b6b]too strong burns YOU[/color].":
+		"電路越強，打得越痛；但[color=#ff6b6b]太強的電路會燒到自己[/color]。",
+	"You build two weapons in the Workshop, then fight with them in real time.":
+		"在工坊組好兩把武器，再帶進即時對戰。",
+	"2. Electricity is like water in a pipe": "2. 把電想成水管裡的水",
+	"[color=#7bd389][b]Voltage V[/b][/color] = water pressure. Batteries add pressure: 9V + 9V = 18V.":
+		"[color=#7bd389][b]電壓 V[/b][/color] ＝ 水壓。電池提供壓力，串越多壓力越大：9V + 9V = 18V。",
+	"[color=#c9b79c][b]Resistance R[/b][/color] = a narrow pipe. Resistors slow the flow. Every circuit already has 2 Ω inside.":
+		"[color=#c9b79c][b]電阻 R[/b][/color] ＝ 變細的水管。電阻讓水流變小；每個電路本身就有 2 Ω 內阻。",
+	"[color=#7dfcff][b]Current I[/b][/color] = how much flows:  [b]I = V ÷ R[/b]. More pressure or a wider pipe = more flow.":
+		"[color=#7dfcff][b]電流 I[/b][/color] ＝ 流過的水量：[b]I = V ÷ R[/b]。壓力越大、水管越粗，水量越多。",
+	"[color=#ffd23f][b]Damage[/b][/color] grows with current x current: double the current = about 4x the damage.":
+		"[color=#ffd23f][b]傷害[/b][/color]跟「電流 × 電流」成正比：電流變 2 倍，傷害約變 4 倍。",
+	"Voltage = pressure": "電壓 ＝ 水壓",
+	"Resistor = narrow pipe": "電阻 ＝ 細水管",
+	"Current = flow": "電流 ＝ 水量",
+	"3. Strong vs. overload": "3. 夠強 vs. 過載",
+	"Each circuit has a [b]current limit (6 A)[/b]. Go over it and every shot [color=#ff6b6b]backfires and hurts you[/color].":
+		"每個電路有[b]電流上限（6 A）[/b]。超過就是過載，每發都會[color=#ff6b6b]反噬、扣自己的血[/color]。",
+	"Fixes: a [b]resistor[/b] (less current, less damage), a [b]heatsink[/b] (raises the limit) or a [b]fuse[/b] (caps the current).":
+		"解法：加[b]電阻[/b]（電流變小、傷害也變小）、加[b]散熱片[/b]（提高上限）或加[b]保險絲[/b]（把電流卡在上限）。",
+	"OVERLOAD: -%d HP to you per shot": "過載：每發扣自己 %d HP",
+	"Safe": "安全",
+	"4. Special parts": "4. 特殊元件",
+	"New parts unlock as you clear stages.": "過關會解鎖新元件。",
+	"5. Output devices: how the weapon hits": "5. 輸出裝置：武器怎麼打",
+	"unlocks after stage %d": "第 %d 關後解鎖",
+	"Pick one output device per weapon in the Workshop. The same circuit hits differently with each.":
+		"在工坊替每把武器選一種輸出裝置。同一個電路，換裝置打法就不同。",
+	"6. Controls": "6. 操作",
+	"[b]Move[/b]  A / D or Arrow keys        [b]Jump[/b]  W / Up / Space (press again in mid-air to double jump)":
+		"[b]移動[/b]  A / D 或方向鍵        [b]跳躍[/b]  W / 上 / 空白鍵（空中再按一次＝二段跳）",
+	"[b]Drop through a platform[/b]  S / Down        [b]Fire[/b]  J = weapon 1,  K = weapon 2":
+		"[b]穿過平台落下[/b]  S / 下        [b]攻擊[/b]  J = 武器 1，K = 武器 2",
+	"[b]Guard[/b]  hold L: takes 60% less damage, but drains energy and slows you down":
+		"[b]防禦[/b]  按住 L：傷害減少 60%，但會持續耗能量、移動變慢",
+	"Gamepads work too. On phones, use the on-screen buttons.": "也支援手把；手機上用螢幕按鈕。",
+	"Every shot costs [color=#7dfcff]energy[/color] (blue bar). It refills by itself over time.":
+		"每次攻擊都要消耗[color=#7dfcff]能量[/color]（藍色條），能量會隨時間自動回復。",
+	"7. Tips": "7. 小技巧",
+	"The Workshop tells you in plain words when a circuit overloads and how to fix it.":
+		"工坊會用白話告訴你電路有沒有過載、該怎麼改。",
+	"Watch the enemy's wind-up: a baton or coil flashes just before it hits. Guard or step away.":
+		"注意對手的前搖：電擊棒和線圈出手前會先蓄力，看到就防禦或退開。",
+	"A [b]diode[/b] pierces guard, so don't just hold guard against it.":
+		"[b]二極體[/b]武器能貫穿防禦，別只靠擋。",
+	"Mines can be jumped over. Arc pillars flicker before they fire: get out of the way.":
+		"地雷可以跳過去；高壓電弧柱放電前會閃爍，記得躲開。",
+	"Win a stage to unlock new parts and output devices.": "贏下關卡可以解鎖新元件與輸出裝置。",
+	"Ready? Try everything in the [b]Training Ground[/b].": "準備好了？到[b]訓練場[/b]實際練一次。",
+	"Tip:": "建議：",
+	"No battery = no push = no current. Add a battery first.": "沒有電池＝沒有推力＝沒有電流。先放一顆電池。",
+	"Too many parts or points. Remove something (tap a part in the circuit).": "元件或點數超過上限。點電路圖上的元件把它拿掉。",
+	"Too much current: every shot burns you. Add a resistor (less current), a heatsink (higher limit) or a fuse (caps it).":
+		"電流太大：每發都會燒到自己。加電阻（降電流）、散熱片（提高上限）或保險絲（卡住電流）。",
+	"The fuse keeps you safe, but voltage above the limit is wasted. Fewer batteries may cost less.":
+		"保險絲保護了你，但超過上限的電壓都浪費了；少放一顆電池可以省點數。",
+	"Lots of headroom. Add a battery or remove a resistor for more current = much more damage.":
+		"離上限還很遠。加電池或拿掉電阻，電流變大＝傷害大很多。",
+	"Close to the limit without overloading. Strong and safe!": "接近上限但沒有過載，又強又安全！",
+	"Safe. A little more current would still fit under the limit.": "安全。還可以再多一點電流而不過載。",
 }
 
 

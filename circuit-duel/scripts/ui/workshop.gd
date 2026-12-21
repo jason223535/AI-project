@@ -229,6 +229,7 @@ func _stats_text(s: Dictionary) -> String:
 	t += "[b][color=#ffd23f]%s[/color][/b]\n" % I18n.t("COMBAT")
 	if not s.valid:
 		t += "[color=#ff6b6b]%s[/color]\n" % "\n".join(s.errors)
+		t += _advice(s)
 		return t
 	t += "%s : [b]%d[/b]\n" % [I18n.t("Damage"), s.damage]
 	t += "%s : %d\n" % [I18n.t("Energy"), s.energy]
@@ -247,4 +248,25 @@ func _stats_text(s: Dictionary) -> String:
 	for tag in s.tags:
 		if fx.has(tag):
 			t += "• %s\n" % I18n.t(fx[tag])
+	t += _advice(s)
 	return t
+
+
+## 白話建議：不懂歐姆定律也知道下一步該怎麼改。
+static func _advice(s: Dictionary) -> String:
+	var tip := ""
+	if s.v <= 0.0:
+		tip = "No battery = no push = no current. Add a battery first."
+	elif not s.valid:
+		tip = "Too many parts or points. Remove something (tap a part in the circuit)."
+	elif s.overload:
+		tip = "Too much current: every shot burns you. Add a resistor (less current), a heatsink (higher limit) or a fuse (caps it)."
+	elif s.clamped:
+		tip = "The fuse keeps you safe, but voltage above the limit is wasted. Fewer batteries may cost less."
+	elif s.i < s.i_max * 0.5:
+		tip = "Lots of headroom. Add a battery or remove a resistor for more current = much more damage."
+	elif s.i >= s.i_max * 0.8:
+		tip = "Close to the limit without overloading. Strong and safe!"
+	else:
+		tip = "Safe. A little more current would still fit under the limit."
+	return "\n[color=#9ad7ff][b]%s[/b] %s[/color]\n" % [I18n.t("Tip:"), I18n.t(tip)]

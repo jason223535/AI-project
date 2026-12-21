@@ -1,0 +1,87 @@
+extends Node
+## 訓練場流程測試：用模擬按鍵逐步完成 8 個步驟，最後一步前假人打不倒。
+## godot --headless --path . --fixed-fps 60 res://tests/training_test.tscn
+
+const MainScript := preload("res://scripts/main.gd")
+var failures := 0
+
+
+func check(cond: bool, label: String) -> void:
+	print(("  ok   " if cond else "  FAIL ") + label)
+	if not cond:
+		failures += 1
+
+
+func _ready() -> void:
+	var m: Control = MainScript.new()
+	add_child(m)
+	m.show_battle("training")
+	await _frames(2)
+	var a: Arena = m.current
+	var p: Fighter = a.fighters[0]
+	var bot: Fighter = a.fighters[1]
+	while a.locked:
+		await _frames(1)
+	check(a.tutorial_step_id() == "move", "starts at move")
+	await _hold("p1_right", 50)
+	check(a.tutorial_step_id() == "jump", "move -> jump")
+	await _tap("p1_jump")
+	await _frames(10)
+	check(a.tutorial_step_id() == "double", "jump -> double")
+	await _tap("p1_jump")
+	await _frames(5)
+	check(a.tutorial_step_id() == "drop", "double -> drop")
+	await _frames(60)
+	p.position = Vector2(325, 440)   # 放上左邊平台
+	p.velocity = Vector2.ZERO
+	await _frames(30)
+	await _tap("p1_down")
+	await _frames(5)
+	check(a.tutorial_step_id() == "fire1", "drop -> fire1")
+	# 開火前把假人變成可被打的狀態以外：確認它在打不倒的步驟中不會死
+	bot.hp = 1.0
+	bot.take_hit({"damage": 500, "tags": [], "emitter": "gun"}, 1.0)
+	check(not bot.ko and bot.hp >= bot.max_hp - 0.1, "bot invulnerable before last step")
+	await _frames(20)   # 等 hit-stop 結束
+	await _tap("p1_fire1")
+	await _frames(5)
+	check(a.tutorial_step_id() == "fire2", "fire1 -> fire2")
+	await _frames(30)
+	await _tap("p1_fire2")
+	await _frames(5)
+	check(a.tutorial_step_id() == "guard", "fire2 -> guard")
+	# 站在地上、面對假人，按住防禦等它開槍
+	await _frames(60)
+	p.position = Vector2(700, Arena.FLOOR_Y - 2)
+	Input.action_press("p1_guard")
+	var t := 0
+	while a.tutorial_step_id() == "guard" and t < 600:
+		await _frames(1)
+		t += 1
+	Input.action_release("p1_guard")
+	check(a.tutorial_step_id() == "defeat", "guard -> defeat (%d frames)" % t)
+	check(bot.min_hp == 0.0, "bot can be KO'd now")
+	bot.take_hit({"damage": 500, "tags": [], "emitter": "gun"}, 1.0)
+	await _frames(120)
+	check(a.over and a.winner == 0, "bot KO ends training")
+	check(p.hp >= 1.0, "player never dies")
+	print("TRAINING TEST %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+	await _frames(1)
+
+
+func _hold(action: String, n: int) -> void:
+	Input.action_press(action)
+	await _frames(n)
+	Input.action_release(action)

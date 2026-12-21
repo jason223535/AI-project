@@ -66,6 +66,18 @@ func _test_i18n() -> void:
 		keys.append_array([e.name, e.short, e.desc])
 	for a in ArenaLayouts.LAYOUTS:
 		keys.append(ArenaLayouts.LAYOUTS[a].name)
+	# 教學：訓練步驟、教學頁、工坊建議（以變數傳進 I18n.t，正規式抓不到）
+	for st in Arena.TUT_STEPS:
+		keys.append_array([st.key, st.touch])
+	var howto: GDScript = load("res://scripts/ui/howto.gd")
+	for pg in howto.get_script_constant_map()["PAGES"]:
+		keys.append(pg.title)
+		keys.append_array(pg.body)
+	var ws := FileAccess.get_file_as_string("res://scripts/ui/workshop.gd")
+	var tip_re := RegEx.new()
+	tip_re.compile('tip = "((?:[^"\\\\]|\\\\.)*)"')
+	for m in tip_re.search_all(ws):
+		keys.append(m.get_string(1))
 	var missing: Array = []
 	for k in keys:
 		if not I18n.ZH_TW.has(k) and not missing.has(k):

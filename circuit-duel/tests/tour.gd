@@ -14,9 +14,27 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Game.weapons = Game.default_weapons()
 	Game.stage = 0
+	Game.howto_seen = false   # 主選單顯示高亮的教學按鈕
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _shot("1_menu")
+
+	# 新手教學各頁 + 訓練場
+	main.show_howto()
+	await _frames(3)
+	var ht = main.current
+	for pg in [0, 1, 2, 3, 4, 6]:
+		ht._go(pg)
+		await _seconds(0.3)
+		await _shot("1h_howto_%d" % (pg + 1))
+	main.show_battle("training")
+	await _seconds(3.6)
+	await _shot("1t_training")
+	var tr = main.current
+	for i in 6:
+		tr._tutorial_advance()
+	await _seconds(2.4)
+	await _shot("1u_training_guard")
 
 	main.show_workshop()
 	await _frames(3)

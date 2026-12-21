@@ -64,6 +64,9 @@ var windup_stats: Dictionary = {}
 var drop_t := 0.0
 var squash := 0.0               # >0 壓扁（落地/受擊）、<0 拉長（起跳）
 var joy_device := -1            # 真人玩家的手把編號（震動用），AI = -1
+var min_hp := 0.0               # 訓練場：血量不會低於此值（> 0 = 打不倒）
+var fire_count: Array[int] = [0, 0]   # 訓練場步驟判定用
+var guard_blocks := 0
 var _was_air := false
 var _jump_buf := 0.0             # 跳躍輸入緩衝：hit-stop 中或落地前按的跳也算
 var _fall_speed := 0.0
@@ -224,6 +227,7 @@ func _physics_process(delta: float) -> void:
 
 func _fire(k: int) -> void:
 	var s: Dictionary = weapons[k].stats
+	fire_count[k] += 1
 	energy -= s.energy
 	cooldowns[k] = (0.3 + 0.06 * s.energy + (1.6 if s.tags.has("burst") else 0.0)) * float(s.cd_mult)
 	recoil = 1.0
@@ -323,6 +327,7 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 	var heavy := dmg >= 25.0
 	var hit_pos := position + Vector2(0, -48)
 	if guarded:
+		guard_blocks += 1
 		Sfx.play("block", 1.0, -6.0)
 		velocity.x += dir * 90.0
 		if arena:
@@ -380,6 +385,9 @@ func _self_damage(amount: float, fmt: String) -> void:
 
 
 func _check_ko() -> void:
+	if min_hp > 0.0 and hp < min_hp:
+		hp = min_hp
+		return
 	if hp <= 0.0 and not ko:
 		hp = 0.0
 		ko = true

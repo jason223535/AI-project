@@ -41,6 +41,23 @@ var _timer_label: Label
 var _banner: Label
 var _result_box: VBoxContainer
 
+# ---- 訓練場（cfg.tutorial）----
+## 每一步：id、鍵盤說明、觸控說明。判定在 _tutorial_update()。
+const TUT_STEPS := [
+	{"id": "move", "key": "Move left and right: A / D or Arrow keys", "touch": "Move left and right: < >"},
+	{"id": "jump", "key": "Jump: W / Up / Space", "touch": "Jump: JUMP"},
+	{"id": "double", "key": "Double jump: press jump again in mid-air", "touch": "Double jump: press JUMP again in mid-air"},
+	{"id": "drop", "key": "Stand on a platform, then press S / Down to drop through", "touch": "Stand on a platform, then press v to drop through"},
+	{"id": "fire1", "key": "Fire weapon 1: J", "touch": "Fire weapon 1: W1"},
+	{"id": "fire2", "key": "Fire weapon 2: K", "touch": "Fire weapon 2: W2"},
+	{"id": "guard", "key": "Stand on the floor and hold L to guard the bot's shot", "touch": "Stand on the floor and hold GUARD to block the bot's shot"},
+	{"id": "defeat", "key": "Now knock out the Training Bot!", "touch": "Now knock out the Training Bot!"},
+]
+var tut_step := 0
+var _tut_move := 0.0
+var _tut_labels: Array[Label] = []
+var _tut_now: Label
+
 
 func setup(c: Dictionary) -> void:
 	cfg = c
@@ -68,6 +85,9 @@ func _ready() -> void:
 		fighters.append(f)
 	fighters[0].opponent = fighters[1]
 	fighters[1].opponent = fighters[0]
+	if cfg.get("tutorial", false):
+		fighters[0].min_hp = 1.0                    # 玩家不會被打倒
+		fighters[1].min_hp = fighters[1].max_hp     # 假人在最後一步前打不倒（也不掉血）
 	_build_hud()
 	_relayout()
 	get_viewport().size_changed.connect(_relayout)
@@ -336,7 +356,10 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _flash_rect:
 		_flash_rect.color.a = maxf(0.0, _flash_rect.color.a - delta * 2.5)
-	if not over and not locked:
+	if cfg.get("tutorial", false):
+		if not over and not locked:
+			_tutorial_update(delta)
+	elif not over and not locked:
 		time_left -= delta
 		if time_left <= 0.0:
 			time_left = 0.0
@@ -360,6 +383,8 @@ func _on_ko(f: Fighter) -> void:
 
 func _end(w: int, text: String) -> void:
 	over = true
+	if _tut_now:
+		_tut_now.visible = false
 	winner = w
 	if cfg.get("sim", false):
 		finished.emit(w)
@@ -377,12 +402,17 @@ func _end(w: int, text: String) -> void:
 
 func _show_result(w: int) -> void:
 	_banner.text = I18n.t("DRAW") if w < 0 else I18n.t("%s WINS") % fighters[w].display_name
+	if cfg.get("tutorial", false):
+		_banner.text = I18n.t("Training complete!")
 	if result_note != "" and w == 0:
 		_banner.text += "\n" + result_note
 	for c in _result_box.get_children():
 		c.queue_free()
 	var p1_won := w == 0
-	var opts := [[I18n.t("Next battle") if p1_won and cfg.get("mode") == "cpu" else I18n.t("Rematch"), func(): retry_pressed.emit()],
+	var first := I18n.t("Next battle") if p1_won and cfg.get("mode") == "cpu" else I18n.t("Rematch")
+	if cfg.get("tutorial", false):
+		first = I18n.t("Start Stage 1")
+	var opts := [[first, func(): retry_pressed.emit()],
 		[I18n.t("Workshop"), func(): workshop_pressed.emit()], [I18n.t("Menu"), func(): menu_pressed.emit()]]
 	for o in opts:
 		var b := Button.new()
@@ -460,6 +490,8 @@ func _build_hud() -> void:
 		root.add_child(hint)
 	if touch:
 		_build_touch()
+	if cfg.get("tutorial", false):
+		_build_tutorial(root)
 
 
 func _player_bar(i: int) -> Control:
@@ -530,7 +562,7 @@ func _bar(parent: Control, max_v: float, col: Color, h: int, flip: bool) -> Prog
 func _update_hud() -> void:
 	if _timer_label == null:
 		return
-	_timer_label.text = str(ceili(time_left))
+	_timer_label.text = "--" if cfg.get("tutorial", false) else str(ceili(time_left))
 	for i in 2:
 		var f := fighters[i]
 		var d: Dictionary = _bars[i]
@@ -574,3 +606,100 @@ func _relayout() -> void:
 	}
 	for k in pos:
 		(t.get_node(k) as Node2D).position = pos[k]
+
+
+# ---------- 訓練場 ----------
+
+func tutorial_step_id() -> String:
+	if not cfg.get("tutorial", false) or tut_step >= TUT_STEPS.size():
+		return ""
+	return TUT_STEPS[tut_step].id
+
+
+func _tutorial_update(delta: float) -> void:
+	var f := fighters[0]
+	var done := false
+	match tutorial_step_id():
+		"move":
+			if absf(f.velocity.x) > 150.0:
+				_tut_move += delta
+			done = _tut_move > 0.6
+		"jump":
+			done = not f.is_on_floor() and f.velocity.y < -500.0
+		"double":
+			done = f.air_jumps == 0 and not f.is_on_floor()
+		"drop":
+			done = f.drop_t > 0.0 and f.position.y < FLOOR_Y - 40.0
+		"fire1":
+			done = f.fire_count[0] > 0
+		"fire2":
+			done = f.fire_count[1] > 0
+		"guard":
+			done = f.guard_blocks > 0
+	if done:
+		_tutorial_advance()
+
+
+func _tutorial_advance() -> void:
+	var f := fighters[0]
+	effects.popup(f.position + Vector2(0, -130), I18n.t("Nice!"), Color("#7dffb0"), 30)
+	Sfx.play("beep", 1.5, -6.0, 0.0)
+	tut_step += 1
+	# 進入新步驟：歸零計數，避免前面步驟的動作直接過關
+	f.fire_count = [0, 0]
+	f.guard_blocks = 0
+	if tutorial_step_id() == "defeat":
+		fighters[1].min_hp = 0.0   # 最後一步才打得倒
+	_refresh_tutorial()
+
+
+func _build_tutorial(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(16, 176)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.08, 0.16, 0.78)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", sb)
+	root.add_child(panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	panel.add_child(vb)
+	var title := Label.new()
+	title.text = I18n.t("TRAINING")
+	title.add_theme_color_override("font_color", Color("#ffd23f"))
+	title.add_theme_font_size_override("font_size", 18)
+	vb.add_child(title)
+	var touch: bool = cfg.get("touch", false)
+	for st in TUT_STEPS:
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 16)
+		l.text = I18n.t(st.touch if touch else st.key)
+		vb.add_child(l)
+		_tut_labels.append(l)
+	_tut_now = Label.new()
+	_tut_now.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_tut_now.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tut_now.offset_top = 172
+	_tut_now.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tut_now.add_theme_font_size_override("font_size", 30)
+	_tut_now.add_theme_color_override("font_color", Color.WHITE)
+	_tut_now.add_theme_color_override("font_outline_color", Color.BLACK)
+	_tut_now.add_theme_constant_override("outline_size", 8)
+	_tut_now.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_tut_now)
+	_refresh_tutorial()
+
+
+func _refresh_tutorial() -> void:
+	var touch: bool = cfg.get("touch", false)
+	for i in _tut_labels.size():
+		var l := _tut_labels[i]
+		var mark := "● " if i < tut_step else ("▶ " if i == tut_step else "○ ")
+		l.text = mark + I18n.t(TUT_STEPS[i].touch if touch else TUT_STEPS[i].key)
+		var col := Color("#7dffb0") if i < tut_step else (Color("#ffd23f") if i == tut_step else Color(1, 1, 1, 0.5))
+		l.add_theme_color_override("font_color", col)
+	if _tut_now and tut_step < TUT_STEPS.size():
+		var st: Dictionary = TUT_STEPS[tut_step]
+		_tut_now.text = "%d / %d   %s" % [tut_step + 1, TUT_STEPS.size(), I18n.t(st.touch if touch else st.key)]
