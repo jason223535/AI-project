@@ -33,10 +33,15 @@ var locked := false         # 開場倒數中：鎖住操作
 var _flash_rect: ColorRect
 var _shake := 0.0
 var _rng := RandomNumberGenerator.new()
+# ---- 攝影機：跟著兩位角色縮放（像平台格鬥遊戲），只改畫面，不影響判定 ----
+const ZOOM_MAX := 1.4
+var cam_zoom := 1.0
+var cam_center := Vector2(W / 2.0, H / 2.0)
+var _backdrop: Node2D
 
 # HUD
 var hud: CanvasLayer
-var _bars: Array[Dictionary] = []
+var _timer: HudBar.HudTimer
 var _timer_label: Label
 var _banner: Label
 var _result_box: VBoxContainer
@@ -68,6 +73,10 @@ func _ready() -> void:
 	time_left = float(cfg.get("time_limit", 90.0))
 	layout_id = cfg.get("arena", "lab")
 	layout = ArenaLayouts.get_layout(layout_id)
+	_backdrop = Backdrop.new()
+	_backdrop.arena = self
+	_backdrop.show_behind_parent = true
+	add_child(_backdrop)
 	_build_world()
 	effects = Effects.new()
 	add_child(effects)
@@ -249,9 +258,34 @@ func _static_rect(r: Rect2, layer: int, one_way: bool) -> void:
 	add_child(body)
 
 
+## 攝影機：可視範圍包住兩位角色（加邊界），平滑縮放；不超出場地。
+func _update_camera(delta: float) -> void:
+	var vp := get_viewport_rect().size
+	var base_z := minf(vp.x / W, vp.y / H)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for f in fighters:
+		lo = lo.min(f.position + Vector2(0, -120))
+		hi = hi.max(f.position)
+	var want := Vector2(hi.x - lo.x + 620.0, hi.y - lo.y + 420.0)
+	var target_z := clampf(minf(vp.x / want.x, vp.y / want.y), base_z, base_z * ZOOM_MAX)
+	if over:
+		target_z = minf(target_z * 1.08, base_z * ZOOM_MAX)   # K.O. 時再推近一點
+	var k := 1.0 - exp(-3.0 * delta)
+	cam_zoom = lerpf(cam_zoom, target_z, k)
+	var want_c := (lo + hi) / 2.0 + Vector2(0, -10)
+	var half := vp / (2.0 * cam_zoom)
+	want_c.x = clampf(want_c.x, minf(half.x, W / 2.0), maxf(W - half.x, W / 2.0))
+	want_c.y = clampf(want_c.y, minf(half.y, H / 2.0), maxf(H - half.y, H / 2.0))
+	cam_center = cam_center.lerp(want_c, k)
+	scale = Vector2(cam_zoom, cam_zoom)
+	position = vp / 2.0 - cam_center * cam_zoom + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
+	_backdrop.position = (cam_center - Vector2(W / 2.0, H / 2.0)) * 0.35   # 視差：遠景移動較慢
+
+
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	ArenaLayouts.draw_backdrop(self, layout_id, layout, t)
+	ArenaLayouts.draw_floor(self, layout, t)
 	for r in layout.platforms:
 		ArenaLayouts.draw_platform(self, r, layout, false)
 	for m in movers:
@@ -268,9 +302,9 @@ func _draw_hazard(h: Dictionary, t: float) -> void:
 	# 絕緣礙子（一串碟片）
 	for k in 5:
 		var y := r.position.y - 70.0 + k * 13.0
-		draw_rect(Rect2(cx - 18 + k % 2 * 3, y, 36 - k % 2 * 6, 8), Color("#c9d3e6"))
-	draw_rect(Rect2(cx - 6, r.position.y - 6, 12, 10), Color("#8a8f9e"))
-	draw_rect(Rect2(cx - 30, r.end.y - 10, 60, 10), Color("#8a8f9e"))
+		Neon.rect(self, Rect2(cx - 18 + k % 2 * 3, y, 36 - k % 2 * 6, 8), Color("#c9d3e6", 0.8), 1.5, 0.6)
+	Neon.rect(self, Rect2(cx - 6, r.position.y - 6, 12, 10), Color("#8a8f9e"), 1.5, 0.5)
+	Neon.rect(self, Rect2(cx - 30, r.end.y - 10, 60, 10), Color("#ffce54", 0.8), 2.0, 0.8)
 	var state: String = h.state
 	if state == "idle":
 		return
@@ -278,9 +312,10 @@ func _draw_hazard(h: Dictionary, t: float) -> void:
 	var bottom := Vector2(cx, r.end.y)
 	if state == "warn":
 		if int(t * 12.0) % 2 == 0:
-			draw_line(top, bottom, Color(1, 0.9, 0.4, 0.5), 2.0)
-		draw_rect(r, Color(1, 0.85, 0.3, 0.06))
+			Neon.line(self, top, bottom, Color(1, 0.9, 0.4, 0.6), 2.0)
+		draw_rect(r, Color(1, 0.85, 0.3, 0.07 + 0.05 * sin(t * 20.0)))
 		return
+	Neon.halo(self, r.get_center(), r.size.y * 0.5, Color(0.6, 0.85, 1.0), 0.5)
 	draw_rect(r, Color(0.7, 0.9, 1.0, 0.10))
 	for strand in 3:
 		var pts := PackedVector2Array()
@@ -289,8 +324,7 @@ func _draw_hazard(h: Dictionary, t: float) -> void:
 			var y := lerpf(top.y, bottom.y, float(k) / n)
 			var jitter := 0.0 if k == 0 or k == n else _rng.randf_range(-r.size.x * 0.45, r.size.x * 0.45)
 			pts.append(Vector2(cx + jitter, y))
-		draw_polyline(pts, Color(0.75, 0.9, 1.0, 0.35), 9.0, true)
-		draw_polyline(pts, Color.WHITE, 2.5, true)
+		Neon.polyline(self, pts, Color(0.7, 0.88, 1.0), 2.5, 1.3)
 
 
 # ---------- 遊戲流程 ----------
@@ -358,8 +392,8 @@ func shake(amount: float) -> void:
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 30.0)
-	var base := (get_viewport_rect().size - Vector2(W, H)) / 2.0
-	position = base + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
+	if not cfg.get("sim", false):
+		_update_camera(delta)
 	queue_redraw()
 	if _flash_rect:
 		_flash_rect.color.a = maxf(0.0, _flash_rect.color.a - delta * 2.5)
@@ -441,6 +475,11 @@ func _build_hud() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
+	root.add_child(_gradient_rect(true))    # 暗角
+	var shade := _gradient_rect(false)      # HUD 後面的頂部暗帶
+	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	shade.offset_bottom = 150
+	root.add_child(shade)
 
 	var top := HBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -451,12 +490,12 @@ func _build_hud() -> void:
 	root.add_child(top)
 	for i in 2:
 		if i == 1:
-			_timer_label = Label.new()
-			_timer_label.custom_minimum_size = Vector2(110, 0)
-			_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_timer_label.add_theme_font_size_override("font_size", 40)
-			top.add_child(_timer_label)
-		top.add_child(_player_bar(i))
+			_timer = HudBar.HudTimer.new()
+			_timer_label = _timer.label
+			top.add_child(_timer)
+		var hb := HudBar.new()
+		hb.setup(fighters[i], i == 1)
+		top.add_child(hb)
 
 	_flash_rect = ColorRect.new()
 	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -502,91 +541,39 @@ func _build_hud() -> void:
 		_build_tutorial(root)
 
 
-func _player_bar(i: int) -> Control:
-	var f := fighters[i]
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.09, 0.17, 0.75)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", sb)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	panel.add_child(vb)
-	var name_l := Label.new()
-	name_l.text = "%s  %s" % [f.tag, f.display_name]
-	name_l.add_theme_color_override("font_color", f.color)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-	vb.add_child(name_l)
-	var d := {}
-	d.hp = _bar(vb, f.max_hp, Color("#ff6b6b"), 16, i == 1)
-	d.en = _bar(vb, Fighter.MAX_ENERGY, Color("#4ecdc4"), 8, i == 1)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	vb.add_child(row)
-	d.views = []
-	d.cds = []
-	for k in f.weapons.size():
-		var box := VBoxContainer.new()
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_theme_constant_override("separation", 0)
-		row.add_child(box)
-		var cv := CircuitView.new()
-		cv.compact = true
-		cv.interactive = false
-		cv.custom_minimum_size = Vector2(0, 46)
-		cv.set_circuit(f.weapons[k].parts, f.weapons[k].stats.emitter)
-		box.add_child(cv)
-		var cd := Label.new()
-		cd.add_theme_font_size_override("font_size", 14)
-		box.add_child(cd)
-		d.views.append(cv)
-		d.cds.append(cd)
-	_bars.append(d)
-	return panel
-
-
-func _bar(parent: Control, max_v: float, col: Color, h: int, flip: bool) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.max_value = max_v
-	b.show_percentage = false
-	b.custom_minimum_size = Vector2(0, h)
-	b.fill_mode = ProgressBar.FILL_END_TO_BEGIN if flip else ProgressBar.FILL_BEGIN_TO_END
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = col
-	fill.set_corner_radius_all(4)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("#0f1226")
-	bg.set_corner_radius_all(4)
-	b.add_theme_stylebox_override("fill", fill)
-	b.add_theme_stylebox_override("background", bg)
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(b)
-	return b
+## 暗角（radial = true）或頂部由暗到透明的漸層。
+func _gradient_rect(radial: bool) -> TextureRect:
+	var g := Gradient.new()
+	var tex := GradientTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	if radial:
+		g.set_color(0, Color(0, 0, 0, 0))
+		g.set_color(1, Color(0, 0, 0, 0.55))
+		g.set_offset(0, 0.55)
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 1.0)
+	else:
+		g.set_color(0, Color(0, 0, 0, 0.6))
+		g.set_color(1, Color(0, 0, 0, 0))
+		tex.fill_from = Vector2(0.5, 0.0)
+		tex.fill_to = Vector2(0.5, 1.0)
+	tex.gradient = g
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 func _update_hud() -> void:
 	if _timer_label == null:
 		return
 	_timer_label.text = "--" if cfg.get("tutorial", false) else str(ceili(time_left))
-	for i in 2:
-		var f := fighters[i]
-		var d: Dictionary = _bars[i]
-		d.hp.value = f.hp
-		d.en.value = f.energy
-		for k in d.views.size():
-			var s: Dictionary = f.weapons[k].stats
-			var ready := f.can_fire(k)
-			d.views[k].modulate = Color.WHITE if ready else Color(1, 1, 1, 0.4)
-			var state := I18n.t("%d dmg") % s.damage
-			if f.cooldowns[k] > 0.05:
-				state = "%.1fs" % f.cooldowns[k]
-			elif f.energy < s.energy:
-				state = I18n.t("need %d en") % s.energy
-			d.cds[k].text = "%s  ·  %s" % [f.weapons[k].name, state]
-
+	_timer.urgent = not cfg.get("tutorial", false) and time_left < 10.0 and not over
 
 func _build_touch() -> void:
 	var layer := Node2D.new()
@@ -711,3 +698,15 @@ func _refresh_tutorial() -> void:
 	if _tut_now and tut_step < TUT_STEPS.size():
 		var st: Dictionary = TUT_STEPS[tut_step]
 		_tut_now.text = "%d / %d   %s" % [tut_step + 1, TUT_STEPS.size(), I18n.t(st.touch if touch else st.key)]
+
+
+
+## 遠景節點：畫在 Arena 後面，位置由攝影機帶動做視差。
+class Backdrop extends Node2D:
+	var arena: Node
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		ArenaLayouts.draw_backdrop(self, arena.layout_id, arena.layout, Time.get_ticks_msec() / 1000.0)

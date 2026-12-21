@@ -39,6 +39,8 @@ var _beam_dir := 1.0
 var _beam_x0 := 0.0
 var _cols: Array = []          # grid 柱子中心 x
 var _clock := 0.0
+var _afterglow := 0.0       # 招式結束後的殘光（秒）
+const AFTERGLOW := 0.35
 
 
 func setup(f: Fighter, k: String, a: Node, rng_seed: int = -1) -> void:
@@ -77,6 +79,7 @@ func override(c: FighterController) -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	_afterglow = maxf(0.0, _afterglow - delta)
 	queue_redraw()
 	if arena.frozen > 0.0 or arena.locked or arena.over:
 		return
@@ -199,6 +202,8 @@ func _slam_land() -> void:
 
 
 func _finish() -> void:
+	if state == "active":
+		_afterglow = AFTERGLOW
 	state = "idle"
 	cd = float(info().cd) * _rng.randf_range(0.85, 1.15)
 
@@ -249,7 +254,7 @@ func _hit_rects() -> Array:
 
 
 func _stats() -> Dictionary:
-	return {"damage": int(info().dmg), "tags": [], "emitter": "boss"}
+	return {"damage": int(info().dmg), "tags": {}, "emitter": "boss"}
 
 
 ## AI 用：這招現在要我怎麼閃。{"jump": bool, "move": -1/0/1}
@@ -311,6 +316,10 @@ func _draw() -> void:
 				draw_rect(r.grow(10.0), Color(col, 0.25))
 				draw_rect(r, Color(col, 0.9))
 				draw_rect(Rect2(r.position.x, _beam_y - 5, r.size.x, 10), Color.WHITE)
+			elif _afterglow > 0.0:
+				var r := _beam_rect()
+				var a := _afterglow / AFTERGLOW
+				draw_rect(Rect2(r.position.x, _beam_y - r.size.y * 0.5 * a, r.size.x, r.size.y * a), Color(col, 0.5 * a))
 		"grid":
 			for x in _cols:
 				var r := _col_rect(x)
@@ -325,6 +334,12 @@ func _draw() -> void:
 					draw_rect(Rect2(r.position.x, 0, r.size.x, Arena.FLOOR_Y), Color(col, 0.55))
 					_bolt(Vector2(x, 0), Vector2(x, Arena.FLOOR_Y), Color.WHITE, 4.0)
 					_bolt(Vector2(x, 0), Vector2(x, Arena.FLOOR_Y), col, 2.0)
+				elif _afterglow > 0.0:
+					# 殘光：柱子收窄淡出，讓打擊瞬間看得清楚
+					var a := _afterglow / AFTERGLOW
+					var w := r.size.x * a
+					draw_rect(Rect2(x - w * 0.5, 0, w, Arena.FLOOR_Y), Color(col, 0.45 * a))
+					draw_line(Vector2(x, 0), Vector2(x, Arena.FLOOR_Y), Color(1, 1, 1, a), 2.0)
 
 
 func _draw_wave(w: Dictionary, col: Color) -> void:

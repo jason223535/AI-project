@@ -27,7 +27,7 @@ func setup(from: Fighter, s: Dictionary, pos: Vector2, v: Vector2) -> void:
 static func color_for(s: Dictionary) -> Color:
 	if s.get("overload", false):
 		return Color("#ff6b6b")
-	var tags: Dictionary = s.get("tags", {})
+	var tags = s.get("tags", {})   # Dictionary（電路）或 Array 皆可：只用 has()
 	if tags.has("burst"):
 		return Color("#5d9cec")
 	if tags.has("pierce"):
@@ -61,17 +61,20 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _ready() -> void:
+	material = Neon.additive()   # 加法混色：電弧疊在一起更亮
+
+
 func _draw() -> void:
 	var back := -vel.normalized()
-	var length := clampf(vel.length() * 0.06, 30.0, 70.0)
-	var normal := back.orthogonal()
-	var pts := PackedVector2Array()
-	for i in 7:
-		var t := i / 6.0
-		var jitter := 0.0 if i == 0 else _rng.randf_range(-radius, radius) * 0.8
-		pts.append(back * length * t + normal * jitter)
-	draw_polyline(pts, Color(col, 0.35), radius * 1.4, true)
-	draw_polyline(pts, col, 2.5, true)
-	draw_circle(Vector2.ZERO, radius * 1.8, Color(col, 0.18))
-	draw_circle(Vector2.ZERO, radius, col)
-	draw_circle(Vector2.ZERO, radius * 0.45, Color.WHITE)
+	var length := clampf(vel.length() * 0.07, 40.0, 90.0)
+	# 主閃電尾巴（每幀重抖）+ 1–2 條分岔
+	var tail := Neon.bolt_points(Vector2.ZERO, back * length, 7, radius * 0.9, _rng)
+	Neon.polyline(self, tail, col, maxf(2.0, radius * 0.4), 1.4)
+	for b in 2:
+		var j := _rng.randi_range(2, 5)
+		var p0 := tail[j]
+		var dir := (back + back.orthogonal() * _rng.randf_range(-1.2, 1.2)).normalized()
+		Neon.polyline(self, Neon.bolt_points(p0, p0 + dir * _rng.randf_range(10, 24), 3, 4.0, _rng), Color(col, 0.7), 1.2, 0.8)
+	Neon.halo(self, Vector2.ZERO, radius * 4.0, col, 0.55)
+	Neon.orb(self, Vector2.ZERO, radius, col, 1.2)

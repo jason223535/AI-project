@@ -46,6 +46,7 @@ var hp := MAX_HP
 var energy := START_ENERGY
 var facing := 1
 var cooldowns: Array[float] = [0.0, 0.0]
+var cd_max: Array[float] = [1.0, 1.0]   # 這次冷卻的總長（HUD 掃描用）
 var guarding := false
 var hitstun := 0.0
 var flash := 0.0
@@ -68,6 +69,10 @@ var min_hp := 0.0               # 訓練場：血量不會低於此值（> 0 = �
 var fire_count: Array[int] = [0, 0]   # 訓練場步驟判定用
 var guard_blocks := 0
 var boss_move: BossMove         # Boss 專屬招式（出招中接管輸入）
+const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
+const TRAIL_LIFE := 0.18
+var _trail: Array = []          # 殘影 {p, age}
+var _trail_t := 0.0
 var _was_air := false
 var _jump_buf := 0.0             # 跳躍輸入緩衝：hit-stop 中或落地前按的跳也算
 var _fall_speed := 0.0
@@ -223,6 +228,14 @@ func _physics_process(delta: float) -> void:
 		if arena:
 			arena.effects.dust(position, absf(_fall_speed) / 900.0)
 	_was_air = not grounded
+	# 殘影：高速移動或被擊飛時取樣
+	for tr in _trail:
+		tr.age += delta
+	_trail = _trail.filter(func(tr): return tr.age < TRAIL_LIFE)
+	_trail_t -= delta
+	if _trail_t <= 0.0 and (velocity.length() > 420.0 or hitstun > 0.0):
+		_trail_t = 0.035
+		_trail.append({"p": position, "age": 0.0})
 	if absf(velocity.x) > 20.0 and grounded:
 		run_phase += delta * absf(velocity.x) / 22.0
 	queue_redraw()
@@ -233,6 +246,7 @@ func _fire(k: int) -> void:
 	fire_count[k] += 1
 	energy -= s.energy
 	cooldowns[k] = (0.3 + 0.06 * s.energy + (1.6 if s.tags.has("burst") else 0.0)) * float(s.cd_mult)
+	cd_max[k] = cooldowns[k]
 	recoil = 1.0
 	held = s.emitter
 	_count(s.emitter, "fire")
@@ -334,7 +348,8 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 		Sfx.play("block", 1.0, -6.0)
 		velocity.x += dir * 90.0
 		if arena:
-			arena.effects.ring(hit_pos, Color("#9ad7ff"), 70.0)
+			arena.effects.ring(hit_pos, Color("#9ad7ff"), 80.0)
+			arena.effects.burst_dir(hit_pos, Color("#9ad7ff"), 8, 260.0, -dir)
 			arena.hitstop(0.03)
 	else:
 		hitstun = 0.1 + dmg * 0.004
@@ -345,8 +360,7 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 		if arena:
 			# 打擊停頓長度隨傷害（最多 0.12 秒）；重擊加白閃
 			arena.hitstop(minf(0.12, 0.035 + dmg * 0.0018))
-			arena.effects.burst_dir(hit_pos, Color.WHITE, 10 + roundi(dmg / 3.0), 300.0 + dmg * 6.0, dir)
-			arena.effects.ring(hit_pos, Color(1, 1, 1, 0.8), 30.0 + dmg)
+			arena.effects.impact(hit_pos, Bolt.color_for(stats) if stats.get("emitter", "") != "boss" else Color("#ff8a5c"), dmg, dir)
 			if heavy:
 				arena.flash_screen(Color.WHITE, 0.18)
 	if arena:
@@ -420,9 +434,24 @@ func _rumble(weak: float, strong: float, dur: float) -> void:
 
 func _draw() -> void:
 	var col := Color.WHITE if flash > 0.0 else color
-	var dark := color.darkened(0.6)
-	# 擠壓伸展：以腳底為原點縮放
-	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6)
+	var body := Color(color.darkened(0.6), 0.97) if flash <= 0.0 else Color(1, 1, 1, 0.9)
+	var limb := Color(color.lerp(Color.WHITE, 0.15), 0.95)
+	# 地面影子 + 霓虹倒影
+	if is_on_floor() and not ko:
+		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, 30, Color(0, 0, 0, 0.45))
+		draw_circle(Vector2.ZERO, 22, Color(color, 0.18))
+		draw_set_transform(Vector2.ZERO, 0.0)
+	# 殘影：快速移動時留下的半透明身影
+	for i in _trail.size():
+		var tr: Dictionary = _trail[i]
+		var a: float = 0.22 * (1.0 - tr.age / TRAIL_LIFE)
+		var off: Vector2 = tr.p - position
+		draw_rect(Rect2(off + Vector2(-17, -78), Vector2(34, 46)) , Color(color, a * 0.6))
+		draw_circle(off + Vector2(0, -92), 15, Color(color, a * 0.5))
+
+	# 擠壓伸展：以腳底為原點縮放（視覺放大 VIS 倍，判定不變）
+	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6) * VIS
 	draw_set_transform(Vector2.ZERO, -facing * PI * 0.5 * ko_t if ko else 0.0, sc)
 
 	var moving := absf(velocity.x) > 20.0 and is_on_floor()
@@ -439,95 +468,110 @@ func _draw() -> void:
 		foot_r = Vector2(8, -6)
 	for foot in [foot_l, foot_r]:
 		var knee: Vector2 = (hip + foot) * 0.5 + Vector2(facing * 4, 0)
-		draw_polyline(PackedVector2Array([hip, knee, foot]), dark, 7.0, true)
-		draw_rect(Rect2(foot.x - 7 + facing * 2, foot.y - 4, 14, 5), dark)
+		draw_polyline(PackedVector2Array([hip, knee, foot]), body, 8.0, true)
+		Neon.polyline(self, PackedVector2Array([hip, knee, foot]), limb, 2.5, 0.6)
+		Neon.line(self, Vector2(foot.x - 7 + facing * 2, foot.y - 1), Vector2(foot.x + 7 + facing * 2, foot.y - 1), col, 3.0, 0.7)
 
-	# 防禦護盾（絕緣層）
+	# 防禦護盾：六角形絕緣場
 	if guarding:
-		draw_circle(Vector2(0, -46), 60, Color(0.55, 0.85, 1.0, 0.14))
-		draw_arc(Vector2(0, -46), 60, 0, TAU, 40, Color(0.6, 0.9, 1.0, 0.85), 3.0, true)
+		var hexp := PackedVector2Array()
+		var rr := 62.0 + sin(Time.get_ticks_msec() / 60.0) * 2.0
+		for k in 6:
+			hexp.append(Vector2(0, -46) + Vector2.from_angle(k * TAU / 6.0 + PI / 6.0) * rr)
+		draw_colored_polygon(hexp, Color(0.55, 0.85, 1.0, 0.12))
+		var ring := hexp.duplicate()
+		ring.append(hexp[0])
+		Neon.polyline(self, ring, Color(0.6, 0.9, 1.0, 0.9), 2.5, 1.2)
 
-	# 軀幹 + 胸口電池（= 能量計）
-	var torso := Rect2(-17, -76 + bob, 34, 44)
-	draw_rect(torso, col)
-	draw_rect(torso, dark, false, 2.0)
-	var cell := Rect2(-8, -68 + bob, 16, 26)
-	draw_rect(cell, Color("#0b1020"))
+	# 軀幹（梯形）+ 胸口能量核心
+	var t0 := Vector2(-18, -78 + bob)
+	var torso := PackedVector2Array([t0, Vector2(18, -78 + bob), Vector2(14, -32 + bob), Vector2(-14, -32 + bob)])
+	draw_colored_polygon(torso, body)
+	var outline := torso.duplicate()
+	outline.append(t0)
+	Neon.polyline(self, outline, col, 2.5, 1.0)
 	var ratio := energy / MAX_ENERGY
-	draw_rect(Rect2(cell.position.x + 2, cell.end.y - 2 - (cell.size.y - 4) * ratio, cell.size.x - 4, (cell.size.y - 4) * ratio), Color("#7dffb0"))
-	draw_rect(Rect2(-3, -71 + bob, 6, 3), Color("#0b1020"))
+	var core := Vector2(0, -56 + bob)
+	var core_col := Color("#7dffb0").lerp(Color("#ff5a5a"), clampf(1.0 - ratio * 1.4, 0.0, 1.0))
+	draw_rect(Rect2(core.x - 6, core.y - 12, 12, 24), Color("#05070f"))
+	draw_rect(Rect2(core.x - 4, core.y + 10 - 20 * ratio, 8, 20 * ratio), core_col)
+	Neon.halo(self, core, 16.0 + 8.0 * ratio, core_col, 0.35 * ratio)
 
-	# 頭 + 護目鏡 + 天線
-	var head := Vector2(0, -90 + bob)
-	draw_circle(head, 15, col)
-	draw_arc(head, 15, 0, TAU, 24, dark, 2.0, true)
+	# 頭 + 發光護目鏡 + 天線
+	var head := Vector2(0, -92 + bob)
+	draw_circle(head, 15, body)
+	Neon.arc(self, head, 15, 0, TAU, col, 2.2, 0.9)
 	var visor_col := Color("#7dfcff")
 	if dazzle > 0.0:
 		visor_col = Color.WHITE if int(dazzle * 12.0) % 2 == 0 else Color("#ffe066")
-	draw_rect(Rect2(head.x + (2 if facing > 0 else -14), head.y - 5, 12, 8), visor_col)
-	var tip := head + Vector2(-facing * 7, -24)
-	draw_line(head + Vector2(-facing * 3, -14), tip, dark, 2.0, true)
-	draw_circle(tip, 4, Color("#7dffb0").lerp(Color("#ff5a5a"), 1.0 - ratio))
+	var vx := head.x + (3.0 if facing > 0 else -13.0)
+	Neon.line(self, Vector2(vx, head.y - 1), Vector2(vx + 10, head.y - 1), visor_col, 4.0, 1.3)
+	var tip := head + Vector2(-facing * 7, -26)
+	Neon.line(self, head + Vector2(-facing * 3, -15), tip, Color(limb, 0.8), 1.5, 0.4)
+	Neon.orb(self, tip, 3.5, Color("#7dffb0").lerp(Color("#ff5a5a"), 1.0 - ratio), 0.8)
 
 	# 手臂 + 手上的輸出裝置（最後使用的武器）
 	var shoulder := Vector2(facing * 4, -66 + bob)
 	var hand := Vector2(facing * (28.0 - recoil * 12.0), -58 + bob)
 	match held:
 		"baton":
-			# 揮擊：從上往前下砍
 			var k := 1.0 - swing_t / 0.2 if swing_t > 0.0 else 1.0
 			var ang := lerpf(-1.9, 0.35, k) if swing_t > 0.0 else -0.5
 			if windup > 0.0:
-				ang = -2.1   # 前搖：舉高
+				ang = -2.1
 			hand = Vector2(facing * 24.0, -60 + bob)
-			draw_line(shoulder, hand, dark, 7.0, true)
-			var tipv := Vector2(cos(ang) * facing, sin(ang)) * 46.0
-			draw_line(hand, hand + tipv, Color("#3d4676"), 7.0, true)
-			draw_line(hand + tipv * 0.6, hand + tipv, Color("#ffce54"), 7.0, true)
+			_arm(shoulder, hand, body, limb)
+			var tipv := Vector2(cos(ang) * facing, sin(ang)) * 48.0
+			draw_line(hand, hand + tipv * 0.45, Color("#3d4676"), 7.0, true)
+			Neon.line(self, hand + tipv * 0.45, hand + tipv, Color("#ffce54"), 5.0, 1.3 if swing_t > 0.0 or windup > 0.0 else 0.8)
 			if swing_t > 0.0 or windup > 0.0:
-				draw_circle(hand + tipv, 6 if swing_t > 0.0 else 9, Color("#fff3a0"))
+				Neon.orb(self, hand + tipv, 5.0 if swing_t > 0.0 else 8.0, Color("#fff3a0"), 1.2)
 		"tesla":
 			hand = Vector2(facing * 20.0, -62 + bob)
-			draw_line(shoulder, hand, dark, 7.0, true)
+			_arm(shoulder, hand, body, limb)
 			for i in 3:
-				draw_arc(hand + Vector2(facing * 6, -4 - i * 6), 7, 0, TAU, 12, Color("#d9a441"), 2.0, true)
-			draw_circle(hand + Vector2(facing * 6, -24), 6, Color("#ac92ec") if tesla_t > 0.0 else Color("#26305a"))
+				Neon.arc(self, hand + Vector2(facing * 6, -4 - i * 6), 7, 0, TAU, Color("#d9a441"), 1.5, 0.6)
+			Neon.orb(self, hand + Vector2(facing * 6, -24), 5.0, Color("#ac92ec") if tesla_t > 0.0 or windup > 0.0 else Color("#4a3f7a"), 1.0)
 		"mine":
 			hand = Vector2(facing * 22.0, -52 + bob)
-			draw_line(shoulder, hand, dark, 7.0, true)
-			draw_circle(hand + Vector2(facing * 6, 0), 7, Color("#ff9f43"))
-			draw_circle(hand + Vector2(facing * 6, 0), 3, Color("#26305a"))
+			_arm(shoulder, hand, body, limb)
+			Neon.orb(self, hand + Vector2(facing * 6, 0), 6.0, Color("#ff9f43"), 0.8)
 		_:
-			draw_line(shoulder, hand, dark, 7.0, true)
-			var barrel_end := hand + Vector2(facing * 22, 0)
-			draw_line(hand, barrel_end, Color("#3d4676"), 10.0)
-			for i in 3:
-				var x := hand.x + facing * (5 + i * 6)
-				draw_line(Vector2(x, hand.y - 6), Vector2(x, hand.y + 6), Color("#d9a441"), 2.0)
-			draw_circle(barrel_end, 4, Color("#7dfcff") if recoil > 0.5 else Color("#26305a"))
+			_arm(shoulder, hand, body, limb)
+			var barrel_end := hand + Vector2(facing * 24, 0)
+			draw_line(hand, barrel_end, Color("#1a2040"), 10.0)
+			Neon.line(self, hand + Vector2(0, -5), barrel_end + Vector2(0, -5), Color("#7dfcff", 0.8), 1.5, 0.5)
+			Neon.line(self, hand + Vector2(0, 5), barrel_end + Vector2(0, 5), Color("#7dfcff", 0.8), 1.5, 0.5)
+			Neon.orb(self, barrel_end, 4.0 + recoil * 4.0, Color("#7dfcff") if recoil > 0.3 else Color("#2b6b80"), 0.5 + recoil)
 
 	# 線圈蓄電：範圍預告圈逐漸擴大 + 線圈上的小電弧
 	if windup > 0.0 and windup_stats.get("emitter", "") == "tesla":
 		var k := 1.0 - windup / WINDUP.tesla
 		var rr: float = windup_stats.reach * k
-		draw_arc(Vector2(0, -50), rr, 0, TAU, 40, Color(0.67, 0.57, 0.93, 0.25 + 0.5 * k), 2.0 + 3.0 * k, true)
+		Neon.arc(self, Vector2(0, -50), rr, 0, TAU, Color(0.67, 0.57, 0.93, 0.3 + 0.5 * k), 1.5 + 2.0 * k, 1.0)
 		for i in 3:
 			var a := _rng.randf() * TAU
 			var p0 := Vector2(0, -50) + Vector2.from_angle(a) * 20.0
-			draw_line(p0, p0 + Vector2.from_angle(a + _rng.randf_range(-0.5, 0.5)) * _rng.randf_range(10, 26), Color("#e0d4ff"), 2.0)
+			Neon.line(self, p0, p0 + Vector2.from_angle(a + _rng.randf_range(-0.5, 0.5)) * _rng.randf_range(10, 26), Color("#e0d4ff"), 1.5)
 
 	# 狀態特效
 	if not burns.is_empty():
 		for i in 3:
 			var p := Vector2(_rng.randf_range(-18, 18), _rng.randf_range(-80, -20))
-			draw_line(p, p + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6)), Color("#ac92ec"), 2.0)
+			Neon.line(self, p, p + Vector2(_rng.randf_range(-7, 7), _rng.randf_range(-7, 7)), Color("#ac92ec"), 1.5)
 	if dazzle > 0.0:
 		for i in 3:
 			var a := Time.get_ticks_msec() / 200.0 + i * TAU / 3.0
-			draw_circle(head + Vector2(cos(a) * 20, -22 + sin(a) * 5), 3, Color("#ffe066"))
+			Neon.orb(self, head + Vector2(cos(a) * 20, -22 + sin(a) * 5), 2.5, Color("#ffe066"), 0.8)
 
 	draw_set_transform(Vector2.ZERO, 0.0)
 	if not ko:
 		var font := ThemeDB.fallback_font
 		var w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_string(font, Vector2(-w / 2.0, -118), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
+		draw_string_outline(font, Vector2(-w / 2.0, -128), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+		draw_string(font, Vector2(-w / 2.0, -128), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
+
+
+func _arm(shoulder: Vector2, hand: Vector2, body: Color, limb: Color) -> void:
+	draw_line(shoulder, hand, body, 8.0, true)
+	Neon.line(self, shoulder, hand, limb, 2.5, 0.6)
