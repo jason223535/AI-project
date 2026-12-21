@@ -38,6 +38,7 @@ const ZOOM_MAX := 1.4
 var cam_zoom := 1.0
 var cam_center := Vector2(W / 2.0, H / 2.0)
 var _backdrop: Node2D
+var stage3d: Stage3D        # 2.5D 原型：3D 背景/地板/平台（null = 純 2D）
 
 # HUD
 var hud: CanvasLayer
@@ -73,6 +74,10 @@ func _ready() -> void:
 	time_left = float(cfg.get("time_limit", 90.0))
 	layout_id = cfg.get("arena", "lab")
 	layout = ArenaLayouts.get_layout(layout_id)
+	if Game.view_25d and Stage3D.supports(layout_id) and not cfg.get("sim", false):
+		stage3d = Stage3D.new()
+		stage3d.build(self)
+		add_child(stage3d)
 	_backdrop = Backdrop.new()
 	_backdrop.arena = self
 	_backdrop.show_behind_parent = true
@@ -281,13 +286,21 @@ func _update_camera(delta: float) -> void:
 	scale = Vector2(cam_zoom, cam_zoom)
 	position = vp / 2.0 - cam_center * cam_zoom + Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
 	_backdrop.position = (cam_center - Vector2(W / 2.0, H / 2.0)) * 0.35   # 視差：遠景移動較慢
+	if stage3d:
+		# 3D 攝影機對齊目前 2D 畫面（含震動）
+		stage3d.sync_camera(vp, (vp / 2.0 - position) / cam_zoom, cam_zoom)
 
 
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	ArenaLayouts.draw_floor(self, layout, t)
-	for r in layout.platforms:
-		ArenaLayouts.draw_platform(self, r, layout, false)
+	if stage3d:
+		# 2.5D：地板與平台本體由 3D 畫，2D 只補清楚的上緣亮線（角色站立的位置）
+		for r in layout.platforms:
+			Neon.line(self, r.position, Vector2(r.end.x, r.position.y), Color(layout.edge), 3.0, 1.0)
+	else:
+		ArenaLayouts.draw_floor(self, layout, t)
+		for r in layout.platforms:
+			ArenaLayouts.draw_platform(self, r, layout, false)
 	for m in movers:
 		var c: Vector2 = (m.body as Node2D).position
 		ArenaLayouts.draw_platform(self, Rect2(c - m.size / 2.0, m.size), layout, true)
@@ -708,6 +721,8 @@ class Backdrop extends Node2D:
 	var _vp: SubViewport
 
 	func _ready() -> void:
+		if arena.stage3d:
+			return
 		var R := ArenaLayouts.BAKE_RECT
 		_vp = SubViewport.new()
 		_vp.size = Vector2i(R.size)
@@ -724,6 +739,11 @@ class Backdrop extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		if arena.stage3d:
+			# 3D 畫面以螢幕座標鋪滿（抵消 Arena 的縮放/位移與視差）
+			draw_set_transform_matrix(get_global_transform().affine_inverse())
+			draw_texture_rect(arena.stage3d.get_texture(), Rect2(Vector2.ZERO, get_viewport_rect().size), false)
+			return
 		var L: Dictionary = arena.layout
 		var R := ArenaLayouts.BAKE_RECT
 		# 烘焙範圍外（超寬螢幕、畫面上緣）補天空

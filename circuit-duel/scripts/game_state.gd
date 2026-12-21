@@ -75,6 +75,7 @@ var stage := 0
 var cleared := 0
 var sound_on := true
 var music_on := true
+var view_25d := true        # 場景：2.5D（原型，目前只有 PCB 實驗室）
 var low_fx := false          # 畫質：低（關掉外層光暈與殘影，給效能較弱的裝置）
 var howto_seen := false     # 看過新手教學（主選單不再高亮）
 var tutorial_done := false  # 完成過訓練場
@@ -159,7 +160,7 @@ func save_game() -> void:
 		push_warning("Save failed: %s" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
-		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "low_fx": low_fx, "lang": I18n.lang, "test_unlock_all": unlock_all,
+		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "low_fx": low_fx, "view_25d": view_25d, "lang": I18n.lang, "test_unlock_all": unlock_all,
 		"howto_seen": howto_seen, "tutorial_done": tutorial_done}, "\t"))
 
 
@@ -180,6 +181,7 @@ func load_game() -> void:
 	sound_on = bool(data.get("sound", true))
 	music_on = bool(data.get("music", true))
 	low_fx = bool(data.get("low_fx", false))
+	view_25d = bool(data.get("view_25d", true))
 	unlock_all = bool(data.get("test_unlock_all", false))
 	howto_seen = bool(data.get("howto_seen", false))
 	tutorial_done = bool(data.get("tutorial_done", false))

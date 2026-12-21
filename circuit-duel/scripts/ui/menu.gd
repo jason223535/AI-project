@@ -67,7 +67,11 @@ func _ready() -> void:
 	vb.add_child(row)
 	_button(row, snd, _toggle_sound).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(row, I18n.t("Graphics: Low (smoother)") if Game.low_fx else I18n.t("Graphics: High"), _toggle_fx).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(vb, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 10)
+	vb.add_child(row2)
+	_button(row2, I18n.t("View: 2.5D (beta)") if Game.view_25d else I18n.t("View: 2D"), _toggle_view).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(row2, I18n.t("Language: %s") % I18n.LANG_NAMES[I18n.lang], _toggle_lang).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button(vb, I18n.t("Quit"), func(): get_tree().quit())
 
@@ -101,6 +105,14 @@ func _toggle_sound() -> void:
 func _toggle_fx() -> void:
 	Game.low_fx = not Game.low_fx
 	Neon.low = Game.low_fx
+	Game.save_game()
+	for c in get_children():
+		c.queue_free()
+	_ready()
+
+
+func _toggle_view() -> void:
+	Game.view_25d = not Game.view_25d
 	Game.save_game()
 	for c in get_children():
 		c.queue_free()

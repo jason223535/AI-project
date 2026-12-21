@@ -22,6 +22,8 @@ const ZH_TW := {
 	"Sound: SFX only": "聲音：只有音效",
 	"Sound: Off": "聲音：全關",
 	"Graphics: High": "畫質：高",
+	"View: 2.5D (beta)": "場景：2.5D（測試）",
+	"View: 2D": "場景：2D",
 	"Graphics: Low (smoother)": "畫質：低（較順）",
 	"Language: %s": "語言：%s",
 	"Quit": "離開",
