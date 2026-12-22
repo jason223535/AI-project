@@ -37,7 +37,40 @@ func _ready() -> void:
 	await _frames(30)
 	await _tap("p1_down")
 	await _frames(5)
-	check(a.tutorial_step_id() == "fire1", "drop -> fire1")
+	check(a.tutorial_step_id() == "combo", "drop -> combo")
+	await _frames(60)
+	# 近身四連段：連按攻擊
+	p.position = Vector2(700, Arena.FLOOR_Y - 2)
+	bot.position = Vector2(760, Arena.FLOOR_Y - 2)
+	p.velocity = Vector2.ZERO
+	await _frames(5)
+	var guard_n := 0
+	while a.tutorial_step_id() == "combo" and guard_n < 60:
+		await _tap("p1_attack")
+		guard_n += 1
+	check(a.tutorial_step_id() == "launch", "combo -> launch (%d presses, combo %d)" % [guard_n, p.combo])
+	var saw_down := false
+	for i in 120:
+		await _frames(1)
+		saw_down = saw_down or bot.down_t > 0.0
+	check(saw_down, "4th hit knocks down")
+	check(bot.down_t <= 0.0 and bot.protect <= 0.0 and not bot.down_pending, "bot gets back up")
+	# 挑飛 → 跳 → 空中追打
+	p.position = Vector2(700, Arena.FLOOR_Y - 2)
+	bot.position = Vector2(760, Arena.FLOOR_Y - 2)
+	await _frames(5)
+	Input.action_press("p1_down")
+	await _tap("p1_attack")
+	Input.action_release("p1_down")
+	await _frames(14)
+	check(bot.down_pending and bot.position.y < Arena.FLOOR_Y - 20.0, "launcher lifts the bot")
+	await _tap("p1_jump")
+	var n2 := 0
+	while a.tutorial_step_id() == "launch" and n2 < 25:
+		await _tap("p1_attack")
+		n2 += 1
+	check(a.tutorial_step_id() == "fire1", "launch -> fire1 (%d presses)" % n2)
+	await _frames(150)
 	# 開火前把假人變成可被打的狀態以外：確認它在打不倒的步驟中不會死
 	bot.hp = 1.0
 	bot.take_hit({"damage": 500, "tags": [], "emitter": "gun"}, 1.0)

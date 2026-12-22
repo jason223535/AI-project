@@ -139,11 +139,20 @@ const ZH_TW := {
 	" (guard)": "（防禦）",
 	"ARC FLASH -%d": "電弧閃絡 -%d",
 	"back-EMF -%d": "反電動勢 -%d",
-	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Fire J, K · Guard L · Dash Shift / O · Super I · Esc menu":
-		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白（二段跳）· 下平台 S · 射擊 J、K · 防禦 L · 衝刺 Shift / O · 必殺 I · Esc 選單",
-	"P1: A D W S + J K L, Dash Shift, Super I     P2: Arrows + , . /, Dash ', Super ;  (or Numpad 1-5)     Gamepads supported":
-		"P1：A D W S + J K L，衝刺 Shift，必殺 I     P2：方向鍵 + , . /，衝刺 '，必殺 ;（或數字鍵 1-5）     支援手把",
+	"Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Combo U (S+U launch) · Fire J, K · Guard L · Dash Shift / O · Super I · Esc menu":
+		"移動 A/D 或方向鍵 · 跳 W / 上 / 空白（二段跳）· 下平台 S · 連段 U（S+U 挑飛）· 射擊 J、K · 防禦 L · 衝刺 Shift / O · 必殺 I · Esc 選單",
+	"P1: A D W S + J K L, Combo U, Dash Shift, Super I     P2: Arrows + , . /, Combo M, Dash ', Super ;  (or Numpad 0-5)     Gamepads supported":
+		"P1：A D W S + J K L，連段 U，衝刺 Shift，必殺 I     P2：方向鍵 + , . /，連段 M，衝刺 '，必殺 ;（或數字鍵 0-5）     支援手把",
 	"SUPER": "必殺",
+	"HIT": "攻擊",
+	"Get close and tap U to land 4 hits": "靠近對手連按 U，打中 4 下",
+	"Get close and tap HIT to land 4 hits": "靠近對手連按「攻擊」，打中 4 下",
+	"Launch: hold S and press U, then W to chase and U to hit in the air": "挑飛：按住 S 再按 U，接著 W 跳起、U 空中追打",
+	"Launch: hold v and tap HIT, then JUMP and HIT in the air": "挑飛：按住 v 再按「攻擊」，接著「跳」起來空中追打",
+	"[b]Combo[/b]  tap U up close (4 hits, the last one knocks down). Down + U launches: jump after them and keep hitting!":
+		"[b]連段[/b]  貼身連按 U（4 段，最後一段擊倒）。下 + U 挑飛對手，跳起來繼續追打！",
+	"Melee hits [b]refill energy[/b]: open with a combo, then cancel into a weapon (J / K). Whiffed swings leave you open, and guarding pushes the attacker away.":
+		"近戰命中會[b]回復能量[/b]：先用連段開場，再按 J / K 用武器取消接招。揮空會露出破綻，防禦可以把對手彈開。",
 	"Press [b]Shift[/b] (or O) to [b]dash[/b]. The start of a dash is invincible: dash through an attack for a [b]DODGE![/b] that also fills your SUPER gauge.":
 		"按 [b]Shift[/b]（或 O）[b]衝刺[/b]。衝刺一開始是無敵的：抓準時機衝過攻擊就是[b]閃避！[/b]，還會補必殺量表。",
 	"DASH": "衝刺",

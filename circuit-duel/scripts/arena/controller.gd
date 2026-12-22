@@ -10,6 +10,8 @@ var fire: Array[bool] = [false, false]   # 按住 = 冷卻好就連發
 var guard := false
 var special := false    # 本幀按下：過載必殺
 var dash := false       # 本幀按下：衝刺
+var attack := false     # 本幀按下：近身連段
+var down := false       # 按住「下」（下 + 攻擊 = 挑飛）
 
 
 func update(_f: Node, _delta: float) -> void:

@@ -27,6 +27,8 @@ func setup(from: Fighter, s: Dictionary, pos: Vector2, v: Vector2) -> void:
 static func color_for(s: Dictionary) -> Color:
 	if s.get("emitter", "") == "super":
 		return Color("#ffd23f")
+	if s.get("emitter", "") == "melee":
+		return Color("#fff3c4")
 	if s.get("overload", false):
 		return Color("#ff6b6b")
 	var tags = s.get("tags", {})   # Dictionary（電路）或 Array 皆可：只用 has()

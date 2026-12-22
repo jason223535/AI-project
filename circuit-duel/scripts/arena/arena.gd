@@ -60,6 +60,8 @@ const TUT_STEPS := [
 	{"id": "jump", "key": "Jump: W / Up / Space", "touch": "Jump: JUMP"},
 	{"id": "double", "key": "Double jump: press jump again in mid-air", "touch": "Double jump: press JUMP again in mid-air"},
 	{"id": "drop", "key": "Stand on a platform, then press S / Down to drop through", "touch": "Stand on a platform, then press v to drop through"},
+	{"id": "combo", "key": "Get close and tap U to land 4 hits", "touch": "Get close and tap HIT to land 4 hits"},
+	{"id": "launch", "key": "Launch: hold S and press U, then W to chase and U to hit in the air", "touch": "Launch: hold v and tap HIT, then JUMP and HIT in the air"},
 	{"id": "fire1", "key": "Fire weapon 1: J", "touch": "Fire weapon 1: W1"},
 	{"id": "fire2", "key": "Fire weapon 2: K", "touch": "Fire weapon 2: W2"},
 	{"id": "guard", "key": "Stand on the floor and hold L to guard the bot's shot", "touch": "Stand on the floor and hold GUARD to block the bot's shot"},
@@ -670,7 +672,7 @@ func _build_touch() -> void:
 	hud.add_child(layer)
 	var defs := [["p1_left", "<", 62, Color("#9aa3d6")], ["p1_right", ">", 62, Color("#9aa3d6")],
 		["p1_down", "v", 40, Color("#9aa3d6")],
-		["p1_jump", I18n.t("JUMP"), 62, Color("#7dffb0")], ["p1_fire1", "W1", 58, Color("#7dfcff")],
+		["p1_jump", I18n.t("JUMP"), 62, Color("#7dffb0")], ["p1_attack", I18n.t("HIT"), 60, Color("#fff3c4")], ["p1_fire1", "W1", 46, Color("#7dfcff")],
 		["p1_fire2", "W2", 58, Color("#ffce54")], ["p1_guard", I18n.t("GUARD"), 48, Color("#9ad7ff")],
 		["p1_super", I18n.t("SUPER"), 46, Color("#ffd23f")], ["p1_dash", I18n.t("DASH"), 44, Color("#ff9ff3")]]
 	for d in defs:
@@ -686,10 +688,10 @@ func _relayout() -> void:
 	var t := hud.get_node("Touch")
 	var pos := {
 		"p1_left": Vector2(90, vs.y - 100), "p1_right": Vector2(230, vs.y - 100), "p1_down": Vector2(160, vs.y - 205),
-		"p1_jump": Vector2(vs.x - 100, vs.y - 100), "p1_fire1": Vector2(vs.x - 240, vs.y - 120),
+		"p1_jump": Vector2(vs.x - 100, vs.y - 100), "p1_attack": Vector2(vs.x - 240, vs.y - 120), "p1_fire1": Vector2(vs.x - 370, vs.y - 100),
 		"p1_fire2": Vector2(vs.x - 130, vs.y - 245), "p1_guard": Vector2(vs.x - 270, vs.y - 250),
-		"p1_super": Vector2(vs.x - 385, vs.y - 105),
-		"p1_dash": Vector2(vs.x - 395, vs.y - 230),
+		"p1_super": Vector2(vs.x - 480, vs.y - 100),
+		"p1_dash": Vector2(vs.x - 385, vs.y - 215),
 	}
 	for k in pos:
 		(t.get_node(k) as Node2D).position = pos[k]
@@ -717,6 +719,10 @@ func _tutorial_update(delta: float) -> void:
 			done = f.air_jumps == 0 and not f.is_on_floor()
 		"drop":
 			done = f.drop_t > 0.0 and f.position.y < FLOOR_Y - 40.0
+		"combo":
+			done = f.melee.landed >= 4
+		"launch":
+			done = Melee.MOVES.has(f.melee.id) and f.melee.id.begins_with("a") and f.melee.hit
 		"fire1":
 			done = f.fire_count[0] > 0
 		"fire2":
@@ -735,6 +741,7 @@ func _tutorial_advance() -> void:
 	# 進入新步驟：歸零計數，避免前面步驟的動作直接過關
 	f.fire_count = [0, 0]
 	f.guard_blocks = 0
+	f.melee.landed = 0
 	if tutorial_step_id() == "defeat":
 		fighters[1].min_hp = 0.0   # 最後一步才打得倒
 	_refresh_tutorial()

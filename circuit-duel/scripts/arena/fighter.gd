@@ -7,15 +7,18 @@ extends CharacterBody2D
 ##   tags: burst(長冷卻大砲) / dot(反電動勢持續傷害) / pierce(穿透防禦) / dazzle(炫目：對手射擊失準)
 ## 輸出裝置 (EmitterDB) 決定攻擊方式：gun 電弧彈 / baton 近戰揮擊 / tesla 周圍放電 / mine 放置地雷
 
-const MAX_HP := 150.0
+const MAX_HP := 210.0          # 加入近身連段後調高，維持每場 20-35 秒
 const MAX_ENERGY := 12.0
 const CHARGE_MAX := 100.0       # 必殺量表（打人/被打都會累積）
 const COMBO_WINDOW := 0.9        # 連段：上一擊後這段時間內再命中就算連段
 const DASH_V := 900.0            # 衝刺速度
 const DASH_TIME := 0.16
-const DASH_IFRAME := 0.15        # 衝刺無敵時間：這段時間內的攻擊都會穿過去（完美閃避）
+const DASH_IFRAME := 0.2        # 衝刺無敵時間：這段時間內的攻擊都會穿過去（完美閃避）
 const DASH_CD := 0.55
 const DASH_COST := 2.5           # 能量
+const DOWN_TIME := 0.5           # 倒地時間
+const WAKE_PROTECT := 0.35       # 起身後的無敵（防壓起身無限連）
+const JUGGLE_G := 0.72           # 被挑飛時的重力倍率（比較好追擊）
 const LOW_HP := 0.3              # 殘血門檻（比例）
 const START_ENERGY := 8.0
 const REGEN := 2.6              # 能量/秒
@@ -90,6 +93,12 @@ var air_dash := 1
 var dodge_count := 0            # 完美閃避次數（測試/統計）
 var _dash_dir := 1.0
 var _dodged := false            # 這次衝刺是否已觸發完美閃避
+var melee := Melee.new(self)    # 近身連段
+var down_pending := false       # 被打飛中：落地時倒地
+var down_t := 0.0               # 倒地剩餘時間
+var protect := 0.0              # 倒地/起身無敵（不算完美閃避）
+var _atk_buf := 0.0             # 攻擊輸入緩衝：停頓中或上一段揮完前按的也算
+var _dash_buf := 0.0
 var _spark_t := 0.0             # 殘血冒火花計時
 var model: Dictionary = FighterArt.MODELS.volt   # 外型（依名字）
 const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
@@ -142,35 +151,34 @@ func muzzle() -> Vector2:
 
 
 func can_fire(k: int) -> bool:
-	if k >= weapons.size() or ko or hitstun > 0.0 or guarding or windup > 0.0:
+	if k >= weapons.size() or ko or hitstun > 0.0 or guarding or windup > 0.0 or not melee.can_cancel():
 		return false
 	var s: Dictionary = weapons[k].stats
 	return s.valid and cooldowns[k] <= 0.0 and energy >= s.energy
 
 
 func _physics_process(delta: float) -> void:
-	if ko:
-		ko_t = minf(1.0, ko_t + delta * 4.0)
-		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
-		velocity.y += GRAVITY * delta
-	if dash_t > 0.0:
-		dash_t -= delta
-		velocity = Vector2(_dash_dir * DASH_V, 0.0)   # 衝刺中不受重力
-		move_and_slide()
-		queue_redraw()
-		return
-
 	# 打擊停頓 (hit-stop)：凍結動作，只重畫
 	if arena and arena.frozen > 0.0:
 		controller.update(self, delta)
-		if controller.jump:
-			_jump_buf = 0.15
+		_buffer_input()
+		queue_redraw()
+		return
+	if ko:
+		# KO：機體飛出去、落地滑行
+		ko_t = minf(1.0, ko_t + delta * 4.0)
+		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+		velocity.y += GRAVITY * delta
+		flash = maxf(0.0, flash - delta)
+		combo_show_t = maxf(0.0, combo_show_t - delta)
+		move_and_slide()
 		queue_redraw()
 		return
 	controller.update(self, delta)
-	if controller.jump:
-		_jump_buf = 0.15
+	_buffer_input()
 	_jump_buf = maxf(0.0, _jump_buf - delta)
+	_atk_buf = maxf(0.0, _atk_buf - delta)
+	_dash_buf = maxf(0.0, _dash_buf - delta)
 	if arena and arena.locked:   # 開場倒數
 		controller.move_x = 0.0
 		controller.jump = false
@@ -178,10 +186,29 @@ func _physics_process(delta: float) -> void:
 		controller.drop = false
 		controller.fire = [false, false]
 		controller.guard = false
+		_atk_buf = 0.0
+		_dash_buf = 0.0
 	if boss_move:
 		boss_move.override(controller)
 	if overdrive:
 		overdrive.override(controller)
+	if armored():
+		_atk_buf = 0.0
+		_dash_buf = 0.0
+	invuln = maxf(0.0, invuln - delta)
+	dash_cd = maxf(0.0, dash_cd - delta)
+	protect = maxf(0.0, protect - delta)
+	if dash_t > 0.0:
+		dash_t -= delta
+		if _atk_buf > 0.0 and melee.press(false, true, is_on_floor()):
+			_atk_buf = 0.0
+			dash_t = 0.0        # 衝刺攻擊：剩下的衝刺轉成突進斬
+		else:
+			velocity = Vector2(_dash_dir * DASH_V, 0.0)   # 衝刺中不受重力
+			move_and_slide()
+			_sample_trail(delta)
+			queue_redraw()
+			return
 	squash = move_toward(squash, 0.0, delta * 3.0)
 	flash = maxf(0.0, flash - delta)
 	hitstun = maxf(0.0, hitstun - delta)
@@ -192,8 +219,6 @@ func _physics_process(delta: float) -> void:
 	for k in cooldowns.size():
 		cooldowns[k] = maxf(0.0, cooldowns[k] - delta)
 	combo_t = maxf(0.0, combo_t - delta)
-	dash_cd = maxf(0.0, dash_cd - delta)
-	invuln = maxf(0.0, invuln - delta)
 	if low_hp() and arena:
 		_spark_t -= delta
 		if _spark_t <= 0.0:
@@ -207,6 +232,13 @@ func _physics_process(delta: float) -> void:
 	_tick_burns(delta)
 	if ko:
 		return
+	# 倒地：不能動、打不到，時間到自己站起來
+	down_t = maxf(0.0, down_t - delta)
+	if down_t > 0.0 or down_pending:
+		hitstun = maxf(hitstun, 0.05)
+	if hitstun > 0.0:
+		melee.cancel()
+		_atk_buf = 0.0
 	if windup > 0.0:
 		windup -= delta
 		if windup <= 0.0 and hitstun <= 0.0:
@@ -215,7 +247,7 @@ func _physics_process(delta: float) -> void:
 			windup = 0.0   # 被打斷
 
 	# 防禦：按住消耗能量、減速、不能開火
-	guarding = controller.guard and energy > 0.2 and hitstun <= 0.0 and dash_t <= 0.0
+	guarding = controller.guard and energy > 0.2 and hitstun <= 0.0 and dash_t <= 0.0 and not melee.busy()
 	if guarding:
 		energy = maxf(0.0, energy - GUARD_DRAIN * delta)
 	else:
@@ -223,7 +255,13 @@ func _physics_process(delta: float) -> void:
 
 	# 水平移動
 	var on_floor := is_on_floor()
-	if hitstun <= 0.0:
+	if hitstun <= 0.0 and melee.busy():
+		# 出招中：地面靠招式的前衝慣性滑行，空中可微調
+		if on_floor:
+			velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, controller.move_x * SPEED * 0.6, 900.0 * delta)
+	elif hitstun <= 0.0:
 		var target := controller.move_x * SPEED * (GUARD_SPEED if guarding else 1.0)
 		velocity.x = move_toward(velocity.x, target, ACCEL * delta)
 		if absf(controller.move_x) > 0.1 and not guarding:
@@ -235,17 +273,25 @@ func _physics_process(delta: float) -> void:
 	if on_floor:
 		air_jumps = 1
 		air_dash = 1
+	# 近身連段
+	if _atk_buf > 0.0 and hitstun <= 0.0 and windup <= 0.0 and not guarding:
+		if melee.press(controller.down, false, on_floor):
+			_atk_buf = 0.0
+	melee.tick(delta)
 	# 衝刺：往按住的方向（沒按就往面向）高速滑行，前段無敵
-	if controller.dash and can_dash():
+	if _dash_buf > 0.0 and can_dash():
+		_dash_buf = 0.0
 		_start_dash()
-	if _jump_buf > 0.0 and hitstun <= 0.0 and not guarding:
+	if _jump_buf > 0.0 and hitstun <= 0.0 and not guarding and melee.can_cancel():
 		if on_floor:
 			_jump_buf = 0.0
+			melee.cancel()
 			velocity.y = JUMP_V
 			squash = -0.3
 			Sfx.play("jump", 1.0, -10.0)
 		elif air_jumps > 0 and controller.jump:
 			_jump_buf = 0.0
+			melee.cancel()
 			air_jumps -= 1
 			velocity.y = JUMP_V * 0.85
 			squash = -0.25
@@ -253,15 +299,16 @@ func _physics_process(delta: float) -> void:
 			if arena:
 				arena.effects.burst(position, Color(color, 0.8), 6, 120.0)
 				arena.effects.ring(position, Color(color, 0.6), 26.0)
-	if controller.drop and on_floor:
+	if controller.drop and on_floor and not melee.busy() and melee.grace <= 0.0:   # 連段中按下 = 挑飛，不穿平台
 		drop_t = 0.25
 	drop_t = maxf(0.0, drop_t - delta)
 	set_collision_mask_value(LAYER_PLATFORM, drop_t <= 0.0 and velocity.y >= -1.0)
 
-	velocity.y += GRAVITY * delta
+	velocity.y += GRAVITY * delta * (JUGGLE_G if down_pending and velocity.y > -500.0 else 1.0)
 
 	for k in 2:
 		if controller.fire[k] and can_fire(k):
+			melee.cancel()
 			_fire(k)
 	if controller.special and overdrive and overdrive.can_start():
 		overdrive.activate()
@@ -275,18 +322,55 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("land", 1.0, -12.0)
 		if arena:
 			arena.effects.dust(position, absf(_fall_speed) / 900.0)
+	if grounded and _was_air:
+		melee.on_land()
+	if grounded and down_pending and velocity.y >= 0.0:
+		_knock_down()
 	_was_air = not grounded
-	# 殘影：高速移動或被擊飛時取樣
+	_sample_trail(delta)
+	if absf(velocity.x) > 20.0 and grounded:
+		run_phase += delta * absf(velocity.x) / 22.0
+	queue_redraw()
+
+
+## 停頓（hit-stop）中按的鍵先記著，解凍後立刻執行。
+func _buffer_input() -> void:
+	if controller.jump:
+		_jump_buf = 0.15
+	if controller.attack:
+		_atk_buf = 0.22
+	if controller.dash:
+		_dash_buf = 0.12
+
+
+## 霸體：Boss 出招或施放必殺中，近戰只有傷害，打不斷。
+func armored() -> bool:
+	return (boss_move != null and boss_move.casting()) or (overdrive != null and overdrive.state != "idle")
+
+
+## 被打飛後落地：倒地 + 無敵，連段到此結束。
+func _knock_down() -> void:
+	down_pending = false
+	down_t = DOWN_TIME
+	hitstun = DOWN_TIME
+	protect = DOWN_TIME + WAKE_PROTECT
+	velocity.x *= 0.35
+	squash = 0.3
+	Sfx.play("land", 0.7, -4.0)
+	if arena:
+		arena.effects.dust(position, 1.5)
+		arena.shake(4.0)
+
+
+## 殘影：高速移動、衝刺或被擊飛時取樣
+func _sample_trail(delta: float) -> void:
 	for tr in _trail:
 		tr.age += delta
 	_trail = _trail.filter(func(tr): return tr.age < TRAIL_LIFE)
 	_trail_t -= delta
-	if _trail_t <= 0.0 and not Neon.low and (velocity.length() > 420.0 or hitstun > 0.0 or dash_t > 0.0):
+	if _trail_t <= 0.0 and not Neon.low and (velocity.length() > 420.0 or (hitstun > 0.0 and down_t <= 0.0) or dash_t > 0.0):
 		_trail_t = 0.035
 		_trail.append({"p": position, "age": 0.0})
-	if absf(velocity.x) > 20.0 and grounded:
-		run_phase += delta * absf(velocity.x) / 22.0
-	queue_redraw()
 
 
 func low_hp() -> bool:
@@ -295,10 +379,11 @@ func low_hp() -> bool:
 
 func can_dash() -> bool:
 	return dash_cd <= 0.0 and dash_t <= 0.0 and energy >= DASH_COST and hitstun <= 0.0 \
-		and windup <= 0.0 and (is_on_floor() or air_dash > 0)
+		and windup <= 0.0 and melee.can_cancel() and (is_on_floor() or air_dash > 0)
 
 
 func _start_dash() -> void:
+	melee.cancel()
 	_dash_dir = signf(controller.move_x) if absf(controller.move_x) > 0.2 else float(facing)
 	facing = int(_dash_dir)
 	if not is_on_floor():
@@ -318,6 +403,8 @@ func _start_dash() -> void:
 
 ## 攻擊命中前呼叫：無敵中 → 攻擊穿過，並在第一次時給「完美閃避」獎勵（必殺量 +12、短暫停頓）。
 func dodges() -> bool:
+	if protect > 0.0 and not ko:
+		return true   # 倒地/起身無敵：沒有閃避獎勵
 	if invuln <= 0.0 or ko:
 		return false
 	if not _dodged:
@@ -381,6 +468,8 @@ func _release(s: Dictionary) -> void:
 
 ## 對手用：是否正在蓄力一個打得到我的近戰/線圈。
 func threatens(target: Fighter) -> bool:
+	if melee.winding():
+		return melee.hit_rect().grow(20.0).intersects(target.hurtbox())
 	if windup <= 0.0 or windup_stats.is_empty():
 		return false
 	var d := target.position - position
@@ -449,7 +538,7 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 			charge = minf(CHARGE_MAX, charge + dmg * (0.3 if guarded else 0.6) * MAX_HP / max_hp)
 	hp -= dmg
 	flash = 0.12
-	var heavy := dmg >= 22.0
+	var heavy: bool = dmg >= 22.0 or stats.get("big", false)
 	var hit_pos := position + Vector2(0, -48)
 	if guarded:
 		guard_blocks += 1
@@ -460,9 +549,22 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 			arena.effects.burst_dir(hit_pos, Color("#9ad7ff"), 8, 260.0, -dir)
 			arena.hitstop(0.03)
 	else:
-		hitstun = 0.12 + dmg * 0.005
-		# 擊退隨傷害放大：重擊會把人打飛
-		velocity = Vector2(dir * (160.0 + dmg * 9.0), -170.0 - dmg * 4.5)
+		if armored():
+			pass            # 霸體：不硬直、不擊退
+		elif stats.has("kb"):
+			# 近身連段：每招自訂硬直與擊退；打空中的對手時順勢托住
+			var kb: Vector2 = stats.kb
+			hitstun = stats.stun
+			velocity = Vector2(dir * kb.x, kb.y if kb.y != 0.0 or is_on_floor() else -260.0)
+			if stats.down or not is_on_floor():
+				down_pending = true
+		else:
+			hitstun = 0.12 + dmg * 0.005
+			# 擊退隨傷害放大：重擊會把人打飛
+			velocity = Vector2(dir * (160.0 + dmg * 9.0), -170.0 - dmg * 4.5)
+		if atk and atk.combo >= Melee.COMBO_CAP and not armored():
+			down_pending = true
+			velocity = Vector2(dir * 420.0, -380.0)
 		squash = 0.3
 		Sfx.play("hit_heavy" if heavy else "hit", clampf(1.15 - dmg / 120.0, 0.75, 1.2), -2.0 if heavy else -5.0)
 		_rumble(0.3, clampf(dmg / 40.0, 0.2, 1.0), 0.12 + dmg * 0.004)
@@ -564,9 +666,18 @@ func _draw() -> void:
 	# 擠壓伸展：以腳底為原點縮放（視覺放大 VIS 倍，判定不變）
 	var sc := Vector2(1.0 + squash * 0.6, 1.0 - squash * 0.6) * VIS * float(model.scale)
 	var rot := -facing * PI * 0.5 * ko_t if ko else 0.0
+	if not ko and down_t > 0.0:
+		rot = -facing * PI * 0.5 * clampf(down_t / 0.14, 0.0, 1.0)    # 躺平 → 最後 0.14 秒站起
+	elif not ko and down_pending:
+		rot = -facing * 0.8       # 被打飛：身體後仰
+	elif melee.busy():
+		rot = facing * lerpf(-0.12, 0.2, melee.swing_k())
+	modulate.a = 0.55 if protect > 0.0 and down_t <= 0.0 and fmod(protect, 0.12) < 0.06 else 1.0
 	if dash_t > 0.0:
 		rot = facing * 0.22   # 衝刺：身體前傾
-	draw_set_transform(Vector2.ZERO, rot, sc)
+	# 躺平時以身體厚度抬高，才不會陷進地板
+	var lift := Vector2(0, -20.0 * absf(sin(rot))) if down_t > 0.0 or ko else Vector2.ZERO
+	draw_set_transform(lift, rot, sc)
 
 	var moving := absf(velocity.x) > 20.0 and is_on_floor()
 	var bob := sin(run_phase * 2.0) * 2.0 if moving else 0.0
@@ -575,7 +686,7 @@ func _draw() -> void:
 	var ctx := {"model": model, "facing": float(facing), "bob": bob, "moving": moving, "air": air,
 		"run_phase": run_phase, "col": col, "body": body, "limb": limb, "ratio": energy / MAX_ENERGY,
 		"dazzle": dazzle, "time": Time.get_ticks_msec() / 1000.0, "rot": rot, "sc": sc,
-		"base": Transform2D(rot, sc, 0.0, Vector2.ZERO)}
+		"base": Transform2D(rot, sc, 0.0, lift)}
 	FighterArt.back(self, ctx)
 	FighterArt.legs(self, ctx)
 
@@ -595,7 +706,11 @@ func _draw() -> void:
 	# 手臂 + 手上的輸出裝置（最後使用的武器）
 	var shoulder := Vector2(facing * 4, -66 + bob)
 	var hand := Vector2(facing * (28.0 - recoil * 12.0), -58 + bob)
-	match held:
+	match "melee" if melee.busy() else held:
+		"melee":
+			hand = Vector2(facing * lerpf(12.0, 30.0, melee.swing_k()), -60 + bob)
+			_arm(shoulder, hand, body, limb)
+			melee.draw(hand)
 		"baton":
 			var k := 1.0 - swing_t / 0.2 if swing_t > 0.0 else 1.0
 			var ang := lerpf(-1.9, 0.35, k) if swing_t > 0.0 else -0.5

@@ -5,7 +5,7 @@ var dodges := 0
 ## godot --headless --path . --fixed-fps 60 res://tests/sim.tscn
 ## 玩家方使用「到該關為止已解鎖元件」組出的合理配裝，模擬正常的遊戲進度。
 
-const N := 16    # 每關場數
+var N := 16    # 每關場數（第二個參數可改）
 
 ## 第 i 關時玩家可能的配裝（只用 cleared = i 時已解鎖的元件）
 ## 每項：[[parts, emitter], [parts, emitter]]
@@ -53,6 +53,8 @@ func _ready() -> void:
 	var only := -1   # 只跑某一關：godot ... res://tests/sim.tscn -- 7
 	if OS.get_cmdline_user_args().size() > 0:
 		only = int(OS.get_cmdline_user_args()[0]) - 1
+	if OS.get_cmdline_user_args().size() > 1:
+		N = int(OS.get_cmdline_user_args()[1])
 	for i in Game.STAGES.size():
 		if only >= 0 and i != only:
 			continue
@@ -84,7 +86,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		print("  stage %d %-15s %-11s P1 win %3.0f%%  avg %4.1fs  timeouts %d/%d" % [
 			i + 1, enemy.name, enemy.arena, 100.0 * wins / N, total_t / N, timeouts, N])
-		check(timeouts <= N / 2, "stage %d: fighters engage (timeouts %d)" % [i + 1, timeouts])
+		check(timeouts <= N / 2.0, "stage %d: fighters engage (timeouts %d)" % [i + 1, timeouts])
 	print("== Dash: perfect dodges %d ==" % dodges)
 	check(dodges > 0, "AI dashes through attacks")
 	print("== Emitter usage (all fighters) ==")
@@ -96,6 +98,12 @@ func _ready() -> void:
 		var b: Dictionary = BossMove.stats[k]
 		print("  %-5s used %4d  hit %4d  (%3.0f%%)" % [k, b.use, b.hit, 100.0 * b.hit / maxf(1.0, b.use)])
 		check(b.use > 0 and b.hit > 0 and b.hit < b.use, "boss move %s fires and can be dodged" % k)
+	print("== Melee ==")
+	for k in Melee.stats:
+		var b: Dictionary = Melee.stats[k]
+		print("  %-4s used %5d  hit %5d  (%3.0f%%)" % [k, b.use, b.hit, 100.0 * b.hit / maxf(1.0, b.use)])
+	for k in Melee.MOVES if only < 0 else []:
+		check(Melee.stats.has(k) and Melee.stats[k].hit > 0, "melee move %s lands" % k)
 	print("== Overdrive ==")
 	for k in Overdrive.stats:
 		var b: Dictionary = Overdrive.stats[k]

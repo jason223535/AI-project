@@ -32,6 +32,7 @@ const PAGES := [
 	{"title": "6. Controls", "visual": "", "body": [
 		"[b]Move[/b]  A / D or Arrow keys        [b]Jump[/b]  W / Up / Space (press again in mid-air to double jump)",
 		"[b]Drop through a platform[/b]  S / Down        [b]Fire[/b]  J = weapon 1,  K = weapon 2",
+		"[b]Combo[/b]  tap U up close (4 hits, the last one knocks down). Down + U launches: jump after them and keep hitting!",
 		"[b]Guard[/b]  hold L: takes 60% less damage, but drains energy and slows you down",
 		"Gamepads work too. On phones, use the on-screen buttons.",
 		"Every shot costs [color=#7dfcff]energy[/color] (blue bar). It refills by itself over time."]},
@@ -43,6 +44,7 @@ const PAGES := [
 		"Bosses have a signature move marked with [b]![/b]. They stand still while charging: dodge it, then hit back.",
 		"Press [b]Shift[/b] (or O) to [b]dash[/b]. The start of a dash is invincible: dash through an attack for a [b]DODGE![/b] that also fills your SUPER gauge.",
 		"Land hits back to back for a [b]combo[/b] (+5% damage per hit). Dealing and taking damage fills the gold [b]SUPER[/b] gauge: when full, press [b]I[/b] for a screen-wide OVERDRIVE beam. Guarding barely helps against it: jump over it!",
+		"Melee hits [b]refill energy[/b]: open with a combo, then cancel into a weapon (J / K). Whiffed swings leave you open, and guarding pushes the attacker away.",
 		"Win a stage to unlock new parts and output devices.",
 		"Ready? Try everything in the [b]Training Ground[/b]."]},
 ]

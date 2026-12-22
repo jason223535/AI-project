@@ -20,7 +20,7 @@ const STAGES := [
 			{"name": "Coil Lance", "parts": ["bat_9v", "inductor", "res_2"], "emitter": "baton"},
 			{"name": "Piercer", "parts": ["bat_9v", "diode"]},
 		]},
-	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.55, "hp": 1.4, "boss": true, "special": "slam",
+	{"name": "Relay Warden", "arena": "lab", "color": "#f6bb42", "ai": 0.5, "hp": 1.2, "boss": true, "special": "slam",
 		"style": {"range": [260, 480], "guard": 0.8, "jump": 0.3},
 		"weapons": [
 			{"name": "Breaker", "parts": ["bat_9v", "bat_9v", "res_2", "diode"], "emitter": "baton"},
@@ -50,13 +50,13 @@ const STAGES := [
 			{"name": "Ripple Gun", "parts": ["bat_9v", "bat_9v", "cap", "res_2"]},
 			{"name": "Glint", "parts": ["bat_9v", "diode", "res_2"], "emitter": "mine"},
 		]},
-	{"name": "Choke Mk.II", "arena": "datacenter", "color": "#967adc", "ai": 0.75, "hp": 1.0,
+	{"name": "Choke Mk.II", "arena": "datacenter", "color": "#967adc", "ai": 0.6, "hp": 0.9,
 		"style": {"range": [120, 280], "guard": 0.4, "jump": 0.6},
 		"weapons": [
 			{"name": "Flux Hammer", "parts": ["bat_9v", "bat_9v", "inductor", "res_2"], "emitter": "baton"},
 			{"name": "Flicker", "parts": ["bat_9v", "bat_9v", "fuse", "led"], "emitter": "tesla"},
 		]},
-	{"name": "Mainframe", "arena": "datacenter", "color": "#ec87c0", "ai": 0.8, "hp": 1.4, "boss": true, "special": "grid",
+	{"name": "Mainframe", "arena": "datacenter", "color": "#ec87c0", "ai": 0.76, "hp": 1.2, "boss": true, "special": "grid",
 		"style": {"range": [260, 520], "guard": 0.6, "jump": 0.5},
 		"weapons": [
 			{"name": "Core Laser", "parts": ["bat_24v", "res_2", "heatsink", "transistor"]},

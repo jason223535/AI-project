@@ -28,6 +28,10 @@ var _boss_seen := -1           # 對手 Boss 招式：每次出招只決定一�
 var _boss_react := false
 var _od_seen := -1             # 對手必殺：每次只決定一次要不要閃
 var _od_react := false
+var _rush_t := 0.0             # 主動貼身搶攻
+var _atk_cd := 0.0             # 近身起手間隔
+var _string := false           # 這套連段要不要打完
+var _launch := false           # 這套要不要接挑飛
 
 
 func _init(diff: float = 0.5, rng_seed: int = -1, profile: Dictionary = {}) -> void:
@@ -51,7 +55,11 @@ func update(f: Node, delta: float) -> void:
 	fire = [false, false]
 	special = false
 	dash = false
+	attack = false
+	down = false
 	_think -= delta
+	_rush_t -= delta
+	_atk_cd -= delta
 	_dodge_cd -= delta
 	_guard_t -= delta
 	_retreat_t -= delta
@@ -114,7 +122,7 @@ func update(f: Node, delta: float) -> void:
 	_think_mine = _think <= 0.0
 	# 必殺量表滿、對手在同一高度 → 找機會放
 	if _think_mine and me.overdrive and me.charge >= Fighter.CHARGE_MAX and absf(dy) < 50.0 \
-			and not o.ko and rng.randf() < 0.3 + difficulty * 0.5:
+			and o.protect <= 0.0 and not o.ko and rng.randf() < 0.3 + difficulty * 0.5:
 		special = true
 	if _think <= 0.0:
 		_think = lerpf(0.4, 0.12, difficulty) * rng.randf_range(0.8, 1.2)
@@ -135,6 +143,12 @@ func update(f: Node, delta: float) -> void:
 			jump = true   # 偶爾亂跳，難以瞄準
 		elif dy > 110.0 and me.is_on_floor() and rng.randf() < 0.6:
 			drop = true
+		# 能量低 → 貼身用近戰回能量；貼身型個性更常搶攻
+		var rush_p := 0.06 + (0.06 if near < 180.0 else 0.0) + (0.22 if me.energy < 4.0 else 0.0)
+		if _rush_t <= 0.0 and o.protect <= 0.0 and absf(dy) < 120.0 and rng.randf() < rush_p * (0.5 + difficulty):
+			_rush_t = 1.1
+			if dist > 220.0 and me.can_dash() and rng.randf() < 0.5:
+				dash = true
 		_want = _pick_weapon(me, dist, dy)
 		# 選到近戰或線圈 → 改成貼近到作用距離內
 		if _want >= 0:
@@ -144,6 +158,8 @@ func update(f: Node, delta: float) -> void:
 				_plan_move = dir if dist > want_d else rng.randf_range(-0.3, 0.3)
 
 	move_x = _plan_move
+	if _rush_t > 0.0:
+		move_x = dir if absf(dx) > 55.0 else 0.0
 	if _retreat_t > 0.0:
 		move_x = -dir
 	# 場地危險：電弧柱預警/放電中 → 優先逃離
@@ -168,11 +184,45 @@ func update(f: Node, delta: float) -> void:
 	if boss_dz.move != 0.0:
 		move_x = boss_dz.move
 	guard = _guard_t > 0.0
+	if _melee(me, o, dx, dy, dir):
+		return
 	if _want >= 0 and not guard and _in_range(me, _want, dx, dy) and me.can_fire(_want):
 		if signf(dx) != float(me.facing):
 			move_x = dir * 0.3   # 先轉身
 		fire[_want] = true
 		_want = -1
+
+
+## 近身連段。回傳 true = 正在連段，這一幀不開火。
+func _melee(me: Fighter, o: Fighter, dx: float, dy: float, dir: float) -> bool:
+	var m: Melee = me.melee
+	var close := absf(dx) < 88.0 and absf(dy) < 75.0
+	if m.busy():
+		if not m.hit:
+			_atk_cd = lerpf(1.0, 0.4, difficulty)     # 揮空/起手：下次別太快
+			return true
+		if not _string or m.t < Melee.MOVES[m.id].start + Melee.MOVES[m.id].act:
+			return true
+		if m.id == "up":
+			jump = true              # 挑飛命中 → 跳起追擊
+			_string = rng.randf() < 0.3 + difficulty * 0.6
+		else:
+			attack = true
+			down = _launch and m.id in ["g2", "g3"]
+		return true
+	# 追擊浮空的對手
+	if o.down_pending and not me.is_on_floor() and _string and absf(dx) < 100.0 and absf(dy) < 110.0:
+		attack = true
+		move_x = dir
+		return true
+	if guard or not close or o.protect > 0.0 or _atk_cd > 0.0 or me.hitstun > 0.0 or me.windup > 0.0:
+		return false
+	_atk_cd = lerpf(0.55, 0.2, difficulty)
+	if rng.randf() < 0.3 + difficulty * 0.45:
+		attack = true
+		_string = rng.randf() < 0.3 + difficulty * 0.55
+		_launch = rng.randf() < 0.45
+	return attack
 
 
 ## 這把武器現在打不打得到。
