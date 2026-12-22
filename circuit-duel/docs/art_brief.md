@@ -38,3 +38,10 @@ g1、g2、g3、g4、up（挑飛）、a1、a2、a3、shoot、super、win
 - `design.png`：gpt-image-2.5-sunburst、medium、1K、透明背景，8 點。asset `70146df0-aabc-4fe2-b31a-8965e285afcb`
 - `anim_base.png`：設定圖縮小加留白（避免揮刀出框），之後所有動畫都從這張產生。asset `7e12525e-d356-441b-b783-86163b11f7f3`
 - `slash_16x640.png`：frame-engine-v1.1、16 格、每格 640x640，20 點。可用格：3、5、6、7、8、12–15；揮刀中段（6→7）缺過渡，由程式刀光補上。
+- `idle_12x640.png`：待機 12 格，20 點，全部可用。asset `3be39472-5f29-4595-8d2a-dca0f4601173`
+- `run_24x640.png`：跑步 24 格，20 點，取第 9–21 格為一個循環。光刃破裂，由 `tools/build_sprites.py` 抹掉（設定：跑步時光刃收起）。asset `13859c9e-9f37-414c-87c9-d6420cce43ac`
+
+經驗：快速動作的動畫**不要讓角色拿著發光武器**，去背會讓光刃破裂；之後的跑步/跳躍應該用沒有光刃的底圖來產生。
+
+遊戲內對應（`scripts/arena/sprite_art.gd`）：待機、跑步、揮刀用專屬動畫；跳躍、下落、衝刺借用跑步格；受擊、擊飛、倒地、持槍借用揮刀格，尚待補專屬圖。
+重建圖集：`python3 tools/build_sprites.py`，再 `godot --headless --path . --import`。檢查：`tests/sprite_shots.tscn`。

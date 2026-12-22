@@ -178,12 +178,13 @@ static func _stat(k: String, what: String) -> void:
 
 
 ## 光刃 + 揮動殘光（座標 = Fighter 本地、已套用擠壓縮放）。
-func draw(hand: Vector2) -> void:
-	var m: Dictionary = MOVES[id]
+## art = 手繪角色的殘光設定 {a0, a1, length}：光刃已畫在圖上，只畫殘光。
+func draw(hand: Vector2, art: Dictionary = {}) -> void:
+	var m: Dictionary = MOVES[id].merged(art, true)
 	var face := float(f.facing)
 	var k := swing_k()
 	var big: bool = m.get("big", false)
-	var length := 66.0 if big else 54.0
+	var length: float = m.get("length", 66.0 if big else 54.0) * (1.08 if big and not art.is_empty() else 1.0)
 	var ease_k := 1.0 - pow(1.0 - k, 3.0)
 	var a := lerpf(m.a0, m.a1, ease_k)
 	var over := clampf((t - m.start - m.act) / m.rec, 0.0, 1.0)
@@ -192,19 +193,23 @@ func draw(hand: Vector2) -> void:
 	# 扇形殘光：由起始角掃到目前角度
 	if k > 0.0 and over < 0.7 and absf(m.a1 - m.a0) > 0.6:
 		var fade := 1.0 - over / 0.7
+		# 月牙形：外緣亮、內緣與尾端漸淡（逐頂點上色，平滑無接縫）
 		var outer := PackedVector2Array()
-		var inner := PackedVector2Array()
-		for i in 13:
-			var aa := lerpf(lerpf(m.a0, a, 0.15), a, i / 12.0)
-			var d := Vector2(cos(aa) * face, sin(aa))
-			outer.append(hand + d * length * 1.12)
-			inner.append(hand + d * length * lerpf(1.05, 0.55, i / 12.0))
-		for i in 12:
-			var al := 0.45 * fade * (i + 1) / 12.0
-			f.draw_line(inner[i].lerp(outer[i], 0.5), inner[i + 1].lerp(outer[i + 1], 0.5), Color(col, al), maxf(2.0, inner[i].distance_to(outer[i])))
+		for i in 17:
+			var aa := lerpf(lerpf(m.a0, a, 0.15), a, i / 16.0)
+			outer.append(hand + Vector2(cos(aa) * face, sin(aa)) * length * 1.12)
+		for i in 16:
+			var k0 := i / 16.0
+			var k1 := (i + 1) / 16.0
+			var in0 := hand.lerp(outer[i], 1.0 - 0.5 * k0)
+			var in1 := hand.lerp(outer[i + 1], 1.0 - 0.5 * k1)
+			f.draw_polygon(PackedVector2Array([outer[i], outer[i + 1], in1]), PackedColorArray([Color(col, 0.75 * fade * k0), Color(col, 0.75 * fade * k1), Color(col, 0.0)]))
+			if i > 0:
+				f.draw_polygon(PackedVector2Array([outer[i], in1, in0]), PackedColorArray([Color(col, 0.75 * fade * k0), Color(col, 0.0), Color(col, 0.0)]))
 		Neon.polyline(f, outer, Color(col, fade), 3.5 if big else 2.5, 1.2)
 	elif k > 0.0 and over < 0.5:
 		for i in 3:      # 突刺：平行速度線
 			var y := (i - 1) * 11.0
 			Neon.line(f, hand + Vector2(-face * 30.0, y), hand + Vector2(face * (length + 16.0 - absf(y)), y * 0.4), Color(col, 0.7 * (1.0 - over * 2.0)), 2.0, 1.0)
-	Neon.line(f, hand, tip, Color.WHITE.lerp(col, 0.4), 6.0 if big else 4.5, 1.4)
+	if art.is_empty():
+		Neon.line(f, hand, tip, Color.WHITE.lerp(col, 0.4), 6.0 if big else 4.5, 1.4)
