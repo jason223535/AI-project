@@ -21,6 +21,12 @@ func _ready() -> void:
 		while s.state == "play" and frames < 60 * 450:
 			await get_tree().process_frame
 			frames += 1
+			# 自動玩家不會的動作也要跑到：閃避、閃避後突刺、蓄力劍氣
+			if frames % 97 == 0 and s.state == "play":
+				s._dash()
+				s._swing()
+			if frames % 211 == 0 and s.state == "play":
+				s._wave(0.8)
 			worst = maxf(worst, s.frame_ms)
 			peak = maxi(peak, s.mobs.size())
 		var ok: bool = s.state in ["won", "lost"]

@@ -74,6 +74,9 @@ class Mob:
 	var flash := 0.0
 	var seed := 0.0
 	var laser_cd := 0.0
+	var slam_cd := 3.0          # 大型怪的重擊：冷卻、蓄力剩餘時間、落點
+	var slam_w := 0.0
+	var slam_pos := Vector2.ZERO
 
 
 var auto := false               # 測試用：自動移動與自動選升級
@@ -125,6 +128,13 @@ var atk_chain_t := 0.0
 var atk_anim := 0.0
 var _touch_atk := -99           # 按住攻擊鈕的手指
 var sk_cd := {"k": 0.0, "l": 0.0}
+var last_act := ""              # 上一個動作，用來判定「接技」
+var last_act_t := -9.0
+var chain_n := 0
+var since_dash := 9.0           # 距離上次閃避多久（閃避後馬上攻擊 = 突刺）
+var slow_t := 0.0               # 完美閃避後的子彈時間
+var charge := 0.0               # I 蓄力 0..1
+var waves: Array = []           # 蓄力放出的劍氣 {pos, dir, w, dmg, age, hit}
 var trails: Array = []          # 突進斬的殘影 {a, b, age}
 var earned := 0
 var burst := 0.0               # EMP 充能 0..1（靠擊殺累積）
@@ -279,6 +289,9 @@ func _bot_move() -> Vector2:
 		var l := d.length()
 		if l < 300.0 and l > 0.1:
 			v += d / l * (300.0 - l) / 300.0 * (3.0 if m.kind == 3 else 1.0)
+	for m2 in mobs:
+		if m2.slam_w > 0.0 and pos.distance_to(m2.slam_pos) < 230.0:
+			v += (pos - m2.slam_pos).normalized() * 4.0 if pos != m2.slam_pos else Vector2.RIGHT * 4.0
 	var best := 1e9
 	var g_dir := Vector2.ZERO
 	for g: Dictionary in gems:
@@ -297,6 +310,22 @@ func _dash() -> void:
 	dash_dir = v.normalized() if v.length() > 0.2 else Vector2(face, 0)
 	dash_t = 0.16
 	dash_cd = 1.4
+	since_dash = 0.0
+	var close := false
+	for m in mobs:
+		if (m.slam_w > 0.0 and m.slam_w < 0.4 and pos.distance_to(m.slam_pos) < 170.0) or (m.kind != 3 and m.pos.distance_to(pos) < m.r + 58.0):
+			close = true
+			break
+	if close and inv <= 0.0:
+		# 完美閃避：敵人快打到時才閃，進入子彈時間並回充能
+		slow_t = 1.3
+		burst = minf(1.0, burst + 0.25)
+		dash_cd = 0.5
+		for id: String in sk_cd:
+			sk_cd[id] = maxf(0.0, sk_cd[id] - 1.5)
+		_flash = maxf(_flash, 0.2)
+		_num(pos + Vector2(0, -150), I18n.t("PERFECT!"), Color("#7de8ff"), true)
+		Sfx.play("go", 1.8, -2.0, 0.0)
 	inv = maxf(inv, 0.3)
 	Sfx.play("jump", 1.3, -8.0)
 
@@ -332,8 +361,19 @@ func _step(delta: float) -> void:
 		_lunge()
 	dash_cd -= delta
 	_sfx_t -= delta
+	since_dash += delta
+	slow_t -= delta
+	# I：蓄力劍氣。按住蓄力（移動變慢），放開射出會穿透的劍氣
+	var charging := (Input.is_physical_key_pressed(KEY_I) or Input.is_physical_key_pressed(KEY_V)) and not auto
+	if charging:
+		charge = minf(1.0, charge + delta / 0.8)
+	elif charge > 0.0:
+		if charge >= 0.3:
+			_wave(charge)
+		charge = 0.0
+	_waves_step(delta)
 	# 移動
-	var v := _move_input()
+	var v := _move_input() * (0.45 if charging else 1.0)
 	moving = v.length() > 0.1
 	if dash_t > 0.0:
 		dash_t -= delta
@@ -363,7 +403,7 @@ func _spawn(delta: float) -> void:
 	var k := clampf(time / RUN_TIME, 0.0, 1.0)
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = lerpf(0.42, 0.12, k)
+		_spawn_t = lerpf(0.4, 0.1, k)
 		for i in 1 + int(time / 32.0):
 			if mobs.size() >= MAX_MOBS:
 				break
@@ -394,10 +434,10 @@ func _add_mob(kind: int) -> void:
 	m.pos = m.pos.clamp(Vector2(10, 60), WORLD - Vector2(10, 10))
 	m.kind = kind
 	m.r = d.r
-	m.max_hp = d.hp * (1.0 + time / 30.0)
+	m.max_hp = d.hp * (1.0 + time / 15.0)
 	m.hp = m.max_hp
 	m.speed = d.speed * rng.randf_range(0.9, 1.1) * (1.0 + time / 500.0)
-	m.dmg = d.dmg * (1.0 + time / 150.0)
+	m.dmg = d.dmg * (1.0 + time / 90.0)
 	m.seed = rng.randf() * 10.0
 	mobs.append(m)
 
@@ -408,8 +448,25 @@ func _mobs_step(delta: float) -> void:
 		var m := mobs[i]
 		var to := pos - m.pos
 		var dist := to.length()
+		var sp := m.speed * (0.2 if slow_t > 0.0 else 1.0)
+		if m.kind == 3:
+			m.slam_cd -= delta
+			if m.slam_w > 0.0:
+				sp = 0.0
+				m.slam_w -= delta * (0.4 if slow_t > 0.0 else 1.0)
+				if m.slam_w <= 0.0:
+					booms.append({"pos": m.slam_pos, "r": 170.0, "age": 0.0, "col": Color("#ff4d6d"), "soft": false})
+					_shake = maxf(_shake, 12.0)
+					Sfx.play("hit_heavy", 0.7, -1.0)
+					if pos.distance_to(m.slam_pos) < 170.0 and inv <= 0.0:
+						_hurt(m.dmg * 1.6)
+			elif m.slam_cd <= 0.0 and dist < 300.0:
+				m.slam_cd = 4.5
+				m.slam_w = 0.95
+				m.slam_pos = pos
+				Sfx.play("hum", 1.4, -6.0, 0.0)
 		if dist > 1.0:
-			m.pos += to / dist * m.speed * delta
+			m.pos += to / dist * sp * delta
 		m.pos += m.knock * delta
 		m.knock *= maxf(0.0, 1.0 - 9.0 * delta)
 		m.flash = maxf(0.0, m.flash - delta * 5.0)
@@ -591,6 +648,22 @@ func _swing() -> void:
 		ang = mv.angle()
 	face = 1.0 if cos(ang) >= 0.0 else -1.0
 	var fwd := Vector2.from_angle(ang)
+	var mult := _chain("atk")
+	dmg *= mult
+	if since_dash < 0.4:
+		# 閃避後馬上攻擊：突刺
+		since_dash = 9.0
+		pos += fwd * 90.0
+		_slash(ang, r * 1.5, dmg * 2.4, true)
+		trails.append({"a": pos - fwd * 150.0 + Vector2(0, -40), "b": pos + Vector2(0, -40), "age": 0.0})
+		atk_cd = 0.3 * speed
+		_stop = maxf(_stop, 0.06)
+		_shake = maxf(_shake, 8.0)
+		Sfx.play("zap_heavy", 1.3, -4.0)
+		atk_step = 0
+		atk_chain_t = 0.65
+		atk_anim = 0.22
+		return
 	if atk_step < 2:
 		pos += fwd * 16.0
 		_slash(ang + (0.25 if atk_step == 0 else -0.25), r, dmg * 0.55)
@@ -972,6 +1045,7 @@ func _emp() -> void:
 	if burst < 1.0 or state != "play":
 		return
 	burst = 0.0
+	var mult := _chain("e")
 	var c := pos + Vector2(0, -40)
 	booms.append({"pos": c, "r": 640.0, "age": 0.0, "col": Color("#7de8ff"), "soft": false, "emp": true})
 	for i in 40:
@@ -979,13 +1053,50 @@ func _emp() -> void:
 	for m in mobs.duplicate():
 		if m.pos.distance_to(pos) < 640.0:
 			m.knock += (m.pos - pos).normalized() * 900.0
-			_hit(m, 140.0 * (1.0 + time / 170.0), pos, 0.0)
+			_hit(m, 140.0 * (1.0 + time / 170.0) * mult, pos, 0.0)
 	_stop = 0.16
 	_shake = 20.0
 	_flash = 0.7
 	inv = maxf(inv, 0.8)
 	Sfx.play("ko", 0.8, 0.0)
 	Sfx.play("crackle", 0.7, -2.0)
+
+
+## 接技：0.8 秒內換一個不同的動作就算接上，傷害逐次提高。
+func _chain(act: String) -> float:
+	var ok := last_act != "" and last_act != act and time - last_act_t < 0.8
+	last_act = act
+	last_act_t = time
+	if not ok:
+		if act != "atk":
+			chain_n = 0
+		return 1.0
+	chain_n += 1
+	_num(pos + Vector2(0, -170), I18n.t("CHAIN x%d") % chain_n, Color("#ffd23f"), true)
+	Sfx.play("beep", 1.2 + 0.15 * mini(chain_n, 6), -6.0)
+	return 1.0 + 0.2 * mini(chain_n, 4)
+
+
+## 蓄力劍氣
+func _wave(c: float) -> void:
+	var dir := _aim()
+	var mult := _chain("wave")
+	waves.append({"pos": pos + Vector2(0, -40), "dir": dir, "w": 60.0 + 90.0 * c, "dmg": (18.0 + 50.0 * c) * _skill_scale() * mult, "age": 0.0, "hit": []})
+	face = 1.0 if dir.x >= 0.0 else -1.0
+	atk_anim = 0.22
+	_shake = maxf(_shake, 4.0 + 6.0 * c)
+	Sfx.play("zap_heavy", 1.5 - 0.5 * c, -4.0)
+
+
+func _waves_step(delta: float) -> void:
+	for w: Dictionary in waves:
+		w.age += delta
+		w.pos += w.dir * 950.0 * delta
+		for m in mobs.duplicate():
+			if not w.hit.has(m) and m.pos.distance_to(w.pos + Vector2(0, 40)) < w.w + m.r:
+				w.hit.append(m)
+				_hit(m, w.dmg, w.pos - w.dir * 60.0, 380.0)
+	waves = waves.filter(func(w: Dictionary): return w.age < 0.6)
 
 
 func _aim() -> Vector2:
@@ -1010,6 +1121,7 @@ func _lunge() -> void:
 		return
 	sk_cd.k = _skill_cd("k")
 	var dir := _aim()
+	var mult := _chain("k")
 	var a := pos
 	var b := (pos + dir * 430.0).clamp(Vector2(40, 90), WORLD - Vector2(40, 30))
 	face = 1.0 if dir.x >= 0.0 else -1.0
@@ -1017,7 +1129,7 @@ func _lunge() -> void:
 		var cp := Geometry2D.get_closest_point_to_segment(m.pos, a, b)
 		if cp.distance_to(m.pos) < 80.0 + m.r:
 			m.knock += dir.orthogonal() * (300.0 if (m.pos - a).cross(dir) < 0.0 else -300.0)
-			_hit(m, 42.0 * _skill_scale(), cp, 120.0)
+			_hit(m, 42.0 * _skill_scale() * mult, cp, 120.0)
 	trails.append({"a": a + Vector2(0, -40), "b": b + Vector2(0, -40), "age": 0.0})
 	pos = b
 	inv = maxf(inv, 0.45)
@@ -1036,6 +1148,7 @@ func _thunder() -> void:
 	if near.is_empty():
 		return
 	sk_cd.l = _skill_cd("l")
+	var mult := _chain("l")
 	near.sort_custom(func(x: Mob, y: Mob): return x.pos.distance_squared_to(pos) < y.pos.distance_squared_to(pos))
 	for t: Mob in near.slice(0, 10):
 		var at := t.pos
@@ -1043,7 +1156,7 @@ func _thunder() -> void:
 		booms.append({"pos": at, "r": 105.0, "age": 0.0, "col": Color("#ffe14d"), "soft": false})
 		for m in mobs.duplicate():
 			if m.pos.distance_to(at) < 105.0 + m.r:
-				_hit(m, 34.0 * _skill_scale(), at, 260.0)
+				_hit(m, 34.0 * _skill_scale() * mult, at, 260.0)
 	_stop = maxf(_stop, 0.09)
 	_shake = maxf(_shake, 13.0)
 	_flash = maxf(_flash, 0.3)
@@ -1081,6 +1194,13 @@ func _draw() -> void:
 	for p: Dictionary in props:
 		if view.grow(220).has_point(p.pos):
 			_spr(p.name, p.pos - cam, 150.0 if p.name == "chip" else 170.0, Color(0.5, 0.56, 0.62))
+	# 大型怪重擊的預告圈
+	for m in mobs:
+		if m.slam_w > 0.0:
+			var kk := 1.0 - m.slam_w / 0.95
+			draw_circle(m.slam_pos - cam, 170.0, Color("#ff2d45", 0.14))
+			draw_circle(m.slam_pos - cam, 170.0 * kk, Color("#ff2d45", 0.3))
+			draw_arc(m.slam_pos - cam, 170.0, 0, TAU, 48, Color("#ff6b7d"), 4.0, true)
 	# 能量
 	var bob := sin(time * 5.0) * 3.0
 	for g: Dictionary in gems:
@@ -1134,6 +1254,13 @@ func _draw() -> void:
 		draw_line(tr.a - cam, tr.b - cam, Color("#7de8ff", 0.35 * kt), 110.0 * kt)
 		draw_line(tr.a - cam, tr.b - cam, Color("#dff9ff", 0.9 * kt), 26.0 * kt)
 		draw_line(tr.a - cam, tr.b - cam, Color(1, 1, 1, kt), 6.0)
+	# 劍氣
+	for w: Dictionary in waves:
+		var wa: float = (w.dir as Vector2).angle()
+		var wk: float = 1.0 - w.age / 0.6
+		var wp: Vector2 = w.pos - cam - w.dir * float(w.w)
+		draw_arc(wp, float(w.w) * 1.1, wa - 1.0, wa + 1.0, 20, Color("#7de8ff", 0.5 * wk), float(w.w) * 0.5, true)
+		draw_arc(wp, float(w.w) * 1.3, wa - 1.0, wa + 1.0, 20, Color(1, 1, 1, wk), 8.0, true)
 	# 刀光
 	for s: Dictionary in slashes:
 		var k2: float = s.age / 0.22
@@ -1192,6 +1319,8 @@ func _draw() -> void:
 		var a3 := maxf(_hurt_flash * 0.5, 0.18 + 0.1 * sin(time * 8.0) if hp < max_hp * 0.3 else 0.0)
 		for k6 in 4:
 			draw_rect(Rect2(Vector2.ONE * k6 * 12.0, size - Vector2.ONE * k6 * 24.0), Color("#ff2d45", a3 * (1.0 - k6 / 4.0)), false, 14.0)
+	if slow_t > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#2a6cff", 0.14 * clampf(slow_t * 3.0, 0.0, 1.0)))
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, _flash))
 	_draw_hud(font)
@@ -1211,6 +1340,9 @@ func _draw_hero(cam: Vector2) -> void:
 	var mod := Color.WHITE
 	if inv > 0.0 and int(time * 20.0) % 2 == 0 and _hurt_flash > 0.0:
 		mod = Color(3, 1.4, 1.4)
+	if charge > 0.0:
+		var cc2 := pos - cam + Vector2(0, -40)
+		draw_arc(cc2, 70.0 - 22.0 * charge, 0, TAU * charge, 32, Color("#ffffff") if charge >= 1.0 else Color("#7de8ff"), 5.0 + 4.0 * charge, true)
 	if lv.tesla > 0:
 		var cp := pos - cam + Vector2(0, -92) + Vector2(cos(time * 3.0) * 6.0, sin(time * 4.0) * 3.0)
 		_spr("coil", cp + Vector2(0, 26), 46.0)
@@ -1321,7 +1453,7 @@ func _draw_hud(font: Font) -> void:
 		draw_circle(er.get_center(), 60.0, Color("#0b1530", 0.6))
 		draw_arc(er.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * burst, 32, Color("#7de8ff"), 5.0, true)
 		CardArt.text(self, er.get_center() + Vector2(-60, 9), "EMP", 26, Color.WHITE if burst >= 1.0 else Color("#6f8fa8"), 120, HORIZONTAL_ALIGNMENT_CENTER)
-	elif time < 12.0:
-		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("WASD move  ·  Hold J: combo  ·  K: dash slash  ·  L: thunder  ·  E: EMP  ·  Space: dodge"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	elif time < 16.0:
+		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Hold J: combo  ·  K / L: skills  ·  Hold I: charge wave  ·  Space: dodge  ·  Chain different moves for bonus damage"), 20, Color("#e6f6ff", clampf(16.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if _banner_t > 0.0:
 		CardArt.text(self, Vector2(0, 170), _banner, 40, Color("#ffd23f", clampf(_banner_t, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
