@@ -326,11 +326,28 @@ def floor(size=768):
     return im.resize((size, size), Image.LANCZOS)
 
 
+def hue(im, shift, sat=1.0):
+    """把整張圖的色相平移（0..255），保留透明度。用來從既有造型變出新怪。"""
+    a = im.getchannel("A")
+    h, s, v = im.convert("RGB").convert("HSV").split()
+    h = h.point(lambda x: (x + shift) % 256)
+    s = s.point(lambda x: min(255, int(x * sat)))
+    out = Image.merge("HSV", (h, s, v)).convert("RGB")
+    out.putalpha(a)
+    return out
+
+
 def main():
     cells = {"shadow": shadow(), "glow": glow_dot(), "gem": gem(), "bomb": bomb(), "coil": coil(), "chip": chip(), "bigcap": bigcap()}
     for name, fn in (("led", led), ("res", resistor), ("cap", capacitor), ("brute", brute)):
         for ph in (0, 1):
             cells["%s%d" % (name, ph)] = fn(ph)
+    for ph in (0, 1):
+        cells["sht%d" % ph] = hue(cells["led%d" % ph], 85)          # 綠色：會射擊
+        cells["chg%d" % ph] = hue(cells["cap%d" % ph], 150, 1.2)    # 橘紅：會衝撞
+        cells["bossA%d" % ph] = hue(cells["brute%d" % ph], 140, 1.2)
+        cells["bossB%d" % ph] = hue(cells["brute%d" % ph], 205, 1.2)
+        cells["bossC%d" % ph] = hue(cells["brute%d" % ph], 60, 1.3)
     for k in ("blade", "tesla", "bomb", "laser", "speed", "hp", "magnet", "haste", "power", "repair", "skull"):
         cells["i_" + k] = icon(k)
     W = 1024

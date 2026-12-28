@@ -82,6 +82,7 @@ var tutorial_done := false  # 完成過訓練場
 var swarm_best := 0        # 元件風暴：最久撐了幾秒
 var swarm_kills := 0       # 元件風暴：單場最多擊殺
 var swarm_wins := 0
+var swarm_unlocked := 0     # 元件風暴：已解鎖到第幾關（0 起算）
 var swarm_chips := 0       # 元件風暴：可花在永久強化的晶片
 var swarm_meta := {"hp": 0, "dmg": 0, "spd": 0, "mag": 0, "cdr": 0}
 var deck_run: DeckRun       # 進行中的電路牌組（只存在記憶體）
@@ -172,7 +173,7 @@ func save_game() -> void:
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
 		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "low_fx": low_fx, "view_25d": view_25d, "lang": I18n.lang, "test_unlock_all": unlock_all,
-		"howto_seen": howto_seen, "tutorial_done": tutorial_done, "run_best": run_best, "swarm_best": swarm_best, "swarm_kills": swarm_kills, "swarm_wins": swarm_wins, "swarm_chips": swarm_chips, "swarm_meta": swarm_meta, "deck_best": deck_best, "deck_wins": deck_wins, "run_clears": run_clears}, "\t"))
+		"howto_seen": howto_seen, "tutorial_done": tutorial_done, "run_best": run_best, "swarm_best": swarm_best, "swarm_kills": swarm_kills, "swarm_wins": swarm_wins, "swarm_chips": swarm_chips, "swarm_unlocked": swarm_unlocked, "swarm_meta": swarm_meta, "deck_best": deck_best, "deck_wins": deck_wins, "run_clears": run_clears}, "\t"))
 
 
 func load_game() -> void:
@@ -199,6 +200,7 @@ func load_game() -> void:
 	swarm_kills = int(data.get("swarm_kills", 0))
 	swarm_wins = int(data.get("swarm_wins", 0))
 	swarm_chips = int(data.get("swarm_chips", 0))
+	swarm_unlocked = int(data.get("swarm_unlocked", 0))
 	var sm: Dictionary = data.get("swarm_meta", {})
 	for k: String in swarm_meta:
 		swarm_meta[k] = int(sm.get(k, 0))

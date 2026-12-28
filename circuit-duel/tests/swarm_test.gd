@@ -11,6 +11,7 @@ func _ready() -> void:
 	for g in n:
 		var s: Control = Swarm.new()
 		s.auto = true
+		s.auto_stage = int(args[2]) if args.size() > 2 else 0
 		s.rng.seed = seed0 * 100 + g
 		s.size = Vector2(1280, 720)
 		add_child(s)
@@ -18,7 +19,7 @@ func _ready() -> void:
 		var frames := 0
 		var worst := 0.0
 		var peak := 0
-		while s.state == "play" and frames < 60 * 450:
+		while s.state == "play" and frames < 60 * 560:
 			await get_tree().process_frame
 			frames += 1
 			# 自動玩家不會的動作也要跑到：閃避、閃避後突刺、蓄力劍氣

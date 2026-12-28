@@ -10,10 +10,20 @@ const LANG_NAMES := {"en": "English", "zh_TW": "繁體中文"}
 static var lang := "en"
 
 const ZH_TW := {
+	"Survive until the boss, then beat it!": "撐到魔王出現，然後打倒它！",
+	"Choose a stage": "選擇關卡",
+	"Beat the previous stage to unlock": "打通前一關才會解鎖",
+	"Power Board": "電源板",
+	"Signal Lab": "訊號實驗室",
+	"Core Furnace": "核心熔爐",
+	"Boss calls reinforcements": "魔王會叫小怪助陣",
+	"Snipers shoot from range. Slash their shots!": "射手會遠距離開槍，子彈可以用刀砍掉！",
+	"Rams charge at you. Dodge!": "衝撞怪會蓄力衝過來，記得閃！",
+	"STAGE CLEAR!": "過關！",
+	"Stage select": "選關",
 	# --- 元件風暴 ---
 	"Component Storm (new)": "元件風暴（新玩法）",
 	"best %s": "最佳 %s",
-	"Survive 5 minutes!": "撐過 5 分鐘！",
 	"Big one incoming!": "大傢伙來了！",
 	"Plasma Blade": "電漿刀",
 	"Capacitor Bomb": "電容炸彈",
@@ -54,7 +64,6 @@ const ZH_TW := {
 	"Lv %d → %d": "等級 %d → %d",
 	"Paused": "暫停",
 	"Resume": "繼續",
-	"YOU SURVIVED!": "你撐過來了！",
 	"SHORT CIRCUIT": "短路了",
 	"Time %s   ·   Kills %d   ·   Level %d": "時間 %s   ·   擊殺 %d   ·   等級 %d",
 	"Play again": "再玩一次",

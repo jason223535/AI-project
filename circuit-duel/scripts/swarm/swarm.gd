@@ -7,7 +7,7 @@ signal quit
 signal retry
 
 const WORLD := Vector2(3200, 2000)
-const RUN_TIME := 300.0
+const BOSS_TIME := 240.0        # 這個時間點魔王登場，打倒才算過關
 const MAX_MOBS := 320
 const HERO_SCALE := 0.82
 const OUTLINE := Color("#101421")
@@ -17,7 +17,10 @@ const KINDS := [
 	{"spr": "led", "r": 17.0, "hp": 7.0, "speed": 124.0, "dmg": 8.0, "xp": 1, "size": 62.0, "col": "#ff5a4d"},
 	{"spr": "res", "r": 20.0, "hp": 22.0, "speed": 94.0, "dmg": 11.0, "xp": 2, "size": 70.0, "col": "#e8b26e"},
 	{"spr": "cap", "r": 22.0, "hp": 50.0, "speed": 66.0, "dmg": 15.0, "xp": 4, "size": 78.0, "col": "#3468d6"},
-	{"spr": "brute", "r": 58.0, "hp": 480.0, "speed": 74.0, "dmg": 26.0, "xp": 30, "size": 190.0, "col": "#7e5ccc"},
+	{"spr": "brute", "r": 58.0, "hp": 480.0, "speed": 74.0, "dmg": 18.0, "xp": 30, "size": 190.0, "col": "#7e5ccc"},
+	{"spr": "sht", "r": 17.0, "hp": 12.0, "speed": 100.0, "dmg": 7.0, "xp": 3, "size": 64.0, "col": "#5dff8a"},      # 4 Diode Sniper：保持距離射擊
+	{"spr": "chg", "r": 22.0, "hp": 36.0, "speed": 76.0, "dmg": 13.0, "xp": 5, "size": 80.0, "col": "#ff8a3d"},      # 5 Surge Ram：蓄力後衝撞
+	{"spr": "brute", "r": 92.0, "hp": 3000.0, "speed": 66.0, "dmg": 14.0, "xp": 0, "size": 300.0, "col": "#ffd23f"},  # 6 魔王（造型看關卡）
 ]
 
 ## 武器各等級的數值（索引 = 等級 - 1）
@@ -44,6 +47,13 @@ const UPGRADES := {
 	"repair": {"name": "Repair Kit", "icon": "i_repair", "desc": ["Heal 40 HP right now."]},
 }
 const MAX_LV := 5
+
+## 關卡：地面色調、怪變強的倍率、魔王
+const STAGES := [
+	{"name": "Power Board", "tint": Color(0.8, 0.85, 0.88), "hp": 1.0, "boss": "bossA", "boss_name": "TRANSFORMER KING", "hint": "Boss calls reinforcements"},
+	{"name": "Signal Lab", "tint": Color(0.62, 0.7, 1.3), "hp": 1.3, "boss": "bossB", "boss_name": "OSCILLATOR", "hint": "Snipers shoot from range. Slash their shots!"},
+	{"name": "Core Furnace", "tint": Color(1.35, 0.72, 0.62), "hp": 1.45, "boss": "bossC", "boss_name": "OVERLOAD CORE", "hint": "Rams charge at you. Dodge!"},
+]
 
 ## 主動技（冷卻制）
 const SKILLS := {
@@ -77,6 +87,16 @@ class Mob:
 	var slam_cd := 3.0          # 大型怪的重擊：冷卻、蓄力剩餘時間、落點
 	var slam_w := 0.0
 	var slam_pos := Vector2.ZERO
+	var slam_r := 170.0
+	var big := false
+	var boss := false
+	var shoot_cd := 1.5
+	var dash_cd := 2.0
+	var dash_w := 0.0
+	var dash_t := 0.0
+	var dash_dir := Vector2.ZERO
+	var ring_cd := 3.0
+	var summon_cd := 5.0
 
 
 var auto := false               # 測試用：自動移動與自動選升級
@@ -102,7 +122,7 @@ var dash_cd := 0.0
 var dash_dir := Vector2.RIGHT
 var run_dist := 0.0
 var moving := false
-var state := "play"             # play / levelup / pause / won / lost
+var state := "select"             # play / levelup / pause / won / lost
 var pending_levels := 0
 
 var mobs: Array[Mob] = []
@@ -128,6 +148,13 @@ var atk_chain_t := 0.0
 var atk_anim := 0.0
 var _touch_atk := -99           # 按住攻擊鈕的手指
 var sk_cd := {"k": 0.0, "l": 0.0}
+static var last_stage := 0
+static var skip_select := false
+var stage := 0
+var auto_stage := 0
+var boss: Mob = null
+var boss_dead := false
+var shots: Array = []           # 敵人的子彈 {pos, vel, age, dmg}
 var last_act := ""              # 上一個動作，用來判定「接技」
 var last_act_t := -9.0
 var chain_n := 0
@@ -164,7 +191,48 @@ func _ready() -> void:
 	props.sort_custom(func(a: Dictionary, b: Dictionary): return a.pos.y < b.pos.y)
 	max_hp += 15.0 * Game.swarm_meta.hp
 	hp = max_hp
-	_say(I18n.t("Survive 5 minutes!"))
+	if auto:
+		_begin(auto_stage)
+	elif skip_select:
+		skip_select = false
+		_begin(last_stage)
+	else:
+		_select_stage()
+
+
+func _begin(i: int) -> void:
+	stage = i
+	last_stage = i
+	_close_overlay()
+	state = "play"
+	_say(I18n.t("Survive until the boss, then beat it!"))
+
+
+func _select_stage() -> void:
+	state = "select"
+	var box := _open_overlay(I18n.t("Choose a stage"))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 22)
+	box.add_child(row)
+	for i in STAGES.size():
+		var st: Dictionary = STAGES[i]
+		var open := i <= Game.swarm_unlocked
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(300, 230)
+		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_stylebox_override("normal", _box(Color("#101a36", 0.96), Color("#2a8fa8"), 2))
+		b.add_theme_stylebox_override("hover", _box(Color("#16284e", 0.98), Color("#7de8ff"), 3))
+		b.add_theme_stylebox_override("disabled", _box(Color("#0c1226", 0.9), Color("#1f3a4f"), 2))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if open:
+			b.text = "%d\n%s\n\nBOSS: %s\n%s" % [i + 1, I18n.t(st.name), st.boss_name, I18n.t(st.hint)]
+			b.pressed.connect(_begin.bind(i))
+		else:
+			b.text = "%d\n%s\n\n%s" % [i + 1, I18n.t(st.name), I18n.t("Beat the previous stage to unlock")]
+			b.disabled = true
+		row.add_child(b)
+	_menu_button(box, I18n.t("Menu"), func(): quit.emit())
 
 
 func _say(s: String) -> void:
@@ -288,8 +356,10 @@ func _bot_move() -> Vector2:
 		var d := pos - m.pos
 		var l := d.length()
 		if l < 300.0 and l > 0.1:
-			v += d / l * (300.0 - l) / 300.0 * (3.0 if m.kind == 3 else 1.0)
+			v += d / l * (300.0 - l) / 300.0 * (3.0 if m.big else 1.0)
 	for m2 in mobs:
+		if (m2.dash_w > 0.0 or m2.dash_t > 0.0) and pos.distance_to(m2.pos) < 460.0:
+			v += (pos - m2.pos).normalized().orthogonal() * 5.0
 		if m2.slam_w > 0.0 and pos.distance_to(m2.slam_pos) < 230.0:
 			v += (pos - m2.slam_pos).normalized() * 4.0 if pos != m2.slam_pos else Vector2.RIGHT * 4.0
 	var best := 1e9
@@ -313,7 +383,7 @@ func _dash() -> void:
 	since_dash = 0.0
 	var close := false
 	for m in mobs:
-		if (m.slam_w > 0.0 and m.slam_w < 0.4 and pos.distance_to(m.slam_pos) < 170.0) or (m.kind != 3 and m.pos.distance_to(pos) < m.r + 58.0):
+		if (m.slam_w > 0.0 and m.slam_w < 0.4 and pos.distance_to(m.slam_pos) < m.slam_r) or (not m.big and m.pos.distance_to(pos) < m.r + 58.0):
 			close = true
 			break
 	if close and inv <= 0.0:
@@ -390,32 +460,45 @@ func _step(delta: float) -> void:
 	_mobs_step(delta)
 	_weapons(delta)
 	_bombs_step(delta)
+	_shots_step(delta)
 	_gems_step(delta)
 	if hp <= 0.0:
 		_end(false)
-	elif time >= RUN_TIME:
+	elif boss_dead:
 		_end(true)
 	elif pending_levels > 0:
 		_level_up()
 
 
 func _spawn(delta: float) -> void:
-	var k := clampf(time / RUN_TIME, 0.0, 1.0)
+	var k := clampf(time / BOSS_TIME, 0.0, 1.0)
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = lerpf(0.4, 0.1, k)
+		_spawn_t = lerpf(0.4, 0.1, k) * (2.5 if boss else 1.0)
 		for i in 1 + int(time / 32.0):
 			if mobs.size() >= MAX_MOBS:
 				break
 			var x := rng.randf()
 			var kind := 0
-			if time > 85.0 and x < 0.12 + 0.14 * k:
+			var y := rng.randf()
+			if stage >= 2 and time > 70.0 and y < 0.06:
+				kind = 5
+			elif stage >= 1 and time > 35.0 and y > 0.88:
+				kind = 4
+			elif time > 85.0 and x < 0.12 + 0.14 * k:
 				kind = 2
 			elif time > 25.0 and x < 0.4 + 0.15 * k:
 				kind = 1
 			_add_mob(kind)
-	# 每分鐘一隻大型怪，最後 30 秒兩隻
-	var want := int(time / 60.0) + (2 if time >= RUN_TIME - 30.0 else 0)
+	if boss == null and time >= BOSS_TIME:
+		_add_mob(6)
+		boss = mobs[mobs.size() - 1]
+		_say(STAGES[stage].boss_name)
+		_flash = 0.4
+		_shake = 16.0
+		Sfx.play("ko", 0.6, 0.0)
+	# 每分鐘一隻大型怪
+	var want := int(minf(time, BOSS_TIME - 1.0) / 60.0)
 	while _brutes_done < want:
 		_brutes_done += 1
 		_add_mob(3)
@@ -434,10 +517,14 @@ func _add_mob(kind: int) -> void:
 	m.pos = m.pos.clamp(Vector2(10, 60), WORLD - Vector2(10, 10))
 	m.kind = kind
 	m.r = d.r
-	m.max_hp = d.hp * (1.0 + time / 15.0)
+	m.big = kind == 3 or kind == 6
+	m.boss = kind == 6
+	if m.boss:
+		m.slam_r = 240.0
+	m.max_hp = d.hp * (1.0 + time / 15.0) * float(STAGES[stage].hp)
 	m.hp = m.max_hp
 	m.speed = d.speed * rng.randf_range(0.9, 1.1) * (1.0 + time / 500.0)
-	m.dmg = d.dmg * (1.0 + time / 90.0)
+	m.dmg = d.dmg * (1.0 + time / 200.0)
 	m.seed = rng.randf() * 10.0
 	mobs.append(m)
 
@@ -449,22 +536,66 @@ func _mobs_step(delta: float) -> void:
 		var to := pos - m.pos
 		var dist := to.length()
 		var sp := m.speed * (0.2 if slow_t > 0.0 else 1.0)
-		if m.kind == 3:
+		if m.big:
 			m.slam_cd -= delta
 			if m.slam_w > 0.0:
 				sp = 0.0
 				m.slam_w -= delta * (0.4 if slow_t > 0.0 else 1.0)
 				if m.slam_w <= 0.0:
-					booms.append({"pos": m.slam_pos, "r": 170.0, "age": 0.0, "col": Color("#ff4d6d"), "soft": false})
+					booms.append({"pos": m.slam_pos, "r": m.slam_r, "age": 0.0, "col": Color("#ff4d6d"), "soft": false})
 					_shake = maxf(_shake, 12.0)
 					Sfx.play("hit_heavy", 0.7, -1.0)
-					if pos.distance_to(m.slam_pos) < 170.0 and inv <= 0.0:
+					if pos.distance_to(m.slam_pos) < m.slam_r and inv <= 0.0:
 						_hurt(m.dmg * 1.6)
 			elif m.slam_cd <= 0.0 and dist < 300.0:
 				m.slam_cd = 4.5
 				m.slam_w = 0.95
 				m.slam_pos = pos
 				Sfx.play("hum", 1.4, -6.0, 0.0)
+		var slow := 0.25 if slow_t > 0.0 else 1.0
+		if m.kind == 4:
+			# 射手：保持距離，定時朝玩家開一槍
+			if dist < 250.0:
+				sp = -sp * 0.7
+			elif dist < 380.0:
+				sp = 0.0
+			m.shoot_cd -= delta * slow
+			if m.shoot_cd <= 0.0 and dist < 520.0:
+				m.shoot_cd = 2.6
+				m.flash = 0.6
+				_shoot(m.pos + Vector2(0, -m.r), to / maxf(dist, 1.0) * 250.0, m.dmg)
+		if m.kind == 5 or (m.boss and stage == 2):
+			# 衝撞：閃紅蓄力，然後直線衝過來
+			m.dash_cd -= delta * slow
+			if m.dash_t > 0.0:
+				m.dash_t -= delta * slow
+				m.pos += m.dash_dir * (760.0 if m.boss else 620.0) * delta * slow
+				sp = 0.0
+			elif m.dash_w > 0.0:
+				sp = 0.0
+				m.dash_w -= delta * slow
+				if m.dash_w <= 0.0:
+					m.dash_t = 0.5
+					m.dash_dir = to / maxf(dist, 1.0)
+			elif m.dash_cd <= 0.0 and dist < 420.0 and m.slam_w <= 0.0:
+				m.dash_cd = 5.0 if m.boss else 3.5
+				m.dash_w = 0.65
+		if m.boss:
+			if stage >= 1:
+				m.ring_cd -= delta * slow
+				if m.ring_cd <= 0.0:
+					m.ring_cd = 3.4
+					var off := rng.randf() * TAU
+					for j in 18:
+						_shoot(m.pos + Vector2(0, -60), Vector2.from_angle(off + j * TAU / 18.0) * 220.0, m.dmg * 0.6)
+					Sfx.play("crackle", 0.6, -4.0)
+			if stage == 0:
+				m.summon_cd -= delta * slow
+				if m.summon_cd <= 0.0:
+					m.summon_cd = 5.5
+					for j in 7:
+						_add_mob(0)
+						mobs[mobs.size() - 1].pos = m.pos + Vector2.from_angle(j * TAU / 7.0) * 140.0
 		if dist > 1.0:
 			m.pos += to / dist * sp * delta
 		m.pos += m.knock * delta
@@ -486,6 +617,31 @@ func _mobs_step(delta: float) -> void:
 	_sort_n += 1
 	if _sort_n % 5 == 0:
 		mobs.sort_custom(func(a: Mob, b: Mob): return a.pos.y < b.pos.y)
+
+
+func _shoot(p: Vector2, vel: Vector2, dmg: float) -> void:
+	if shots.size() < 220:
+		shots.append({"pos": p, "vel": vel, "age": 0.0, "dmg": dmg})
+
+
+func _shots_step(delta: float) -> void:
+	var slow := 0.25 if slow_t > 0.0 else 1.0
+	for b: Dictionary in shots.duplicate():
+		b.age += delta * slow
+		b.pos += b.vel * delta * slow
+		if b.age > 5.0:
+			shots.erase(b)
+		elif (b.pos as Vector2).distance_to(pos + Vector2(0, -30)) < 26.0 and inv <= 0.0:
+			shots.erase(b)
+			_hurt(b.dmg)
+
+
+## 把一個範圍內的敵方子彈打掉（刀、劍氣、EMP 都會）。
+func _cut_shots(c: Vector2, r: float) -> void:
+	for b: Dictionary in shots.duplicate():
+		if (b.pos as Vector2).distance_to(c) < r:
+			shots.erase(b)
+			_particle(b.pos, Vector2.ZERO, Color("#ffd0d0"), 10.0, 0.2)
 
 
 func _hurt(d: float) -> void:
@@ -519,7 +675,7 @@ func _hit(m: Mob, dmg: float, from: Vector2, knock: float = 220.0) -> void:
 	var away := (m.pos - from).normalized()
 	for i in 3:
 		_particle(hp_at, away.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(200, 520), Color("#fff6b8"), rng.randf_range(3, 6), 0.22)
-	if m.kind != 3:
+	if not m.big:
 		m.knock += (m.pos - from).normalized() * knock
 	_num(m.pos + Vector2(rng.randf_range(-10, 10), -m.r * 2.2), str(int(dmg)), Color("#fff3a0") if dmg < 30.0 else Color("#ffb347"), dmg >= 30.0)
 	if m.hp <= 0.0:
@@ -542,13 +698,19 @@ func _kill(m: Mob) -> void:
 	_shake = maxf(_shake, 3.0)
 	var d: Dictionary = KINDS[m.kind]
 	var col := Color(d.col)
-	for i in (24 if m.kind == 3 else 9):
+	for i in (24 if m.big else 9):
 		_particle(m.pos + Vector2(0, -m.r), Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(80, 320), col.lightened(rng.randf() * 0.4), rng.randf_range(4, 9), 0.45)
 	booms.append({"pos": m.pos + Vector2(0, -m.r), "r": m.r * 3.0, "age": 0.0, "col": Color.WHITE, "soft": true})
-	var drops := 6 if m.kind == 3 else 1
+	var drops := 6 if m.big else 1
 	for i in drops:
 		gems.append({"pos": m.pos + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * (m.r if drops > 1 else 0.0), "xp": int(d.xp) / drops if drops > 1 else int(d.xp), "pull": false})
-	if m.kind == 3:
+	if m.boss:
+		boss_dead = true
+		_flash = 1.0
+		_stop = 0.4
+		for i in 60:
+			_particle(m.pos + Vector2(0, -80), Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(200, 900), Color.WHITE.lerp(Color(d.col), rng.randf()), rng.randf_range(6, 16), 0.9)
+	if m.big:
 		_shake = 14.0
 		_stop = 0.14
 		_flash = 0.5
@@ -689,6 +851,7 @@ func _slash(ang: float, r: float, dmg: float, full: bool = false) -> void:
 	var c := pos + Vector2(0, -40)
 	var dir := Vector2.from_angle(ang)
 	var n_hit := 0
+	_cut_shots(c, r + 20.0)
 	for m in mobs.duplicate():
 		var rel: Vector2 = m.pos + Vector2(0, -m.r) - c
 		if rel.length() < r + m.r and (full or rel.length() < 40.0 or rel.normalized().dot(dir) > 0.25):
@@ -960,20 +1123,25 @@ func _end(won: bool) -> void:
 	Game.swarm_kills = maxi(Game.swarm_kills, kills)
 	if won:
 		Game.swarm_wins += 1
-	earned = 0 if auto else kills / 25 + int(time) / 10 + (30 if won else 0)
+	earned = 0 if auto else int((kills / 25 + int(time) / 10 + (40 if won else 0)) * (1.0 + 0.5 * stage))
+	if won and not auto and stage == Game.swarm_unlocked and stage < STAGES.size() - 1:
+		Game.swarm_unlocked += 1
 	Game.swarm_chips += earned
 	Game.save_game()
 	Sfx.play("go" if won else "ko", 1.0, -3.0, 0.0)
 	if auto:
 		return
-	var box := _open_overlay(I18n.t("YOU SURVIVED!") if won else I18n.t("SHORT CIRCUIT"), Color("#7dffb0") if won else Color("#ff6b6b"))
+	var box := _open_overlay(I18n.t("STAGE CLEAR!") if won else I18n.t("SHORT CIRCUIT"), Color("#7dffb0") if won else Color("#ff6b6b"))
 	var l := Label.new()
 	l.text = I18n.t("Time %s   ·   Kills %d   ·   Level %d") % [_clock(time), kills, level]
 	l.add_theme_font_size_override("font_size", 24)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
 	_shop(box)
-	_menu_button(box, I18n.t("Play again"), func(): retry.emit())
+	_menu_button(box, I18n.t("Play again"), func():
+		skip_select = true
+		retry.emit())
+	_menu_button(box, I18n.t("Stage select"), func(): retry.emit())
 	_menu_button(box, I18n.t("Menu"), func(): quit.emit())
 
 
@@ -1046,6 +1214,7 @@ func _emp() -> void:
 		return
 	burst = 0.0
 	var mult := _chain("e")
+	_cut_shots(pos, 700.0)
 	var c := pos + Vector2(0, -40)
 	booms.append({"pos": c, "r": 640.0, "age": 0.0, "col": Color("#7de8ff"), "soft": false, "emp": true})
 	for i in 40:
@@ -1092,6 +1261,7 @@ func _waves_step(delta: float) -> void:
 	for w: Dictionary in waves:
 		w.age += delta
 		w.pos += w.dir * 950.0 * delta
+		_cut_shots(w.pos, float(w.w) + 20.0)
 		for m in mobs.duplicate():
 			if not w.hit.has(m) and m.pos.distance_to(w.pos + Vector2(0, 40)) < w.w + m.r:
 				w.hit.append(m)
@@ -1186,7 +1356,7 @@ func _draw() -> void:
 	cam = cam.round()
 	var view := Rect2(cam, size)
 	# 地面（無縫拼接）與邊界
-	draw_texture_rect_region(floor_tex, Rect2(Vector2.ZERO, size), Rect2(cam, size), Color(0.8, 0.85, 0.88))
+	draw_texture_rect_region(floor_tex, Rect2(Vector2.ZERO, size), Rect2(cam, size), STAGES[stage].tint)
 	for e: Rect2 in [Rect2(-400, -400, WORLD.x + 800, 400 + 40), Rect2(-400, WORLD.y, WORLD.x + 800, 400), Rect2(-400, 0, 400, WORLD.y), Rect2(WORLD.x, 0, 400, WORLD.y)]:
 		if e.intersects(view):
 			draw_rect(Rect2(e.position - cam, e.size), Color("#060d14", 0.88))
@@ -1198,9 +1368,9 @@ func _draw() -> void:
 	for m in mobs:
 		if m.slam_w > 0.0:
 			var kk := 1.0 - m.slam_w / 0.95
-			draw_circle(m.slam_pos - cam, 170.0, Color("#ff2d45", 0.14))
-			draw_circle(m.slam_pos - cam, 170.0 * kk, Color("#ff2d45", 0.3))
-			draw_arc(m.slam_pos - cam, 170.0, 0, TAU, 48, Color("#ff6b7d"), 4.0, true)
+			draw_circle(m.slam_pos - cam, m.slam_r, Color("#ff2d45", 0.14))
+			draw_circle(m.slam_pos - cam, m.slam_r * kk, Color("#ff2d45", 0.3))
+			draw_arc(m.slam_pos - cam, m.slam_r, 0, TAU, 48, Color("#ff6b7d"), 4.0, true)
 	# 能量
 	var bob := sin(time * 5.0) * 3.0
 	for g: Dictionary in gems:
@@ -1232,9 +1402,12 @@ func _draw() -> void:
 		if not view.grow(120).has_point(m.pos):
 			continue
 		var d: Dictionary = KINDS[m.kind]
-		var fr := int((time + m.seed) * (5.0 if m.kind == 3 else 8.0)) % 2
+		var fr := int((time + m.seed) * (5.0 if m.big else 8.0)) % 2
 		var mod := Color.WHITE.lerp(Color(6, 6, 6), m.flash)
-		_spr("%s%d" % [d.spr, fr], m.pos - cam + Vector2(0, 6), d.size * (1.0 + 0.28 * m.flash), mod, m.pos.x < pos.x)
+		if m.dash_w > 0.0 and int(time * 16.0) % 2 == 0:
+			mod = Color(3, 1.2, 1.2)
+		var spr: String = STAGES[stage].boss if m.boss else d.spr
+		_spr("%s%d" % [spr, fr], m.pos - cam + Vector2(0, 6), d.size * (1.0 + 0.28 * m.flash), mod, m.pos.x < pos.x)
 		if m.kind == 3:
 			var bw := 110.0
 			var bp := m.pos - cam + Vector2(-bw / 2.0, -d.size - 4)
@@ -1254,6 +1427,12 @@ func _draw() -> void:
 		draw_line(tr.a - cam, tr.b - cam, Color("#7de8ff", 0.35 * kt), 110.0 * kt)
 		draw_line(tr.a - cam, tr.b - cam, Color("#dff9ff", 0.9 * kt), 26.0 * kt)
 		draw_line(tr.a - cam, tr.b - cam, Color(1, 1, 1, kt), 6.0)
+	# 敵方子彈
+	for sb: Dictionary in shots:
+		var sp2: Vector2 = sb.pos - cam
+		draw_circle(sp2, 13.0, Color("#ff3b3b", 0.35))
+		draw_circle(sp2, 8.0, Color("#ff5a5a"))
+		draw_circle(sp2, 4.0, Color("#fff0f0"))
 	# 劍氣
 	for w: Dictionary in waves:
 		var wa: float = (w.dir as Vector2).angle()
@@ -1380,7 +1559,15 @@ func _draw_hud(font: Font) -> void:
 	draw_rect(Rect2(230, 68, 120 * dk, 8), Color("#7de8ff") if dk >= 1.0 else Color("#3d6f8c"))
 	CardArt.text(self, Vector2(230, 96), I18n.t("J attack · Space dash"), 13, Color("#9fc4dc"))
 	# 計時
-	CardArt.text(self, Vector2(size.x / 2.0 - 100, 72), _clock(maxf(0.0, RUN_TIME - time)), 38, Color.WHITE if time < RUN_TIME - 30.0 else Color("#ffd23f"), 200, HORIZONTAL_ALIGNMENT_CENTER)
+	if boss and not boss_dead:
+		var bw2 := 560.0
+		var br := Rect2(size.x / 2.0 - bw2 / 2.0, 84, bw2, 20)
+		CardArt.text(self, Vector2(br.position.x, 74), STAGES[stage].boss_name, 22, Color("#ffd23f"), bw2, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_rect(br.grow(3), Color("#0b1530", 0.9))
+		draw_rect(Rect2(br.position, Vector2(bw2 * clampf(boss.hp / boss.max_hp, 0, 1), 20)), Color("#ff4d6d"))
+		draw_rect(br.grow(3), Color("#ffd23f"), false, 2.0)
+	else:
+		CardArt.text(self, Vector2(size.x / 2.0 - 100, 72), _clock(maxf(0.0, BOSS_TIME - time)), 38, Color.WHITE if time < BOSS_TIME - 30.0 else Color("#ffd23f"), 200, HORIZONTAL_ALIGNMENT_CENTER)
 	# 擊殺數
 	var kr := Rect2(size.x - 176, 24, 160, 46)
 	_panel(kr)
