@@ -12,7 +12,7 @@ func _ready() -> void:
 	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(s)
 	Engine.time_scale = 6.0
-	for mark in [8, 60, 110]:
+	for mark in [8, 60, 100]:
 		while s.time < mark and s.state == "play":
 			s.hp = maxf(s.hp, 60.0)          # 截圖用：不讓自動玩家死掉
 			await get_tree().process_frame

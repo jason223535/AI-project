@@ -14,10 +14,10 @@ const OUTLINE := Color("#101421")
 
 ## 怪物種類：圖、半徑、血、速度、碰撞傷害、經驗、繪製大小
 const KINDS := [
-	{"spr": "led", "r": 17.0, "hp": 9.0, "speed": 112.0, "dmg": 5.0, "xp": 1, "size": 62.0, "col": "#ff5a4d"},
-	{"spr": "res", "r": 20.0, "hp": 22.0, "speed": 84.0, "dmg": 7.0, "xp": 2, "size": 70.0, "col": "#e8b26e"},
-	{"spr": "cap", "r": 22.0, "hp": 50.0, "speed": 58.0, "dmg": 10.0, "xp": 4, "size": 78.0, "col": "#3468d6"},
-	{"spr": "brute", "r": 58.0, "hp": 480.0, "speed": 64.0, "dmg": 18.0, "xp": 30, "size": 190.0, "col": "#7e5ccc"},
+	{"spr": "led", "r": 17.0, "hp": 9.0, "speed": 124.0, "dmg": 8.0, "xp": 1, "size": 62.0, "col": "#ff5a4d"},
+	{"spr": "res", "r": 20.0, "hp": 22.0, "speed": 94.0, "dmg": 11.0, "xp": 2, "size": 70.0, "col": "#e8b26e"},
+	{"spr": "cap", "r": 22.0, "hp": 50.0, "speed": 66.0, "dmg": 15.0, "xp": 4, "size": 78.0, "col": "#3468d6"},
+	{"spr": "brute", "r": 58.0, "hp": 480.0, "speed": 74.0, "dmg": 26.0, "xp": 30, "size": 190.0, "col": "#7e5ccc"},
 ]
 
 ## 武器各等級的數值（索引 = 等級 - 1）
@@ -99,6 +99,12 @@ var props: Array = []           # {name, pos}
 var _spawn_t := 1.0
 var _brutes_done := 0
 var _shake := 0.0
+var _stop := 0.0               # 打擊停頓（hitstop）
+var _flash := 0.0              # 全螢幕白閃
+var combo := 0
+var combo_t := 0.0
+var combo_pop := 0.0
+var burst := 0.0               # EMP 充能 0..1（靠擊殺累積）
 var _hurt_flash := 0.0
 var _sfx_t := 0.0
 var _sort_n := 0
@@ -120,7 +126,7 @@ func _ready() -> void:
 	floor_tex = load("res://assets/swarm/floor.png")
 	if not auto:
 		rng.randomize()
-	for i in 46:
+	for i in 18:
 		props.append({"name": "chip" if rng.randf() < 0.6 else "bigcap", "pos": Vector2(rng.randf_range(80, WORLD.x - 80), rng.randf_range(120, WORLD.y - 60))})
 	props.sort_custom(func(a: Dictionary, b: Dictionary): return a.pos.y < b.pos.y)
 	_say(I18n.t("Survive 5 minutes!"))
@@ -161,6 +167,8 @@ func _input(ev: InputEvent) -> void:
 		if ev.pressed:
 			if _dash_rect().has_point(ev.position):
 				_dash()
+			elif _emp_rect().has_point(ev.position):
+				_emp()
 			elif _stick_id == -99:
 				_stick_id = ev.index
 				_stick_from = ev.position
@@ -178,6 +186,8 @@ func _input(ev: InputEvent) -> void:
 		else:
 			_stick_id = -99
 			_stick_vec = Vector2.ZERO
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT and ev.pressed:
+		_emp()
 	elif ev is InputEventMouseMotion and _stick_id == -1:
 		_stick_vec = ((ev.position - _stick_from) / 60.0).limit_length(1.0)
 
@@ -193,6 +203,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			_resume()
 	elif state == "play" and (k == KEY_SPACE or k == KEY_SHIFT):
 		_dash()
+	elif state == "play" and (k == KEY_E or k == KEY_J or k == KEY_ENTER):
+		_emp()
 	elif state == "levelup" and k >= KEY_1 and k <= KEY_3 and _overlay:
 		var btns := _overlay.find_children("", "Button", true, false)
 		if k - KEY_1 < btns.size():
@@ -259,7 +271,10 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_banner_t -= delta
 	if state == "play":
-		_step(delta)
+		if _stop > 0.0:
+			_stop -= delta
+		else:
+			_step(delta)
 	_fx_step(delta)
 	frame_ms = lerpf(frame_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 	queue_redraw()
@@ -268,6 +283,11 @@ func _process(delta: float) -> void:
 func _step(delta: float) -> void:
 	time += delta
 	inv -= delta
+	combo_t -= delta
+	if combo_t <= 0.0:
+		combo = 0
+	if auto and burst >= 1.0 and mobs.size() > 25:
+		_emp()
 	dash_cd -= delta
 	_sfx_t -= delta
 	# 移動
@@ -301,7 +321,7 @@ func _spawn(delta: float) -> void:
 	var k := clampf(time / RUN_TIME, 0.0, 1.0)
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = lerpf(0.42, 0.16, k)
+		_spawn_t = lerpf(0.42, 0.12, k)
 		for i in 1 + int(time / 45.0):
 			if mobs.size() >= MAX_MOBS:
 				break
@@ -332,7 +352,7 @@ func _add_mob(kind: int) -> void:
 	m.pos = m.pos.clamp(Vector2(10, 60), WORLD - Vector2(10, 10))
 	m.kind = kind
 	m.r = d.r
-	m.max_hp = d.hp * (1.0 + time / 170.0)
+	m.max_hp = d.hp * (1.0 + time / 120.0)
 	m.hp = m.max_hp
 	m.speed = d.speed * rng.randf_range(0.9, 1.1)
 	m.dmg = d.dmg
@@ -371,7 +391,7 @@ func _mobs_step(delta: float) -> void:
 
 func _hurt(d: float) -> void:
 	hp -= d
-	inv = 0.55
+	inv = 0.4
 	_shake = 9.0
 	_hurt_flash = 1.0
 	Sfx.play("hit_heavy", 1.0, -3.0)
@@ -396,6 +416,10 @@ func _hit(m: Mob, dmg: float, from: Vector2, knock: float = 220.0) -> void:
 	dmg *= _mult_dmg() * rng.randf_range(0.9, 1.1)
 	m.hp -= dmg
 	m.flash = 1.0
+	var hp_at := m.pos + Vector2(0, -m.r)
+	var away := (m.pos - from).normalized()
+	for i in 3:
+		_particle(hp_at, away.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(200, 520), Color("#fff6b8"), rng.randf_range(3, 6), 0.22)
 	if m.kind != 3:
 		m.knock += (m.pos - from).normalized() * knock
 	_num(m.pos + Vector2(rng.randf_range(-10, 10), -m.r * 2.2), str(int(dmg)), Color("#fff3a0") if dmg < 30.0 else Color("#ffb347"), dmg >= 30.0)
@@ -403,25 +427,36 @@ func _hit(m: Mob, dmg: float, from: Vector2, knock: float = 220.0) -> void:
 		_kill(m)
 	elif _sfx_t <= 0.0:
 		_sfx_t = 0.07
-		Sfx.play("hit", rng.randf_range(0.9, 1.3), -12.0)
+		Sfx.play("hit", rng.randf_range(0.9, 1.3), -7.0)
 
 
 func _kill(m: Mob) -> void:
 	kills += 1
+	combo += 1
+	combo_t = 2.5
+	combo_pop = 1.0
+	if burst < 1.0:
+		burst = minf(1.0, burst + 1.0 / (60.0 + time * 0.5))
+		if burst >= 1.0:
+			_say(I18n.t("EMP ready!  Press E"))
+			Sfx.play("go", 1.5, -5.0, 0.0)
+	_shake = maxf(_shake, 3.0)
 	var d: Dictionary = KINDS[m.kind]
 	var col := Color(d.col)
-	for i in (18 if m.kind == 3 else 6):
+	for i in (24 if m.kind == 3 else 9):
 		_particle(m.pos + Vector2(0, -m.r), Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(80, 320), col.lightened(rng.randf() * 0.4), rng.randf_range(4, 9), 0.45)
-	booms.append({"pos": m.pos + Vector2(0, -m.r), "r": m.r * 2.2, "age": 0.0, "col": Color.WHITE, "soft": true})
+	booms.append({"pos": m.pos + Vector2(0, -m.r), "r": m.r * 3.0, "age": 0.0, "col": Color.WHITE, "soft": true})
 	var drops := 6 if m.kind == 3 else 1
 	for i in drops:
 		gems.append({"pos": m.pos + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * (m.r if drops > 1 else 0.0), "xp": int(d.xp) / drops if drops > 1 else int(d.xp), "pull": false})
 	if m.kind == 3:
 		_shake = 14.0
+		_stop = 0.14
+		_flash = 0.5
 		Sfx.play("ko", 1.2, -4.0)
 	elif _sfx_t <= 0.03:
 		_sfx_t = 0.07
-		Sfx.play("zap_heavy", rng.randf_range(1.2, 1.6), -14.0)
+		Sfx.play("zap_heavy", rng.randf_range(1.2, 1.6), -9.0)
 	mobs.erase(m)
 
 
@@ -505,10 +540,15 @@ func _slash(ang: float, r: float, dmg: float) -> void:
 	slashes.append({"ang": ang, "r": r, "age": 0.0})
 	var c := pos + Vector2(0, -40)
 	var dir := Vector2.from_angle(ang)
+	var n_hit := 0
 	for m in mobs.duplicate():
 		var rel: Vector2 = m.pos + Vector2(0, -m.r) - c
 		if rel.length() < r + m.r and (rel.length() < 40.0 or rel.normalized().dot(dir) > 0.25):
-			_hit(m, dmg, c, 300.0)
+			_hit(m, dmg, c, 520.0)
+			n_hit += 1
+	if n_hit > 0:
+		_stop = maxf(_stop, 0.03 + 0.008 * mini(n_hit, 5))
+		_shake = maxf(_shake, 3.0 + mini(n_hit, 6))
 
 
 func _bombs_step(delta: float) -> void:
@@ -524,8 +564,10 @@ func _bombs_step(delta: float) -> void:
 			for m in mobs.duplicate():
 				if m.pos.distance_to(b.to) < r + m.r:
 					_hit(m, float(BOMB.dmg[L]), b.to, 420.0)
-			_shake = maxf(_shake, 6.0)
-			Sfx.play("zap_heavy", 0.7, -6.0)
+			_shake = maxf(_shake, 10.0)
+			_stop = maxf(_stop, 0.06)
+			_flash = maxf(_flash, 0.18)
+			Sfx.play("zap_heavy", 0.7, -2.0)
 
 
 func _gems_step(delta: float) -> void:
@@ -559,7 +601,7 @@ func _num(p: Vector2, s: String, col: Color, big: bool = false) -> void:
 
 
 func _particle(p: Vector2, v: Vector2, col: Color, sz: float, life: float) -> void:
-	if parts.size() > 320:
+	if parts.size() > 520:
 		parts.pop_front()
 	parts.append({"pos": p, "vel": v, "age": 0.0, "life": life, "col": col, "size": sz})
 
@@ -567,6 +609,8 @@ func _particle(p: Vector2, v: Vector2, col: Color, sz: float, life: float) -> vo
 func _fx_step(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 40.0)
 	_hurt_flash = maxf(0.0, _hurt_flash - delta * 2.5)
+	_flash = maxf(0.0, _flash - delta * 2.2)
+	combo_pop = maxf(0.0, combo_pop - delta * 6.0)
 	for a: Array in [slashes, bolts, booms, nums]:
 		for e: Dictionary in a:
 			e.age += delta
@@ -616,7 +660,7 @@ func _take(id: String) -> void:
 			hp = minf(max_hp, hp + 25.0)
 		_:
 			lv[id] += 1
-	hp = minf(max_hp, hp + 6.0)      # 每次升級小補血
+	hp = minf(max_hp, hp + 3.0)      # 每次升級小補血
 	Sfx.play("go", 1.2, -6.0, 0.0)
 	_close_overlay()
 	state = "play"
@@ -795,6 +839,31 @@ func _spr(name: String, feet: Vector2, h: float, mod: Color = Color.WHITE, flip:
 	draw_texture_rect_region(atlas, dst, r, mod)
 
 
+## 主動技：EMP 衝擊波。靠擊殺充能，放出去清掉一大圈。
+func _emp() -> void:
+	if burst < 1.0 or state != "play":
+		return
+	burst = 0.0
+	var c := pos + Vector2(0, -40)
+	booms.append({"pos": c, "r": 640.0, "age": 0.0, "col": Color("#7de8ff"), "soft": false, "emp": true})
+	for i in 40:
+		_particle(c, Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(300, 900), Color("#7de8ff").lerp(Color.WHITE, rng.randf()), rng.randf_range(5, 12), 0.6)
+	for m in mobs.duplicate():
+		if m.pos.distance_to(pos) < 640.0:
+			m.knock += (m.pos - pos).normalized() * 900.0
+			_hit(m, 140.0 * (1.0 + time / 170.0), pos, 0.0)
+	_stop = 0.16
+	_shake = 20.0
+	_flash = 0.7
+	inv = maxf(inv, 0.8)
+	Sfx.play("ko", 0.8, 0.0)
+	Sfx.play("crackle", 0.7, -2.0)
+
+
+func _emp_rect() -> Rect2:
+	return Rect2(size.x - 170, size.y - 340, 130, 130)
+
+
 func _dash_rect() -> Rect2:
 	return Rect2(size.x - 170, size.y - 190, 130, 130)
 
@@ -805,14 +874,14 @@ func _draw() -> void:
 	cam = cam.round()
 	var view := Rect2(cam, size)
 	# 地面（無縫拼接）與邊界
-	draw_texture_rect_region(floor_tex, Rect2(Vector2.ZERO, size), Rect2(cam, size), Color(0.9, 0.95, 0.95))
+	draw_texture_rect_region(floor_tex, Rect2(Vector2.ZERO, size), Rect2(cam, size), Color(0.8, 0.85, 0.88))
 	for e: Rect2 in [Rect2(-400, -400, WORLD.x + 800, 400 + 40), Rect2(-400, WORLD.y, WORLD.x + 800, 400), Rect2(-400, 0, 400, WORLD.y), Rect2(WORLD.x, 0, 400, WORLD.y)]:
 		if e.intersects(view):
 			draw_rect(Rect2(e.position - cam, e.size), Color("#060d14", 0.88))
 	draw_rect(Rect2(Vector2(0, 40) - cam, WORLD - Vector2(0, 40)), Color("#7de8ff", 0.5), false, 3.0)
 	for p: Dictionary in props:
 		if view.grow(220).has_point(p.pos):
-			_spr(p.name, p.pos - cam, 150.0 if p.name == "chip" else 170.0, Color(0.82, 0.86, 0.9))
+			_spr(p.name, p.pos - cam, 150.0 if p.name == "chip" else 170.0, Color(0.5, 0.56, 0.62))
 	# 能量
 	var bob := sin(time * 5.0) * 3.0
 	for g: Dictionary in gems:
@@ -846,7 +915,7 @@ func _draw() -> void:
 		var d: Dictionary = KINDS[m.kind]
 		var fr := int((time + m.seed) * (5.0 if m.kind == 3 else 8.0)) % 2
 		var mod := Color.WHITE.lerp(Color(6, 6, 6), m.flash)
-		_spr("%s%d" % [d.spr, fr], m.pos - cam + Vector2(0, 6), d.size * (1.0 + 0.12 * m.flash), mod, m.pos.x < pos.x)
+		_spr("%s%d" % [d.spr, fr], m.pos - cam + Vector2(0, 6), d.size * (1.0 + 0.28 * m.flash), mod, m.pos.x < pos.x)
 		if m.kind == 3:
 			var bw := 110.0
 			var bp := m.pos - cam + Vector2(-bw / 2.0, -d.size - 4)
@@ -867,8 +936,9 @@ func _draw() -> void:
 		var a0: float = s.ang - 1.15 + k2 * 0.5
 		var a1: float = s.ang + 1.15 * minf(1.0, k2 * 3.0)
 		var r: float = s.r * (0.75 + 0.25 * k2)
-		draw_arc(c2, r * 0.8, a0, a1, 20, Color("#7de8ff", 0.35 * (1.0 - k2)), r * 0.38, true)
-		draw_arc(c2, r, a0, a1, 20, Color("#dff9ff", 1.0 - k2), 9.0 * (1.0 - k2) + 2.0, true)
+		draw_arc(c2, r * 0.72, a0, a1, 24, Color("#7de8ff", 0.5 * (1.0 - k2)), r * 0.56, true)
+		draw_arc(c2, r * 0.9, a0, a1, 24, Color("#c8f6ff", 0.8 * (1.0 - k2)), r * 0.2, true)
+		draw_arc(c2, r, a0, a1, 24, Color(1, 1, 1, 1.0 - k2), 14.0 * (1.0 - k2) + 3.0, true)
 	# 爆炸與擊殺閃光
 	for e: Dictionary in booms:
 		var k3: float = e.age / 0.35
@@ -876,9 +946,11 @@ func _draw() -> void:
 		if e.soft:
 			draw_circle(e.pos - cam, e.r * (0.4 + k3 * 0.6), Color(col, 0.5 * (1.0 - k3)))
 		else:
-			draw_circle(e.pos - cam, e.r * (0.5 + 0.5 * k3), Color("#ff5a2d", 0.55 * (1.0 - k3)))
-			draw_circle(e.pos - cam, e.r * 0.6 * (1.0 - k3 * 0.6), Color("#ffe9a0", 0.9 * (1.0 - k3)))
-			draw_arc(e.pos - cam, e.r * (0.3 + 0.7 * k3), 0, TAU, 32, Color(1, 1, 1, 1.0 - k3), 5.0, true)
+			var emp: bool = e.get("emp", false)
+			draw_circle(e.pos - cam, e.r * (0.5 + 0.5 * k3), Color("#3fb8ff" if emp else "#ff5a2d", (0.3 if emp else 0.55) * (1.0 - k3)))
+			if not emp:
+				draw_circle(e.pos - cam, e.r * 0.6 * (1.0 - k3 * 0.6), Color("#ffe9a0", 0.9 * (1.0 - k3)))
+			draw_arc(e.pos - cam, e.r * (0.3 + 0.7 * k3), 0, TAU, 48, Color(1, 1, 1, 1.0 - k3), 16.0 if e.get("emp", false) else 7.0, true)
 	for p2: Dictionary in parts:
 		var a: float = 1.0 - p2.age / p2.life
 		draw_circle(p2.pos - cam, p2.size * a, Color(p2.col, a))
@@ -912,6 +984,8 @@ func _draw() -> void:
 		var a3 := maxf(_hurt_flash * 0.5, 0.18 + 0.1 * sin(time * 8.0) if hp < max_hp * 0.3 else 0.0)
 		for k6 in 4:
 			draw_rect(Rect2(Vector2.ONE * k6 * 12.0, size - Vector2.ONE * k6 * 24.0), Color("#ff2d45", a3 * (1.0 - k6 / 4.0)), false, 14.0)
+	if _flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, _flash))
 	_draw_hud(font)
 
 
@@ -970,6 +1044,20 @@ func _draw_hud(font: Font) -> void:
 	_panel(kr)
 	draw_texture_rect_region(atlas, Rect2(kr.position + Vector2(8, 5), Vector2(36, 36)), SwarmFrames.R.i_skull)
 	CardArt.text(self, Vector2(kr.position.x + 46, kr.position.y + 33), str(kills), 26, Color.WHITE, 104, HORIZONTAL_ALIGNMENT_RIGHT)
+	# 連擊
+	if combo >= 5:
+		var cs := 34 + mini(combo / 10, 22) + int(10.0 * combo_pop)
+		var cc := Color("#ffd23f") if combo < 50 else (Color("#ff9f43") if combo < 150 else Color("#ff5a6e"))
+		CardArt.text(self, Vector2(size.x - 330, 130), "%d" % combo, cs, cc, 314, HORIZONTAL_ALIGNMENT_RIGHT)
+		CardArt.text(self, Vector2(size.x - 330, 156), I18n.t("COMBO"), 18, Color(cc, 0.9), 314, HORIZONTAL_ALIGNMENT_RIGHT)
+		draw_rect(Rect2(size.x - 136, 166, 120.0 * clampf(combo_t / 2.5, 0, 1), 4), cc)
+	# EMP 充能（主動技）
+	var ec := Vector2(size.x / 2.0 - 290.0, size.y - 55.0)
+	var ready := burst >= 1.0
+	draw_circle(ec, 36.0 + (3.0 * sin(time * 9.0) if ready else 0.0), Color("#0b1530", 0.85))
+	draw_arc(ec, 34.0, -PI / 2, -PI / 2 + TAU * burst, 40, Color("#7de8ff") if ready else Color("#3d6f8c"), 6.0, true)
+	CardArt.text(self, ec + Vector2(-36, 4), "EMP", 18, Color.WHITE if ready else Color("#6f8fa8"), 72, HORIZONTAL_ALIGNMENT_CENTER)
+	CardArt.text(self, ec + Vector2(-36, 22), "[E]", 13, Color("#7de8ff") if ready else Color("#4f6f88"), 72, HORIZONTAL_ALIGNMENT_CENTER)
 	# 武器欄
 	var n := 6
 	var sw := 66.0
@@ -999,7 +1087,11 @@ func _draw_hud(font: Font) -> void:
 		draw_circle(dr.get_center(), 60.0, Color("#0b1530", 0.6))
 		draw_arc(dr.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * dk, 32, Color("#7de8ff"), 5.0, true)
 		draw_texture_rect_region(atlas, Rect2(dr.get_center() - Vector2(30, 30), Vector2(60, 60)), SwarmFrames.R.i_speed)
+		var er := _emp_rect()
+		draw_circle(er.get_center(), 60.0, Color("#0b1530", 0.6))
+		draw_arc(er.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * burst, 32, Color("#7de8ff"), 5.0, true)
+		CardArt.text(self, er.get_center() + Vector2(-60, 9), "EMP", 26, Color.WHITE if burst >= 1.0 else Color("#6f8fa8"), 120, HORIZONTAL_ALIGNMENT_CENTER)
 	elif time < 12.0:
-		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Move: WASD / Arrows / drag   ·   Weapons fire by themselves"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Move: WASD / Arrows / drag   ·   E: EMP when charged"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if _banner_t > 0.0:
 		CardArt.text(self, Vector2(0, 170), _banner, 40, Color("#ffd23f", clampf(_banner_t, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)

@@ -59,7 +59,9 @@ const ZH_TW := {
 	"Time %s   ·   Kills %d   ·   Level %d": "時間 %s   ·   擊殺 %d   ·   等級 %d",
 	"Play again": "再玩一次",
 	"Dash: Space": "衝刺：空白鍵",
-	"Move: WASD / Arrows / drag   ·   Weapons fire by themselves": "移動：WASD／方向鍵／拖曳   ·   武器會自動攻擊",
+	"Move: WASD / Arrows / drag   ·   E: EMP when charged": "移動：WASD／方向鍵／拖曳   ·   充滿後按 E 放 EMP",
+	"EMP ready!  Press E": "EMP 充滿了！按 E",
+	"COMBO": "連擊",
 	"Board 3V": "內建 3V",
 	# --- 電路牌組 ---
 	"Circuit Deck (new)": "電路牌組（新玩法）",

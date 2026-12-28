@@ -289,9 +289,9 @@ def floor(size=768):
                 fn(ox * s, oy * s)
     for _ in range(26):                                    # 深色鋪銅區塊
         x, y, w, h = random.randrange(size), random.randrange(size), random.randrange(60, 220), random.randrange(40, 160)
-        col = random.choice([(15, 54, 50), (11, 40, 40), (17, 58, 52)])
+        col = random.choice([(14, 50, 47), (12, 43, 42), (15, 52, 48)])
         wrap(lambda ox, oy: d.rounded_rectangle([x * s + ox, y * s + oy, (x + w) * s + ox, (y + h) * s + oy], 10 * s, fill=col))
-    for _ in range(46):                                    # 走線：水平／垂直／45 度
+    for _ in range(16):                                    # 走線（刻意稀疏、低對比，地面不搶戲）：水平／垂直／45 度
         x, y = random.randrange(size), random.randrange(size)
         pts = [(x, y)]
         for _k in range(random.randrange(2, 5)):
@@ -299,20 +299,20 @@ def floor(size=768):
             L = random.randrange(40, 180)
             x, y = x + dx * L, y + dy * L
             pts.append((x, y))
-        col = random.choice([(34, 106, 92), (28, 90, 82), (150, 104, 52), (40, 120, 100)])
-        w = random.choice([3, 3, 4, 6])
+        col = random.choice([(20, 66, 60), (18, 60, 56), (22, 70, 62)])
+        w = random.choice([3, 3, 4])
         def tr(ox, oy, pts=pts, col=col, w=w):
             p = [(px * s + ox, py * s + oy) for px, py in pts]
             d.line(p, fill=col, width=w * s, joint="curve")
             for px, py in (p[0], p[-1]):
                 r = (w + 5) * s
-                d.ellipse([px - r, py - r, px + r, py + r], fill=(196, 150, 78))
+                d.ellipse([px - r, py - r, px + r, py + r], fill=(58, 84, 66))
                 d.ellipse([px - r * 0.45, py - r * 0.45, px + r * 0.45, py + r * 0.45], fill=(10, 30, 30))
         wrap(tr)
-    for _ in range(70):                                    # 小過孔
+    for _ in range(14):                                    # 小過孔
         x, y = random.randrange(size), random.randrange(size)
-        wrap(lambda ox, oy: d.ellipse([x * s + ox - 5 * s, y * s + oy - 5 * s, x * s + ox + 5 * s, y * s + oy + 5 * s], fill=(120, 132, 130), outline=(8, 28, 28), width=2 * s))
-    for _ in range(14):                                    # 貼片小零件
+        wrap(lambda ox, oy: d.ellipse([x * s + ox - 5 * s, y * s + oy - 5 * s, x * s + ox + 5 * s, y * s + oy + 5 * s], fill=(30, 70, 66), outline=(8, 28, 28), width=2 * s))
+    for _ in range(0):                                     # 貼片小零件（先關掉）
         x, y = random.randrange(size), random.randrange(size)
         w, h = random.choice([(26, 14), (14, 26)])
         col = random.choice([(30, 32, 42), (120, 84, 52)])
