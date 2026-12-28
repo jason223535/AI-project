@@ -6,6 +6,8 @@ const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
 const StageSelectScreen := preload("res://scripts/ui/stage_select.gd")
 const HowToScreen := preload("res://scripts/ui/howto.gd")
 const RunRewardScreen := preload("res://scripts/ui/run_reward.gd")
+const DeckBattleScreen := preload("res://scripts/ui/deck_battle.gd")
+const DeckChoiceScreen := preload("res://scripts/ui/deck_choice.gd")
 
 ## 訓練場的假人與它的練習武器（弱槍）
 const TRAINING_BOT := {"name": "Training Bot", "ai": 0.0, "color": "#8a93b8", "arena": "lab", "hp": 0.6,
@@ -40,11 +42,11 @@ func show_menu() -> void:
 	m.open_workshop.connect(show_workshop)
 	m.open_stages.connect(show_stage_select)
 	m.open_howto.connect(show_howto)
-	m.start_run.connect(func():
-		if Game.run == null or Game.run.over or not Game.run.started:
-			start_run()
+	m.start_deck.connect(func():
+		if Game.deck_run == null or Game.deck_run.over:
+			start_deck()
 		else:
-			show_run_room())
+			show_deck_node())
 	_swap(m)
 
 
@@ -74,6 +76,64 @@ func show_workshop() -> void:
 	var w := WorkshopScreen.new()
 	w.back.connect(show_menu)
 	_swap(w)
+
+
+# ---------- 電路牌組（回合制原型） ----------
+
+func start_deck() -> void:
+	Game.deck_run = DeckRun.new()
+	if Game.deck_best == 0:
+		_deck_choice("intro", show_deck_node)
+	else:
+		show_deck_node()
+
+
+func _deck_choice(mode: String, next: Callable) -> void:
+	Sfx.play_music("menu")
+	var s := DeckChoiceScreen.new()
+	s.run = Game.deck_run
+	s.mode = mode
+	s.done.connect(next)
+	s.retry.connect(start_deck)
+	s.quit.connect(show_menu)
+	_swap(s)
+
+
+## 目前這一站：工作台或戰鬥。
+func show_deck_node() -> void:
+	var r: DeckRun = Game.deck_run
+	if r.kind() == "bench":
+		_deck_choice("bench", func():
+			r.advance()
+			show_deck_node())
+		return
+	Sfx.play_music("boss" if r.kind() == "boss" else "battle")
+	var s := DeckBattleScreen.new()
+	s.run = r
+	s.finished.connect(func(won: bool):
+		if not won:
+			r.battle_lost()
+			_deck_choice("lost", show_menu)
+		elif r.battle_won(s.b.hp):
+			Game.deck_wins += 1
+			Game.deck_best = DeckRun.NODES.size()
+			_deck_choice("won", show_menu)
+		else:
+			Game.deck_best = maxi(Game.deck_best, r.node + 1)
+			_deck_pending()
+		Game.save_game())
+	s.quit.connect(show_menu)
+	_swap(s)
+
+
+## 戰鬥後依序顯示該拿的獎勵，拿完往下一站。
+func _deck_pending() -> void:
+	var r: DeckRun = Game.deck_run
+	if r.pending.is_empty():
+		r.advance()
+		show_deck_node()
+	else:
+		_deck_choice(r.pending.pop_front(), _deck_pending)
 
 
 # ---------- 遠征（Roguelite 原型） ----------

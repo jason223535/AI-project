@@ -6,7 +6,7 @@ signal start_versus
 signal open_workshop
 signal open_stages
 signal open_howto
-signal start_run
+signal start_deck
 
 
 func _ready() -> void:
@@ -53,13 +53,13 @@ func _ready() -> void:
 		var hh := hl.duplicate()
 		hh.bg_color = Color("#ffe27a")
 		howto.add_theme_stylebox_override("hover", hh)
-	# 遠征（Roguelite 原型）：放最上面
-	var run_text := I18n.t("Circuit Run (new)")
-	if Game.run and not Game.run.over and Game.run.started:
-		run_text = I18n.t("Continue run - room %d/%d") % [Game.run.room + 1, Run.ROOMS]
-	elif Game.run_best > 0:
-		run_text += "   " + I18n.t("best %d/%d") % [Game.run_best, Run.ROOMS]
-	var rb := _button(vb, run_text, func(): start_run.emit())
+	# 電路牌組（新玩法原型）：放最上面
+	var deck_text := I18n.t("Circuit Deck (new)")
+	if Game.deck_run and not Game.deck_run.over:
+		deck_text = I18n.t("Continue deck run - stop %d/%d") % [Game.deck_run.node + 1, DeckRun.NODES.size()]
+	elif Game.deck_wins > 0:
+		deck_text += "   " + I18n.t("cleared x%d") % Game.deck_wins
+	var rb := _button(vb, deck_text, func(): start_deck.emit())
 	rb.add_theme_color_override("font_color", Color("#7dffb0"))
 	_button(vb, I18n.t("Fight: %s") % enemy.name, func(): start_battle.emit())
 	_button(vb, I18n.t("Local 2P Versus"), func(): start_versus.emit())
