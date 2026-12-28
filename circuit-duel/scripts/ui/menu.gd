@@ -6,7 +6,7 @@ signal start_versus
 signal open_workshop
 signal open_stages
 signal open_howto
-signal start_deck
+signal start_swarm
 
 
 func _ready() -> void:
@@ -53,13 +53,11 @@ func _ready() -> void:
 		var hh := hl.duplicate()
 		hh.bg_color = Color("#ffe27a")
 		howto.add_theme_stylebox_override("hover", hh)
-	# 電路牌組（新玩法原型）：放最上面
-	var deck_text := I18n.t("Circuit Deck (new)")
-	if Game.deck_run and not Game.deck_run.over:
-		deck_text = I18n.t("Continue deck run - stop %d/%d") % [Game.deck_run.node + 1, DeckRun.NODES.size()]
-	elif Game.deck_wins > 0:
-		deck_text += "   " + I18n.t("cleared x%d") % Game.deck_wins
-	var rb := _button(vb, deck_text, func(): start_deck.emit())
+	# 元件風暴（割草動作原型）：放最上面
+	var swarm_text := I18n.t("Component Storm (new)")
+	if Game.swarm_best > 0:
+		swarm_text += "   " + I18n.t("best %s") % ("%02d:%02d" % [Game.swarm_best / 60, Game.swarm_best % 60])
+	var rb := _button(vb, swarm_text, func(): start_swarm.emit())
 	rb.add_theme_color_override("font_color", Color("#7dffb0"))
 	_button(vb, I18n.t("Fight: %s") % enemy.name, func(): start_battle.emit())
 	_button(vb, I18n.t("Local 2P Versus"), func(): start_versus.emit())

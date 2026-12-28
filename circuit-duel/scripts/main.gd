@@ -6,6 +6,7 @@ const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
 const StageSelectScreen := preload("res://scripts/ui/stage_select.gd")
 const HowToScreen := preload("res://scripts/ui/howto.gd")
 const RunRewardScreen := preload("res://scripts/ui/run_reward.gd")
+const SwarmScreen := preload("res://scripts/swarm/swarm.gd")
 const DeckBattleScreen := preload("res://scripts/ui/deck_battle.gd")
 const DeckChoiceScreen := preload("res://scripts/ui/deck_choice.gd")
 
@@ -42,11 +43,7 @@ func show_menu() -> void:
 	m.open_workshop.connect(show_workshop)
 	m.open_stages.connect(show_stage_select)
 	m.open_howto.connect(show_howto)
-	m.start_deck.connect(func():
-		if Game.deck_run == null or Game.deck_run.over:
-			start_deck()
-		else:
-			show_deck_node())
+	m.start_swarm.connect(show_swarm)
 	_swap(m)
 
 
@@ -76,6 +73,16 @@ func show_workshop() -> void:
 	var w := WorkshopScreen.new()
 	w.back.connect(show_menu)
 	_swap(w)
+
+
+# ---------- 元件風暴（割草動作原型） ----------
+
+func show_swarm() -> void:
+	Sfx.play_music("battle")
+	var s := SwarmScreen.new()
+	s.quit.connect(show_menu)
+	s.retry.connect(show_swarm)
+	_swap(s)
 
 
 # ---------- 電路牌組（回合制原型） ----------
