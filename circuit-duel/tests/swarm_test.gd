@@ -18,7 +18,7 @@ func _ready() -> void:
 		var frames := 0
 		var worst := 0.0
 		var peak := 0
-		while s.state == "play" and frames < 60 * 330:
+		while s.state == "play" and frames < 60 * 450:
 			await get_tree().process_frame
 			frames += 1
 			worst = maxf(worst, s.frame_ms)

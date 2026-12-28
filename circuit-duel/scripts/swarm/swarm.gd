@@ -8,13 +8,13 @@ signal retry
 
 const WORLD := Vector2(3200, 2000)
 const RUN_TIME := 300.0
-const MAX_MOBS := 260
+const MAX_MOBS := 320
 const HERO_SCALE := 0.82
 const OUTLINE := Color("#101421")
 
 ## 怪物種類：圖、半徑、血、速度、碰撞傷害、經驗、繪製大小
 const KINDS := [
-	{"spr": "led", "r": 17.0, "hp": 9.0, "speed": 124.0, "dmg": 8.0, "xp": 1, "size": 62.0, "col": "#ff5a4d"},
+	{"spr": "led", "r": 17.0, "hp": 7.0, "speed": 124.0, "dmg": 8.0, "xp": 1, "size": 62.0, "col": "#ff5a4d"},
 	{"spr": "res", "r": 20.0, "hp": 22.0, "speed": 94.0, "dmg": 11.0, "xp": 2, "size": 70.0, "col": "#e8b26e"},
 	{"spr": "cap", "r": 22.0, "hp": 50.0, "speed": 66.0, "dmg": 15.0, "xp": 4, "size": 78.0, "col": "#3468d6"},
 	{"spr": "brute", "r": 58.0, "hp": 480.0, "speed": 74.0, "dmg": 26.0, "xp": 30, "size": 190.0, "col": "#7e5ccc"},
@@ -29,7 +29,7 @@ const LASER := {"len": [300, 400, 410, 420, 440], "dmg": [6, 7, 11, 11, 13], "ro
 ## 升級選項：每一級用一句白話說明「會發生什麼」
 const UPGRADES := {
 	"blade": {"name": "Plasma Blade", "icon": "i_blade", "weapon": true, "desc": [
-		"Slashes the nearest enemies automatically.", "Bigger slash.", "Slashes in front AND behind you.", "Slashes much faster.", "Slash damage doubled."]},
+		"Your sword. Hold J: slash, slash, spin!", "Bigger slash.", "Slashes in front AND behind you.", "Slashes much faster.", "Slash damage doubled."]},
 	"tesla": {"name": "Tesla Coil", "icon": "i_tesla", "weapon": true, "desc": [
 		"NEW: lightning that jumps between enemies.", "Lightning jumps to 2 more enemies.", "Fires lightning faster.", "Lightning jumps to 3 more enemies.", "Lightning damage doubled."]},
 	"bomb": {"name": "Capacitor Bomb", "icon": "i_bomb", "weapon": true, "desc": [
@@ -104,6 +104,11 @@ var _flash := 0.0              # 全螢幕白閃
 var combo := 0
 var combo_t := 0.0
 var combo_pop := 0.0
+var atk_step := 0               # 連段第幾下（0..2）
+var atk_cd := 0.0
+var atk_chain_t := 0.0
+var atk_anim := 0.0
+var _touch_atk := -99           # 按住攻擊鈕的手指
 var burst := 0.0               # EMP 充能 0..1（靠擊殺累積）
 var _hurt_flash := 0.0
 var _sfx_t := 0.0
@@ -154,7 +159,7 @@ func _pickup() -> float:
 
 
 func xp_need() -> int:
-	return 4 + level * 4 + maxi(0, level - 12) * 8
+	return 4 + level * 4 + maxi(0, level - 12) * 16
 
 
 # ---------- 輸入 ----------
@@ -165,7 +170,9 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		_touch_seen = true
 		if ev.pressed:
-			if _dash_rect().has_point(ev.position):
+			if _atk_rect().has_point(ev.position):
+				_touch_atk = ev.index
+			elif _dash_rect().has_point(ev.position):
 				_dash()
 			elif _emp_rect().has_point(ev.position):
 				_emp()
@@ -173,6 +180,8 @@ func _input(ev: InputEvent) -> void:
 				_stick_id = ev.index
 				_stick_from = ev.position
 				_stick_vec = Vector2.ZERO
+		elif ev.index == _touch_atk:
+			_touch_atk = -99
 		elif ev.index == _stick_id:
 			_stick_id = -99
 			_stick_vec = Vector2.ZERO
@@ -322,7 +331,7 @@ func _spawn(delta: float) -> void:
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
 		_spawn_t = lerpf(0.42, 0.12, k)
-		for i in 1 + int(time / 45.0):
+		for i in 1 + int(time / 32.0):
 			if mobs.size() >= MAX_MOBS:
 				break
 			var x := rng.randf()
@@ -352,10 +361,10 @@ func _add_mob(kind: int) -> void:
 	m.pos = m.pos.clamp(Vector2(10, 60), WORLD - Vector2(10, 10))
 	m.kind = kind
 	m.r = d.r
-	m.max_hp = d.hp * (1.0 + time / 120.0)
+	m.max_hp = d.hp * (1.0 + time / 30.0)
 	m.hp = m.max_hp
-	m.speed = d.speed * rng.randf_range(0.9, 1.1)
-	m.dmg = d.dmg
+	m.speed = d.speed * rng.randf_range(0.9, 1.1) * (1.0 + time / 500.0)
+	m.dmg = d.dmg * (1.0 + time / 150.0)
 	m.seed = rng.randf() * 10.0
 	mobs.append(m)
 
@@ -462,21 +471,14 @@ func _kill(m: Mob) -> void:
 
 func _weapons(delta: float) -> void:
 	var cdm := _mult_cd()
-	# 電漿刀：朝最近的敵人揮
-	cd.blade -= delta
-	if cd.blade <= 0.0:
-		var L: int = lv.blade - 1
-		var tgt := _nearest(pos, float(BLADE.r[L]) + 60.0)
-		if tgt:
-			cd.blade = float(BLADE.cd[L]) * cdm
-			var ang := (tgt.pos - pos).angle()
-			_slash(ang, float(BLADE.r[L]), float(BLADE.dmg[L]))
-			if int(BLADE.back[L]) == 1:
-				_slash(ang + PI, float(BLADE.r[L]), float(BLADE.dmg[L]))
-			face = 1.0 if cos(ang) >= 0.0 else -1.0
-			Sfx.play("jump", 1.6, -13.0)
-		else:
-			cd.blade = 0.1
+	# 電漿刀：玩家自己按（按住會一直接下去），第三下是迴旋斬
+	atk_cd -= delta
+	atk_anim -= delta
+	atk_chain_t -= delta
+	if atk_chain_t <= 0.0:
+		atk_step = 0
+	if atk_cd <= 0.0 and _attack_held():
+		_swing()
 	# 特斯拉線圈：連鎖閃電
 	if lv.tesla > 0:
 		cd.tesla -= delta
@@ -536,18 +538,58 @@ func _weapons(delta: float) -> void:
 					break
 
 
-func _slash(ang: float, r: float, dmg: float) -> void:
-	slashes.append({"ang": ang, "r": r, "age": 0.0})
+func _attack_held() -> bool:
+	return auto or _touch_atk != -99 or Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_Z) \
+		or Input.is_joy_button_pressed(0, JOY_BUTTON_X)
+
+
+## 手動連段的一下：斬 → 斬 → 迴旋斬（範圍大、傷害高、有停頓）。
+func _swing() -> void:
+	var L: int = lv.blade - 1
+	var r: float = BLADE.r[L]
+	var dmg: float = BLADE.dmg[L]
+	var speed: float = float(BLADE.cd[L]) / 0.85 * _mult_cd()
+	var tgt := _nearest(pos, r + 140.0)
+	var ang := 0.0 if face > 0.0 else PI
+	var mv := _move_input()
+	if tgt:
+		ang = (tgt.pos - pos).angle()
+	elif mv.length() > 0.2:
+		ang = mv.angle()
+	face = 1.0 if cos(ang) >= 0.0 else -1.0
+	var fwd := Vector2.from_angle(ang)
+	if atk_step < 2:
+		pos += fwd * 16.0
+		_slash(ang + (0.25 if atk_step == 0 else -0.25), r, dmg * 0.55)
+		if int(BLADE.back[L]) == 1:
+			_slash(ang + PI, r, dmg * 0.55)
+		atk_cd = 0.24 * speed
+		Sfx.play("jump", 1.5 + 0.2 * atk_step, -9.0)
+		atk_step += 1
+	else:
+		pos += fwd * 30.0
+		_slash(ang, r * 1.3, dmg * 1.6, true)
+		atk_cd = 0.42 * speed
+		_stop = maxf(_stop, 0.07)
+		_shake = maxf(_shake, 9.0)
+		Sfx.play("zap_heavy", 1.0, -4.0)
+		atk_step = 0
+	atk_chain_t = 0.65
+	atk_anim = 0.22
+
+
+func _slash(ang: float, r: float, dmg: float, full: bool = false) -> void:
+	slashes.append({"ang": ang, "r": r, "age": 0.0, "full": full})
 	var c := pos + Vector2(0, -40)
 	var dir := Vector2.from_angle(ang)
 	var n_hit := 0
 	for m in mobs.duplicate():
 		var rel: Vector2 = m.pos + Vector2(0, -m.r) - c
-		if rel.length() < r + m.r and (rel.length() < 40.0 or rel.normalized().dot(dir) > 0.25):
-			_hit(m, dmg, c, 520.0)
+		if rel.length() < r + m.r and (full or rel.length() < 40.0 or rel.normalized().dot(dir) > 0.25):
+			_hit(m, dmg, c, 560.0 if full else 200.0)
 			n_hit += 1
 	if n_hit > 0:
-		_stop = maxf(_stop, 0.03 + 0.008 * mini(n_hit, 5))
+		_stop = maxf(_stop, 0.012 + 0.004 * mini(n_hit, 5))
 		_shake = maxf(_shake, 3.0 + mini(n_hit, 6))
 
 
@@ -682,6 +724,7 @@ func _level_up() -> void:
 		return
 	state = "levelup"
 	_stick_id = -99
+	_touch_atk = -99
 	_stick_vec = Vector2.ZERO
 	Sfx.play("go", 1.0, -4.0, 0.0)
 	var box := _open_overlay(I18n.t("LEVEL UP!  Pick one"))
@@ -860,12 +903,16 @@ func _emp() -> void:
 	Sfx.play("crackle", 0.7, -2.0)
 
 
+func _atk_rect() -> Rect2:
+	return Rect2(size.x - 190, size.y - 200, 150, 150)
+
+
 func _emp_rect() -> Rect2:
-	return Rect2(size.x - 170, size.y - 340, 130, 130)
+	return Rect2(size.x - 330, size.y - 160, 120, 120)
 
 
 func _dash_rect() -> Rect2:
-	return Rect2(size.x - 170, size.y - 190, 130, 130)
+	return Rect2(size.x - 170, size.y - 340, 120, 120)
 
 
 func _draw() -> void:
@@ -935,6 +982,9 @@ func _draw() -> void:
 		var c2 := pos + Vector2(0, -40) - cam
 		var a0: float = s.ang - 1.15 + k2 * 0.5
 		var a1: float = s.ang + 1.15 * minf(1.0, k2 * 3.0)
+		if s.full:
+			a0 = s.ang + k2 * 2.0
+			a1 = s.ang + TAU * minf(1.0, k2 * 3.0)
 		var r: float = s.r * (0.75 + 0.25 * k2)
 		draw_arc(c2, r * 0.72, a0, a1, 24, Color("#7de8ff", 0.5 * (1.0 - k2)), r * 0.56, true)
 		draw_arc(c2, r * 0.9, a0, a1, 24, Color("#c8f6ff", 0.8 * (1.0 - k2)), r * 0.2, true)
@@ -996,6 +1046,8 @@ func _draw_hero(cam: Vector2) -> void:
 		idx = clips.run[int(run_dist / 15.5) % 9]
 	else:
 		idx = clips.idle[int(time * 9.0) % clips.idle.size()]
+	if atk_anim > 0.0:
+		idx = clips.slash[clampi(int((1.0 - atk_anim / 0.22) * 8.0) + 1, 0, clips.slash.size() - 1)]
 	if inv > 0.35 and _hurt_flash > 0.5:
 		idx = clips.hurt[0]
 	var mod := Color.WHITE
@@ -1036,7 +1088,7 @@ func _draw_hud(font: Font) -> void:
 	var dk := clampf(1.0 - dash_cd / 1.4, 0.0, 1.0)
 	draw_rect(Rect2(230, 68, 120, 8), Color("#0b1530", 0.9))
 	draw_rect(Rect2(230, 68, 120 * dk, 8), Color("#7de8ff") if dk >= 1.0 else Color("#3d6f8c"))
-	CardArt.text(self, Vector2(230, 96), I18n.t("Dash: Space"), 13, Color("#9fc4dc"))
+	CardArt.text(self, Vector2(230, 96), I18n.t("J attack · Space dash"), 13, Color("#9fc4dc"))
 	# 計時
 	CardArt.text(self, Vector2(size.x / 2.0 - 100, 72), _clock(maxf(0.0, RUN_TIME - time)), 38, Color.WHITE if time < RUN_TIME - 30.0 else Color("#ffd23f"), 200, HORIZONTAL_ALIGNMENT_CENTER)
 	# 擊殺數
@@ -1087,11 +1139,15 @@ func _draw_hud(font: Font) -> void:
 		draw_circle(dr.get_center(), 60.0, Color("#0b1530", 0.6))
 		draw_arc(dr.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * dk, 32, Color("#7de8ff"), 5.0, true)
 		draw_texture_rect_region(atlas, Rect2(dr.get_center() - Vector2(30, 30), Vector2(60, 60)), SwarmFrames.R.i_speed)
+		var ar := _atk_rect()
+		draw_circle(ar.get_center(), 72.0, Color("#0b1530", 0.65))
+		draw_arc(ar.get_center(), 72.0, 0, TAU, 40, Color("#7de8ff"), 4.0, true)
+		draw_texture_rect_region(atlas, Rect2(ar.get_center() - Vector2(40, 40), Vector2(80, 80)), SwarmFrames.R.i_blade)
 		var er := _emp_rect()
 		draw_circle(er.get_center(), 60.0, Color("#0b1530", 0.6))
 		draw_arc(er.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * burst, 32, Color("#7de8ff"), 5.0, true)
 		CardArt.text(self, er.get_center() + Vector2(-60, 9), "EMP", 26, Color.WHITE if burst >= 1.0 else Color("#6f8fa8"), 120, HORIZONTAL_ALIGNMENT_CENTER)
 	elif time < 12.0:
-		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Move: WASD / Arrows / drag   ·   E: EMP when charged"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Move: WASD   ·   Hold J: sword combo   ·   Space: dash   ·   E: EMP"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if _banner_t > 0.0:
 		CardArt.text(self, Vector2(0, 170), _banner, 40, Color("#ffd23f", clampf(_banner_t, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
