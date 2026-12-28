@@ -19,6 +19,7 @@ var uses := 0
 var _dir := 1.0
 var _y := 0.0
 var _hit := false
+var _hit_list: Array = []   # 這一發已經打到的人
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
 static var stats := {}      # 平衡模擬用：{side: {use, hit}}，side = "P1" / "CPU"
@@ -46,6 +47,7 @@ func activate() -> void:
 	state = "warn"
 	t = WARN
 	_hit = false
+	_hit_list.clear()
 	# 發動演出
 	arena.hitstop(FREEZE)
 	arena.punch(0.14, f.position + Vector2(0, -50))
@@ -108,11 +110,14 @@ func _physics_process(delta: float) -> void:
 				Sfx.play("zap_heavy", 0.7, 2.0, 0.0)
 				Sfx.play("hit_heavy", 0.6, 0.0, 0.0)
 		"active":
-			var o := f.opponent
-			if not _hit and o and not o.ko and o.hurtbox().intersects(beam_rect()):
-				_hit = true
-				_stat("hit")
-				o.take_hit({"damage": DMG, "emitter": "super", "tags": {"crush": true}}, _dir)
+			for o: Fighter in f.foes():      # 光束貫穿：路徑上的敵人全中，每人一次
+				if o in _hit_list or not o.hurtbox().intersects(beam_rect()):
+					continue
+				_hit_list.append(o)
+				if not _hit:
+					_hit = true
+					_stat("hit")
+				o.take_hit({"damage": DMG, "emitter": "super", "tags": {"crush": true}}, _dir, f)
 			if t <= 0.0:
 				state = "idle"
 

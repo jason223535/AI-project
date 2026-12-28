@@ -11,6 +11,7 @@ signal finished(winner: int)        # 0 = P1, 1 = P2, -1 = 平手
 signal menu_pressed
 signal retry_pressed
 signal workshop_pressed
+signal run_next                     # 遠征：房間清完，進獎勵畫面
 
 const W := 1280.0
 const H := 720.0
@@ -44,6 +45,14 @@ var _clutch_t := 0.0
 var _punch := 0.0           # 鏡頭衝擊：額外推近比例（重擊、必殺），快速回彈
 var _punch_focus := Vector2(W / 2.0, H / 2.0)
 var _backdrop: Node2D
+# ---- 遠征模式（cfg.waves）：一對多、一波一波出怪 ----
+const KILL_HEAL := 5.0     # 擊倒小怪回血
+const MAX_AGGRO := 2        # 同時能進攻的小怪數
+var waves: Array = []       # [[敵人定義, ...], ...]
+var wave_i := 0
+var kills := 0
+var _aggro_t := 0.0
+var _run_label: Label
 var stage3d: Stage3D        # 2.5D 原型：3D 背景/地板/平台（null = 純 2D）
 
 # HUD
@@ -93,33 +102,19 @@ func _ready() -> void:
 	_build_world()
 	effects = Effects.new()
 	add_child(effects)
-	var spawns := [Vector2(260, FLOOR_Y), Vector2(1020, FLOOR_Y)]
-	for i in 2:
-		var p: Dictionary = cfg["p1" if i == 0 else "p2"]
-		var f := Fighter.new()
-		f.setup(p.name, p.tag, p.color, p.weapons, p.controller, 1 if i == 0 else -1, float(p.get("hp_mult", 1.0)))
-		f.position = spawns[i]
-		f.arena = self
-		f.knocked_out.connect(_on_ko)
-		if p.controller is HumanController:
-			f.joy_device = i if cfg.get("mode") == "2p" else 0
-		add_child(f)
-		fighters.append(f)
-	fighters[0].opponent = fighters[1]
-	fighters[1].opponent = fighters[0]
-	# 過載必殺（雙方都有）
-	for f in fighters:
-		var od := Overdrive.new()
-		od.setup(f, self)
-		add_child(od)
-		f.overdrive = od
-	var special: String = cfg.p2.get("special", "")
-	if BossMove.MOVES.has(special):
-		var bm := BossMove.new()
-		bm.setup(fighters[1], special, self, int(cfg.get("seed", -1)))
-		bm.z_index = 5
-		add_child(bm)
-		fighters[1].boss_move = bm
+	waves = cfg.get("waves", [])
+	if cfg.has("seed"):
+		_rng.seed = int(cfg.seed)
+	var p1 := _add_fighter(cfg.p1, Vector2(260, FLOOR_Y), 1, 0)
+	if cfg.p1.controller is HumanController:
+		p1.joy_device = 0
+	if waves.is_empty():
+		var p2 := _add_fighter(cfg.p2, Vector2(1020, FLOOR_Y), -1, 1)
+		if cfg.p2.controller is HumanController:
+			p2.joy_device = 1 if cfg.get("mode") == "2p" else 0
+		p1.opponent = p2
+	else:
+		_spawn_wave(true)
 	if cfg.get("tutorial", false):
 		fighters[0].min_hp = 1.0                    # 玩家不會被打倒
 		fighters[1].min_hp = fighters[1].max_hp     # 假人在最後一步前打不倒（也不掉血）
@@ -130,11 +125,101 @@ func _ready() -> void:
 		_countdown()
 
 
+## 建立一個角色。p：{name, tag, color, weapons, controller, hp_mult, special, mob, hp, max_hp, mods}
+func _add_fighter(p: Dictionary, pos: Vector2, face: int, team: int) -> Fighter:
+	var f := Fighter.new()
+	f.setup(p.name, p.tag, p.color, p.weapons, p.controller, face, float(p.get("hp_mult", 1.0)))
+	f.team = team
+	f.mob = p.get("mob", false)
+	f.out_mult = float(p.get("dmg", 1.0))
+	if p.has("max_hp"):
+		f.max_hp = float(p.max_hp)
+	f.hp = minf(f.max_hp, float(p.get("hp", f.max_hp)))
+	var mods: Dictionary = p.get("mods", {})
+	f.regen_mult = float(mods.get("regen", 1.0))
+	f.melee_mult = float(mods.get("melee", 1.0))
+	f.charge_mult = float(mods.get("charge", 1.0))
+	f.position = pos
+	f.arena = self
+	f.knocked_out.connect(_on_ko)
+	add_child(f)
+	fighters.append(f)
+	if team == 1 and not fighters.is_empty():
+		f.opponent = fighters[0]
+	if not f.mob:           # 過載必殺：小怪沒有
+		var od := Overdrive.new()
+		od.setup(f, self)
+		add_child(od)
+		f.overdrive = od
+	var special: String = p.get("special", "")
+	if BossMove.MOVES.has(special):
+		var bm := BossMove.new()
+		bm.setup(f, special, self, int(cfg.get("seed", -1)))
+		bm.z_index = 5
+		add_child(bm)
+		f.boss_move = bm
+	return f
+
+
+## 還沒倒的敵對陣營。
+func foes_team(team: int) -> Array:
+	var out: Array = []
+	for f in fighters:
+		if f.team != team and not f.ko:
+			out.append(f)
+	return out
+
+
+## 遠征：放出目前這一波。小怪從上方落下，離玩家遠一點。
+func _spawn_wave(first: bool = false) -> void:
+	var defs: Array = waves[wave_i]
+	var px := fighters[0].position.x
+	for i in defs.size():
+		var d: Dictionary = defs[i]
+		var x := 1020.0 - i * 150.0
+		if not first:
+			x = px + (1.0 if (i % 2 == 0) == (px < W / 2.0) else -1.0) * _rng.randf_range(300.0, 520.0)
+			x = clampf(x, 90.0, W - 90.0)
+			if absf(x - px) < 220.0:
+				x = clampf(px + (420.0 if px < W / 2.0 else -420.0), 90.0, W - 90.0)
+		var ctrl := AIController.new(d.ai, int(cfg.seed) * 31 + wave_i * 7 + i if cfg.has("seed") else -1, d.get("style", {}))
+		var f := _add_fighter({"name": d.name, "tag": "CPU", "color": Color(d.color), "weapons": d.weapons, "controller": ctrl,
+			"hp_mult": float(d.get("hp", 1.0)), "special": d.get("special", ""), "mob": d.get("mob", false), "dmg": d.get("dmg", 1.0)},
+			Vector2(x, FLOOR_Y if first else -40.0 - i * 60.0), -1 if x > px else 1, 1)
+		if not first:
+			f.protect = 0.5
+			effects.ring(Vector2(x, FLOOR_Y - 40), Color(d.color), 70.0)
+	_update_targets(0.0)
+
+
+## 遠征：玩家的目標 = 最近的敵人；小怪輪流進攻（最近的 MAX_AGGRO 隻出手，其餘遊走）。
+func _update_targets(delta: float) -> void:
+	var p := fighters[0]
+	var live := foes_team(0)
+	live.sort_custom(func(a: Fighter, b: Fighter): return absf(a.position.x - p.position.x) < absf(b.position.x - p.position.x))
+	p.opponent = live[0] if not live.is_empty() else null
+	_aggro_t -= delta
+	if _aggro_t <= 0.0:
+		_aggro_t = 0.5
+		var n := 0
+		for f: Fighter in live:
+			f.passive = f.mob and n >= MAX_AGGRO
+			if f.mob:
+				n += 1
+
+
+func enemies_left() -> int:
+	var n := foes_team(0).size()
+	for i in range(wave_i + 1, waves.size()):
+		n += (waves[i] as Array).size()
+	return n
+
+
 func _countdown() -> void:
 	locked = true
 	_banner.visible = true
 	var title: String = cfg.get("title", "")
-	for word in ["TITLE", "READY", "3", "2", "1"]:
+	for word in (["TITLE"] if cfg.has("run") else ["TITLE", "READY", "3", "2", "1"]):     # 遠征：節奏快，只顯示房間名
 		if word == "TITLE":
 			if title != "":
 				_banner.text = title
@@ -180,6 +265,8 @@ func _physics_process(delta: float) -> void:
 		frozen = maxf(0.0, frozen - delta)
 		return
 	_clock += delta
+	if not waves.is_empty():
+		_update_targets(delta)
 	for m in movers:
 		var off: Vector2 = m.axis * sin(_clock * TAU / m.period) * m.dist
 		(m.body as AnimatableBody2D).position = m.base + off
@@ -292,6 +379,8 @@ func _update_camera(delta: float) -> void:
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for f in fighters:
+		if f.ko and f.team == 1 and not over:
+			continue          # 遠征：倒下的小怪不拉鏡頭
 		lo = lo.min(f.position + Vector2(0, -120))
 		hi = hi.max(f.position)
 	var want := Vector2(hi.x - lo.x + 620.0, hi.y - lo.y + 420.0)
@@ -379,7 +468,7 @@ func spawn_bolt(from: Fighter, stats: Dictionary, pos: Vector2, v: Vector2) -> v
 func spawn_mine(from: Fighter, stats: Dictionary, pos: Vector2) -> void:
 	var mine_list: Array = []
 	for m in get_tree().get_nodes_in_group("mines"):
-		if m.placer == from and not m.is_queued_for_deletion():
+		if is_instance_valid(m.placer) and m.placer == from and not m.is_queued_for_deletion():
 			mine_list.append(m)
 	while mine_list.size() >= EmitterDB.MAX_MINES:
 		mine_list.pop_front().queue_free()
@@ -393,7 +482,7 @@ func spawn_mine(from: Fighter, stats: Dictionary, pos: Vector2) -> void:
 func mine_ahead(f: Fighter, dir: float) -> bool:
 	for m in get_tree().get_nodes_in_group("mines"):
 		var mine := m as Mine
-		if mine == null or mine.placer == f or not mine.armed():
+		if mine == null or mine.team == f.team or not mine.armed():
 			continue
 		var dx := mine.position.x - f.position.x
 		if signf(dx) == signf(dir) and absf(dx) < float(mine.stats.reach) + 90.0 and absf(mine.position.y - f.position.y) < 60.0:
@@ -405,7 +494,7 @@ func mine_ahead(f: Fighter, dir: float) -> bool:
 func mine_escape(f: Fighter) -> float:
 	for m in get_tree().get_nodes_in_group("mines"):
 		var mine := m as Mine
-		if mine == null or mine.placer == f or not mine.landed:
+		if mine == null or mine.team == f.team or not mine.landed:
 			continue
 		var dx := f.position.x - mine.position.x
 		if absf(dx) < float(mine.stats.reach) + 60.0 and absf(mine.position.y - f.position.y) < 60.0:
@@ -417,7 +506,7 @@ func mine_escape(f: Fighter) -> float:
 func incoming_threat(f: Fighter) -> bool:
 	for b in get_tree().get_nodes_in_group("bolts"):
 		var bolt := b as Bolt
-		if bolt == null or bolt.shooter == f or bolt.is_queued_for_deletion():
+		if bolt == null or bolt.team == f.team or bolt.is_queued_for_deletion():
 			continue
 		var dx := f.position.x - bolt.position.x
 		if signf(dx) == signf(bolt.vel.x) and absf(dx) < 300.0 and absf(bolt.position.y - (f.position.y - 45.0)) < 60.0:
@@ -439,7 +528,7 @@ func _process(delta: float) -> void:
 	if cfg.get("tutorial", false):
 		if not over and not locked:
 			_tutorial_update(delta)
-	elif not over and not locked:
+	elif not over and not locked and waves.is_empty():
 		time_left -= delta
 		if time_left <= 0.0:
 			time_left = 0.0
@@ -467,7 +556,7 @@ func _update_tension(delta: float) -> void:
 		var beat := maxf(exp(-ph * 14.0), exp(-absf(ph - 0.2) * 14.0) * 0.7)
 		target = 0.25 + 0.55 * beat
 	_danger_rect.modulate.a = move_toward(_danger_rect.modulate.a, target, delta * 6.0)
-	if not _clutch and not over and not locked and not cfg.get("tutorial", false):
+	if not _clutch and not over and not locked and not cfg.get("tutorial", false) and waves.is_empty():
 		var both_low := fighters[0].hp < fighters[0].max_hp * 0.35 and fighters[1].hp < fighters[1].max_hp * 0.35
 		if both_low or time_left < 15.0:
 			_clutch = true
@@ -489,11 +578,49 @@ func _update_tension(delta: float) -> void:
 func _on_ko(f: Fighter) -> void:
 	if over:
 		return
+	if not waves.is_empty() and f.team == 1:
+		kills += 1
+		if f.mob and not fighters[0].ko:
+			# 擊倒小怪：回收零件 → 回一點血與能量
+			var p := fighters[0]
+			p.hp = minf(p.max_hp, p.hp + KILL_HEAL)
+			p.energy = minf(Fighter.MAX_ENERGY, p.energy + 1.5)
+			effects.popup(p.position + Vector2(0, -130), "+%d" % int(KILL_HEAL), Color("#7dffb0"), 20)
+		if not foes_team(0).is_empty() or wave_i + 1 < waves.size():
+			# 還有敵人：這隻淡出移除；清空了就叫下一波
+			effects.burst(f.position + Vector2(0, -50), Color(f.color), 18, 300.0)
+			_remove_later(f)
+			if foes_team(0).is_empty():
+				wave_i += 1
+				_next_wave()
+			return
+		effects.burst(f.position + Vector2(0, -50), Color("#fff3a0"), 40, 420.0)
+		effects.ring(f.position + Vector2(0, -50), Color("#fff3a0"), 160.0)
+		flash_screen(Color.WHITE, 0.5)
+		shake(16.0)
+		var last: bool = cfg.get("run", {}).get("last", false)
+		_end(0, I18n.t("RUN CLEAR!") if last else I18n.t("ROOM CLEAR!"))
+		return
 	effects.burst(f.position + Vector2(0, -50), Color("#fff3a0"), 40, 420.0)
 	effects.ring(f.position + Vector2(0, -50), Color("#fff3a0"), 160.0)
 	flash_screen(Color.WHITE, 0.5)
 	shake(16.0)
 	_end(1 - fighters.find(f), "K.O.!")
+
+
+func _remove_later(f: Fighter) -> void:
+	await get_tree().create_timer(0.9, false, true).timeout
+	if not is_instance_valid(f) or over:
+		return
+	fighters.erase(f)
+	f.queue_free()
+
+
+func _next_wave() -> void:
+	await get_tree().create_timer(0.7, false, true).timeout
+	if is_inside_tree() and not over:
+		Sfx.play("beep", 0.8, -6.0, 0.0)
+		_spawn_wave()
 
 
 func _end(w: int, text: String) -> void:
@@ -517,6 +644,9 @@ func _end(w: int, text: String) -> void:
 
 
 func _show_result(w: int) -> void:
+	if cfg.has("run"):
+		_show_run_result(w)
+		return
 	_banner.text = I18n.t("DRAW") if w < 0 else I18n.t("%s WINS") % fighters[w].display_name
 	if cfg.get("tutorial", false):
 		_banner.text = I18n.t("Training complete!")
@@ -531,6 +661,33 @@ func _show_result(w: int) -> void:
 	var opts := [[first, func(): retry_pressed.emit()],
 		[I18n.t("Workshop"), func(): workshop_pressed.emit()], [I18n.t("Menu"), func(): menu_pressed.emit()]]
 	for o in opts:
+		var b := Button.new()
+		b.text = o[0]
+		b.custom_minimum_size = Vector2(320, 64)
+		b.pressed.connect(o[1])
+		_result_box.add_child(b)
+	_result_box.visible = true
+	(_result_box.get_child(0) as Button).grab_focus()
+
+
+## 遠征結算：過關直接進獎勵畫面；倒下或整輪通關才顯示按鈕。
+func _show_run_result(w: int) -> void:
+	var run: Dictionary = cfg.run
+	if w == 0 and not run.get("last", false):
+		run_next.emit()
+		return
+	if w == 0:
+		_banner.text = I18n.t("RUN CLEAR!")
+	else:
+		_banner.text = I18n.t("RUN OVER") + "\n" + I18n.t("Reached room %d/%d") % [int(run.room) + 1, int(run.rooms)]
+	if result_note != "":
+		_banner.text += "\n" + result_note
+	_banner.add_theme_font_size_override("font_size", 46)
+	_banner.offset_top -= 60.0        # 多行文字：往上移，不要蓋到按鈕
+	_banner.offset_bottom -= 60.0
+	for c in _result_box.get_children():
+		c.queue_free()
+	for o in [[I18n.t("New run"), func(): retry_pressed.emit()], [I18n.t("Menu"), func(): menu_pressed.emit()]]:
 		var b := Button.new()
 		b.text = o[0]
 		b.custom_minimum_size = Vector2(320, 64)
@@ -584,6 +741,18 @@ func _build_hud() -> void:
 			_timer = HudBar.HudTimer.new()
 			_timer_label = _timer.label
 			top.add_child(_timer)
+		if i == 1 and (fighters.size() < 2 or fighters[1].mob):
+			# 遠征的小怪房：右邊改顯示房間與剩餘敵人
+			_run_label = Label.new()
+			_run_label.custom_minimum_size = Vector2(0, 122)
+			_run_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_run_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_run_label.add_theme_font_size_override("font_size", 26)
+			_run_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+			_run_label.add_theme_constant_override("outline_size", 6)
+			_run_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			top.add_child(_run_label)
+			continue
 		var hb := HudBar.new()
 		hb.setup(fighters[i], i == 1)
 		top.add_child(hb)
@@ -665,6 +834,11 @@ func _update_hud() -> void:
 		return
 	_timer_label.text = "--" if cfg.get("tutorial", false) else str(ceili(time_left))
 	_timer.urgent = not cfg.get("tutorial", false) and time_left < 10.0 and not over
+	if cfg.has("run"):
+		_timer_label.text = "%d/%d" % [int(cfg.run.room) + 1, int(cfg.run.rooms)]
+		_timer.urgent = false
+	if _run_label:
+		_run_label.text = "%s\n%s" % [cfg.get("title", ""), I18n.t("Enemies left: %d") % enemies_left()]
 
 func _build_touch() -> void:
 	var layer := Node2D.new()

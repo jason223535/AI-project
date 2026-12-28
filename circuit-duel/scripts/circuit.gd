@@ -21,7 +21,7 @@ const DAMAGE_PER_W := 0.25
 const BACKFIRE_K := 0.25      # 反噬 = (I - I_max) · V · K
 
 
-static func analyze(parts: Array, emitter: String = "gun") -> Dictionary:
+static func analyze(parts: Array, emitter: String = "gun", budget: int = BUDGET) -> Dictionary:
 	var em := EmitterDB.get_item(emitter)
 	var v := 0.0
 	var r := R_INTERNAL
@@ -48,8 +48,8 @@ static func analyze(parts: Array, emitter: String = "gun") -> Dictionary:
 		errors.append(I18n.t("No power source"))
 	if parts.size() > MAX_SLOTS:
 		errors.append(I18n.t("Too many parts (max %d)") % MAX_SLOTS)
-	if cost > BUDGET:
-		errors.append(I18n.t("Over budget (%d/%d)") % [cost, BUDGET])
+	if cost > budget:
+		errors.append(I18n.t("Over budget (%d/%d)") % [cost, budget])
 
 	var i := v / r
 	var overload := i > i_max

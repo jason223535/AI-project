@@ -184,6 +184,18 @@ func update(f: Node, delta: float) -> void:
 	if boss_dz.move != 0.0:
 		move_x = boss_dz.move
 	guard = _guard_t > 0.0
+	if me.passive:
+		# 小怪沒輪到進攻：在中距離遊走，不出手（避免玩家被圍毆到不能動）
+		guard = false
+		dash = false
+		special = false
+		if absf(dx) < 210.0 and me.position.x > 90.0 and me.position.x < 1190.0:
+			move_x = -dir
+		elif absf(dx) > 400.0:
+			move_x = dir
+		else:
+			move_x = _plan_move * 0.4
+		return
 	if _melee(me, o, dx, dy, dir):
 		return
 	if _want >= 0 and not guard and _in_range(me, _want, dx, dy) and me.can_fire(_want):
@@ -220,7 +232,7 @@ func _melee(me: Fighter, o: Fighter, dx: float, dy: float, dir: float) -> bool:
 	_atk_cd = lerpf(0.55, 0.2, difficulty)
 	if rng.randf() < 0.3 + difficulty * 0.45:
 		attack = true
-		_string = rng.randf() < 0.3 + difficulty * 0.55
+		_string = not me.mob and rng.randf() < 0.3 + difficulty * 0.55     # 小怪只會單下
 		_launch = rng.randf() < 0.45
 	return attack
 

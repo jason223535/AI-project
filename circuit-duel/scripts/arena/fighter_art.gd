@@ -16,6 +16,8 @@ const MODELS := {
 	"titan":     {"scale": 1.2,  "legs": "heavy",   "torso": "transformer", "head": "horned", "back": "",     "shoulder": "insulator", "core": "bar"},
 	"drone":     {"scale": 1.0,  "legs": "hover",   "torso": "capsule","head": "ring",    "back": "fins",     "shoulder": "",       "core": "bar"},
 	"choke":     {"scale": 1.04, "legs": "stubby",  "torso": "toroid", "head": "wide",    "back": "",         "shoulder": "pads",   "core": "toroid"},
+	"grunt":     {"scale": 0.9,  "legs": "stubby",  "torso": "apron",  "head": "mask",    "back": "",         "shoulder": "",       "core": "bar"},
+	"scrap":     {"scale": 0.8,  "legs": "hover",   "torso": "capsule","head": "cyclops", "back": "",         "shoulder": "",       "core": "bar"},
 	"mainframe": {"scale": 1.2,  "legs": "heavy",   "torso": "rack",   "head": "monitor", "back": "cables",   "shoulder": "block",  "core": "leds"},
 }
 
@@ -23,6 +25,7 @@ const BY_NAME := {
 	"Volt": "volt", "Ampere": "ampere", "Training Bot": "dummy", "Spark Bot": "spark", "Coil Knight": "knight",
 	"Relay Warden": "warden", "Arc Welder": "welder", "Line Sniper": "sniper", "Overvolt Titan": "titan",
 	"Ripple Drone": "drone", "Choke Mk.II": "choke", "Mainframe": "mainframe",
+	"Solder Grunt": "grunt", "Scrap Drone": "scrap",
 }
 
 const COPPER := Color("#d9893f")

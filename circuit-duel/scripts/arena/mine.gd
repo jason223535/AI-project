@@ -4,6 +4,8 @@ extends Node2D
 ## 每人最多 EmitterDB.MAX_MINES 顆，超過時最舊的消失；存在 MINE_LIFE 秒。
 
 var placer: Fighter
+var team := 0
+var led := Color.WHITE
 var stats: Dictionary = {}
 var t := 0.0
 var vel := Vector2.ZERO
@@ -12,6 +14,8 @@ var landed := false
 
 func setup(from: Fighter, s: Dictionary, pos: Vector2, v: Vector2) -> void:
 	placer = from
+	team = from.team
+	led = from.color
 	stats = s
 	position = pos
 	vel = v
@@ -31,12 +35,13 @@ func _physics_process(delta: float) -> void:
 	if t > EmitterDB.MINE_LIFE:
 		queue_free()
 		return
-	var target: Fighter = placer.opponent if placer else null
 	# 地面陷阱：對手的「腳」在水平 reach 內、且離地不到 20 px 才觸發 → 跳過去可以躲
-	if armed() and target and not target.ko:
-		var d := target.position - position
-		if absf(d.x) <= float(stats.reach) and d.y > -20.0 and d.y < 12.0:
-			detonate(target)
+	if armed() and arena and arena.has_method("foes_team"):
+		for target: Fighter in arena.foes_team(team):
+			var d := target.position - position
+			if absf(d.x) <= float(stats.reach) and d.y > -20.0 and d.y < 12.0:
+				detonate(target)
+				break
 	queue_redraw()
 
 
@@ -82,7 +87,7 @@ func _ray(space: PhysicsDirectSpaceState2D, par: Node2D, a: Vector2, b: Vector2)
 
 func detonate(target: Fighter) -> void:
 	var dir := signf(target.position.x - position.x)
-	target.take_hit(stats, dir if dir != 0.0 else 1.0)
+	target.take_hit(stats, dir if dir != 0.0 else 1.0, placer if is_instance_valid(placer) else null)
 	var arena := get_parent()
 	if arena and arena.has_method("shake"):
 		arena.effects.burst(position, Color("#ff9f43"), 22, 360.0)
@@ -100,5 +105,4 @@ func _draw() -> void:
 	draw_rect(Rect2(-14, -8, 28, 8), Color("#3d4676", fade))
 	draw_circle(Vector2(0, -8), 9, Color(col, fade))
 	var blink := armed() and int(t * (8.0 if t > EmitterDB.MINE_LIFE - 2.0 else 3.0)) % 2 == 0
-	var led: Color = placer.color if placer else Color.WHITE
 	draw_circle(Vector2(0, -10), 3.5, led if blink else Color("#26305a"))

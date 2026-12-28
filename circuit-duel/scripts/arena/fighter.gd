@@ -101,6 +101,13 @@ var _atk_buf := 0.0             # 攻擊輸入緩衝：停頓中或上一段揮�
 var _dash_buf := 0.0
 var _spark_t := 0.0             # 殘血冒火花計時
 var model: Dictionary = FighterArt.MODELS.volt   # 外型（依名字）
+var team := 0                   # 陣營：0 = 玩家方，1 = 敵方（遠征模式可有多個敵人）
+var mob := false                # 小怪：頭上顯示小血條、不放整套連段
+var passive := false            # 小怪沒輪到進攻：保持距離不出手（由 Arena 分配）
+var out_mult := 1.0              # 打出去的傷害倍率（小怪打人比較不痛）
+var regen_mult := 1.0           # 遠征強化：能量回復倍率
+var melee_mult := 1.0           # 遠征強化：連段傷害倍率
+var charge_mult := 1.0          # 遠征強化：必殺累積倍率
 var sprite := false              # true = 用手繪動畫圖（SpriteArt）
 const VIS := 1.12               # 視覺放大倍率（只影響繪圖）
 const TRAIL_LIFE := 0.18
@@ -125,7 +132,7 @@ func setup(fname: String, ftag: String, col: Color, weapon_defs: Array, ctrl: Fi
 	weapons.clear()
 	for w in weapon_defs:
 		weapons.append({"name": w.get("name", "Weapon"), "parts": w.get("parts", []),
-			"stats": Circuit.analyze(w.get("parts", []), w.get("emitter", "gun"))})
+			"stats": Circuit.analyze(w.get("parts", []), w.get("emitter", "gun"), int(w.get("budget", Circuit.BUDGET)))})
 	if not weapons.is_empty():
 		held = weapons[0].stats.emitter
 
@@ -144,6 +151,13 @@ func _ready() -> void:
 	floor_snap_length = 6.0
 	if sprite:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## 目前打得到的敵人（還沒倒的敵對陣營）。一般對戰就是那一個對手。
+func foes() -> Array:
+	if arena and arena.has_method("foes_team"):
+		return arena.foes_team(team)
+	return [opponent] if opponent and not opponent.ko else []
 
 
 func hurtbox() -> Rect2:
@@ -255,7 +269,7 @@ func _physics_process(delta: float) -> void:
 	if guarding:
 		energy = maxf(0.0, energy - GUARD_DRAIN * delta)
 	else:
-		energy = minf(MAX_ENERGY, energy + REGEN * delta)
+		energy = minf(MAX_ENERGY, energy + REGEN * regen_mult * delta)
 
 	# 水平移動
 	var on_floor := is_on_floor()
@@ -490,9 +504,10 @@ func _melee(s: Dictionary) -> void:
 	arena.effects.swing(position + Vector2(0, -60), facing, reach, Color(EmitterDB.get_item("baton").color))
 	if dazzle > 0.0 and _rng.randf() < DAZZLE_FIZZLE:
 		return
-	if opponent and not opponent.ko and box.intersects(opponent.hurtbox()):
-		opponent.take_hit(s, float(facing))
-		arena.effects.burst_dir(opponent.position + Vector2(-facing * 14, -55), Color("#fff3a0"), 12, 320.0, float(facing))
+	for o: Fighter in foes():
+		if box.intersects(o.hurtbox()):
+			o.take_hit(s, float(facing), self)
+			arena.effects.burst_dir(o.position + Vector2(-facing * 14, -55), Color("#fff3a0"), 12, 320.0, float(facing))
 
 
 ## 特斯拉線圈：以自己為中心的圓形範圍，穿過平台。
@@ -506,16 +521,17 @@ func _tesla(s: Dictionary) -> void:
 		arena.effects.zap(center, center + Vector2.from_angle(a) * s.reach * _rng.randf_range(0.5, 0.9), col)
 	if dazzle > 0.0 and _rng.randf() < DAZZLE_FIZZLE:
 		return
-	if opponent and not opponent.ko:
-		var oc := opponent.position + Vector2(0, -48)
+	for o: Fighter in foes():
+		var oc := o.position + Vector2(0, -48)
 		if center.distance_to(oc) <= s.reach:
 			arena.effects.zap(center, oc, Color.WHITE)
 			var d := signf(oc.x - center.x)
-			opponent.take_hit(s, d if d != 0.0 else float(facing))
+			o.take_hit(s, d if d != 0.0 else float(facing), self)
 
 
 ## 被電弧擊中。
-func take_hit(stats: Dictionary, dir: float) -> void:
+## from = 攻擊者（連段與必殺量表算在他身上）；不給就當作是目前的對手。
+func take_hit(stats: Dictionary, dir: float, from: Fighter = null) -> void:
 	if ko or dodges():
 		return
 	_count(stats.get("emitter", "gun"), "hit")
@@ -524,7 +540,11 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 	if guarded:
 		dmg *= 1.0 - (0.25 if stats.tags.has("crush") else GUARD_REDUCTION)
 	# 連段：對手還在硬直中、或上一擊後 COMBO_WINDOW 內再命中 → 連段 +1，每段 +5% 傷害（最多 +25%）
-	var atk := opponent
+	var atk: Fighter = from if from else opponent
+	if atk and not is_instance_valid(atk):
+		atk = null
+	if from and atk:
+		dmg *= atk.out_mult
 	if atk:
 		if guarded:
 			atk.combo = 0
@@ -538,8 +558,8 @@ func take_hit(stats: Dictionary, dir: float) -> void:
 				atk.combo_show_t = 1.4
 		# 必殺量表：打人多一點、被打少一點（落後方也有翻盤機會）；必殺本身不回量
 		if stats.get("emitter", "") != "super":
-			atk.charge = minf(CHARGE_MAX, atk.charge + dmg * (0.4 if guarded else 0.85))
-			charge = minf(CHARGE_MAX, charge + dmg * (0.3 if guarded else 0.6) * MAX_HP / max_hp)
+			atk.charge = minf(CHARGE_MAX, atk.charge + dmg * (0.4 if guarded else 0.85) * atk.charge_mult)
+			charge = minf(CHARGE_MAX, charge + dmg * (0.3 if guarded else 0.6) * MAX_HP / max_hp * charge_mult)
 	hp -= dmg
 	flash = 0.12
 	var heavy: bool = dmg >= 22.0 or stats.get("big", false)
@@ -742,7 +762,12 @@ func _draw() -> void:
 			Neon.orb(self, Vector2(0, -92 + bob) + Vector2(cos(a) * 20, -22 + sin(a) * 5), 2.5, Color("#ffe066"), 0.8)
 
 	draw_set_transform(Vector2.ZERO, 0.0)
-	if not ko:
+	if mob and not ko:
+		# 小怪：頭上的小血條
+		var by := -112.0 * float(model.scale)
+		draw_rect(Rect2(-23, by - 1, 46, 7), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(-22, by, 44.0 * clampf(hp / max_hp, 0.0, 1.0), 5), color.lerp(Color.WHITE, 0.2))
+	elif not ko:
 		var font := ThemeDB.fallback_font
 		var w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string_outline(font, Vector2(-w / 2.0, (-142.0 if sprite else -128.0) * float(model.scale) - (14.0 if float(model.scale) > 1.1 else 0.0)), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))

@@ -79,6 +79,9 @@ var view_25d := true        # 場景：2.5D（原型，目前只有 PCB 實驗�
 var low_fx := false          # 畫質：低（關掉外層光暈與殘影，給效能較弱的裝置）
 var howto_seen := false     # 看過新手教學（主選單不再高亮）
 var tutorial_done := false  # 完成過訓練場
+var run: Run                # 進行中的遠征（只存在記憶體；關掉遊戲就結束）
+var run_best := 0          # 遠征最佳紀錄：清過幾個房間
+var run_clears := 0        # 遠征通關次數
 var unlock_all := false   # 測試開關：暫時解鎖全部關卡/元件，不改 cleared
 
 
@@ -161,7 +164,7 @@ func save_game() -> void:
 		return
 	f.store_string(JSON.stringify({"version": 1, "weapons": weapons,
 		"stage": stage, "cleared": cleared, "sound": sound_on, "music": music_on, "low_fx": low_fx, "view_25d": view_25d, "lang": I18n.lang, "test_unlock_all": unlock_all,
-		"howto_seen": howto_seen, "tutorial_done": tutorial_done}, "\t"))
+		"howto_seen": howto_seen, "tutorial_done": tutorial_done, "run_best": run_best, "run_clears": run_clears}, "\t"))
 
 
 func load_game() -> void:
@@ -183,6 +186,8 @@ func load_game() -> void:
 	low_fx = bool(data.get("low_fx", false))
 	view_25d = bool(data.get("view_25d", true))
 	unlock_all = bool(data.get("test_unlock_all", false))
+	run_best = int(data.get("run_best", 0))
+	run_clears = int(data.get("run_clears", 0))
 	howto_seen = bool(data.get("howto_seen", false))
 	tutorial_done = bool(data.get("tutorial_done", false))
 	var lang := str(data.get("lang", I18n.lang))

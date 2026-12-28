@@ -4,7 +4,7 @@ extends Node2D
 ## 外觀：顏色依武器特性，大小依傷害，鋸齒閃電尾巴每幀重抖。
 
 var shooter: Fighter
-var target: Fighter
+var team := 0            # 發射者的陣營：打得到另一個陣營的所有人
 var stats: Dictionary = {}
 var vel := Vector2.ZERO
 var col := Color("#7dfcff")
@@ -15,7 +15,7 @@ var _rng := RandomNumberGenerator.new()
 
 func setup(from: Fighter, s: Dictionary, pos: Vector2, v: Vector2) -> void:
 	shooter = from
-	target = from.opponent
+	team = from.team
 	stats = s
 	position = pos
 	vel = v
@@ -52,13 +52,13 @@ func _physics_process(delta: float) -> void:
 	var n := maxi(1, ceili(step.length() / 8.0))
 	for i in n:
 		position += step / n
-		if target and not target.ko and target.hurtbox().grow(radius * 0.6).has_point(position):
+		for target: Fighter in (arena_node.foes_team(team) if arena_node and arena_node.has_method("foes_team") else []):
+			if not target.hurtbox().grow(radius * 0.6).has_point(position):
+				continue
 			if target.dodges():
 				continue   # 衝刺無敵：電弧穿過去
-			target.take_hit(stats, signf(vel.x))
-			var arena := get_parent()
-			if arena and arena.has_method("spawn_bolt"):
-				arena.effects.burst(position, col, 14, 280.0)
+			target.take_hit(stats, signf(vel.x), shooter if is_instance_valid(shooter) else null)
+			arena_node.effects.burst(position, col, 14, 280.0)
 			queue_free()
 			return
 	life -= delta

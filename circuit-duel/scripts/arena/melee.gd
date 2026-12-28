@@ -145,8 +145,11 @@ func hit_rect() -> Rect2:
 
 
 func _try_hit(m: Dictionary) -> void:
-	var o := f.opponent
-	if o == null or o.ko or not hit_rect().intersects(o.hurtbox()):
+	var targets: Array = []
+	for o: Fighter in f.foes():
+		if hit_rect().intersects(o.hurtbox()):
+			targets.append(o)
+	if targets.is_empty():
 		return
 	if f.dazzle > 0.0:
 		if _tried:
@@ -154,20 +157,22 @@ func _try_hit(m: Dictionary) -> void:
 		_tried = true
 		if f._rng.randf() < Fighter.DAZZLE_FIZZLE:
 			return
-	if o.dodges():
-		return
-	hit = true
-	landed += 1
-	_stat(id, "hit")
 	var tags := {"crush": true} if m.get("crush", false) else {}
-	var was_guard := o.guarding
-	o.take_hit({"damage": m.dmg, "emitter": "melee", "tags": tags, "kb": m.kb, "stun": m.stun,
-		"down": m.get("down", false), "big": m.get("big", false)}, float(f.facing))
-	if was_guard:
-		f.velocity.x = -f.facing * 240.0     # 被擋住：自己被彈開
-	else:
-		f.energy = minf(Fighter.MAX_ENERGY, f.energy + EN_GAIN)
-	if m.has("float"):
+	for o: Fighter in targets:      # 範圍內的敵人全部打到
+		if o.dodges():
+			continue
+		if not hit:
+			hit = true
+			landed += 1
+			_stat(id, "hit")
+		var was_guard := o.guarding
+		o.take_hit({"damage": m.dmg * f.melee_mult, "emitter": "melee", "tags": tags, "kb": m.kb, "stun": m.stun,
+			"down": m.get("down", false), "big": m.get("big", false)}, float(f.facing), f)
+		if was_guard:
+			f.velocity.x = -f.facing * 240.0     # 被擋住：自己被彈開
+		else:
+			f.energy = minf(Fighter.MAX_ENERGY, f.energy + EN_GAIN)
+	if hit and m.has("float"):
 		f.velocity.y = float(m.float)
 
 

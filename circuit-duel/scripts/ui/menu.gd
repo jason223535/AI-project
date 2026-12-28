@@ -6,6 +6,7 @@ signal start_versus
 signal open_workshop
 signal open_stages
 signal open_howto
+signal start_run
 
 
 func _ready() -> void:
@@ -13,13 +14,13 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 6)
 	vb.custom_minimum_size = Vector2(420, 0)
 	center.add_child(vb)
 
 	var title := Label.new()
 	title.text = "CIRCUIT DUEL"
-	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_font_size_override("font_size", 50)
 	title.add_theme_color_override("font_color", Color("#ffd23f"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
@@ -52,6 +53,14 @@ func _ready() -> void:
 		var hh := hl.duplicate()
 		hh.bg_color = Color("#ffe27a")
 		howto.add_theme_stylebox_override("hover", hh)
+	# 遠征（Roguelite 原型）：放最上面
+	var run_text := I18n.t("Circuit Run (new)")
+	if Game.run and not Game.run.over and Game.run.started:
+		run_text = I18n.t("Continue run - room %d/%d") % [Game.run.room + 1, Run.ROOMS]
+	elif Game.run_best > 0:
+		run_text += "   " + I18n.t("best %d/%d") % [Game.run_best, Run.ROOMS]
+	var rb := _button(vb, run_text, func(): start_run.emit())
+	rb.add_theme_color_override("font_color", Color("#7dffb0"))
 	_button(vb, I18n.t("Fight: %s") % enemy.name, func(): start_battle.emit())
 	_button(vb, I18n.t("Local 2P Versus"), func(): start_versus.emit())
 	_button(vb, I18n.t("Workshop"), func(): open_workshop.emit())
@@ -79,7 +88,7 @@ func _ready() -> void:
 func _button(parent: Control, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 58)
+	b.custom_minimum_size = Vector2(0, 48)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b

@@ -5,6 +5,7 @@ const MenuScreen := preload("res://scripts/ui/menu.gd")
 const WorkshopScreen := preload("res://scripts/ui/workshop.gd")
 const StageSelectScreen := preload("res://scripts/ui/stage_select.gd")
 const HowToScreen := preload("res://scripts/ui/howto.gd")
+const RunRewardScreen := preload("res://scripts/ui/run_reward.gd")
 
 ## 訓練場的假人與它的練習武器（弱槍）
 const TRAINING_BOT := {"name": "Training Bot", "ai": 0.0, "color": "#8a93b8", "arena": "lab", "hp": 0.6,
@@ -39,6 +40,11 @@ func show_menu() -> void:
 	m.open_workshop.connect(show_workshop)
 	m.open_stages.connect(show_stage_select)
 	m.open_howto.connect(show_howto)
+	m.start_run.connect(func():
+		if Game.run == null or Game.run.over or not Game.run.started:
+			start_run()
+		else:
+			show_run_room())
 	_swap(m)
 
 
@@ -68,6 +74,53 @@ func show_workshop() -> void:
 	var w := WorkshopScreen.new()
 	w.back.connect(show_menu)
 	_swap(w)
+
+
+# ---------- 遠征（Roguelite 原型） ----------
+
+func start_run() -> void:
+	Game.run = Run.new()
+	show_run_reward()       # 出發前先選一個起始獎勵
+
+
+func show_run_room(force_touch: bool = false) -> void:
+	var r: Run = Game.run
+	var room := r.current_room()
+	var touch := DisplayServer.is_touchscreen_available() or force_touch
+	Sfx.play_music("boss" if room.boss else "battle")
+	var a := Arena.new()
+	a.setup({"mode": "run", "touch": touch, "arena": "lab", "waves": room.waves,
+		"run": {"room": r.room, "rooms": Run.ROOMS, "last": r.is_last()},
+		"title": "%s - %s" % [I18n.t("Room %d/%d") % [r.room + 1, Run.ROOMS], I18n.t(room.title)],
+		"hint": I18n.t("Move A/D or Arrows · Jump W / Up / Space (double jump) · Drop S / Down · Combo U (S+U launch) · Fire J, K · Guard L · Dash Shift / O · Super I · Esc menu"),
+		"p1": {"name": "Volt", "tag": "P1", "color": Color("#4ecdc4"), "weapons": r.weapons,
+			"controller": HumanController.new(["p1", "p2"] as Array[String]),
+			"hp": r.hp, "max_hp": r.max_hp, "mods": r.mods}})
+	a.finished.connect(func(w: int):
+		if w == 0:
+			var cleared := r.room + 1
+			if r.room_cleared(a.fighters[0].hp):
+				Game.run_clears += 1
+				a.result_note = I18n.t("Upgrades: ") + ", ".join(r.taken.map(func(n): return I18n.t(n)))
+			Game.run_best = maxi(Game.run_best, cleared)
+		else:
+			r.failed()
+		Game.save_game())
+	a.run_next.connect(show_run_reward)
+	a.retry_pressed.connect(start_run)
+	a.menu_pressed.connect(show_menu)
+	_swap(a)
+
+
+func show_run_reward() -> void:
+	Sfx.play_music("menu")
+	var s := RunRewardScreen.new()
+	s.run = Game.run
+	s.picked.connect(show_run_room)
+	s.quit_run.connect(func():
+		Game.run.failed()
+		show_menu())
+	_swap(s)
 
 
 ## mode: "cpu" = 玩家 vs AI（關卡）、"2p" = 同機雙人、"demo" = AI vs AI（展示/截圖）、"training" = 訓練場
