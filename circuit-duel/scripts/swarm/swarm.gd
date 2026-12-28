@@ -44,6 +44,21 @@ const UPGRADES := {
 	"repair": {"name": "Repair Kit", "icon": "i_repair", "desc": ["Heal 40 HP right now."]},
 }
 const MAX_LV := 5
+
+## 主動技（冷卻制）
+const SKILLS := {
+	"k": {"name": "Lightning Dash", "key": "K", "cd": 4.0, "icon": "i_speed"},
+	"l": {"name": "Thunder Drop", "key": "L", "cd": 8.0, "icon": "i_tesla"},
+}
+## 永久強化：用每場賺到的晶片買，跨場保留
+const META := {
+	"hp": {"name": "Reinforced Frame", "desc": "+15 max HP", "icon": "i_hp"},
+	"dmg": {"name": "Sharper Edge", "desc": "+8% damage", "icon": "i_power"},
+	"spd": {"name": "Light Chassis", "desc": "+4% move speed", "icon": "i_speed"},
+	"mag": {"name": "Wide Pickup", "desc": "+15% pickup range", "icon": "i_magnet"},
+	"cdr": {"name": "Fast Capacitors", "desc": "Skills recharge 8% faster", "icon": "i_haste"},
+}
+const META_MAX := 5
 const SLOT_ORDER := ["blade", "tesla", "bomb", "laser"]
 
 
@@ -109,6 +124,9 @@ var atk_cd := 0.0
 var atk_chain_t := 0.0
 var atk_anim := 0.0
 var _touch_atk := -99           # 按住攻擊鈕的手指
+var sk_cd := {"k": 0.0, "l": 0.0}
+var trails: Array = []          # 突進斬的殘影 {a, b, age}
+var earned := 0
 var burst := 0.0               # EMP 充能 0..1（靠擊殺累積）
 var _hurt_flash := 0.0
 var _sfx_t := 0.0
@@ -134,6 +152,8 @@ func _ready() -> void:
 	for i in 18:
 		props.append({"name": "chip" if rng.randf() < 0.6 else "bigcap", "pos": Vector2(rng.randf_range(80, WORLD.x - 80), rng.randf_range(120, WORLD.y - 60))})
 	props.sort_custom(func(a: Dictionary, b: Dictionary): return a.pos.y < b.pos.y)
+	max_hp += 15.0 * Game.swarm_meta.hp
+	hp = max_hp
 	_say(I18n.t("Survive 5 minutes!"))
 
 
@@ -143,7 +163,7 @@ func _say(s: String) -> void:
 
 
 func _mult_dmg() -> float:
-	return 1.0 + 0.15 * lv.power
+	return (1.0 + 0.15 * lv.power) * (1.0 + 0.08 * Game.swarm_meta.dmg)
 
 
 func _mult_cd() -> float:
@@ -151,11 +171,11 @@ func _mult_cd() -> float:
 
 
 func _speed() -> float:
-	return 245.0 * (1.0 + 0.12 * lv.speed)
+	return 245.0 * (1.0 + 0.12 * lv.speed) * (1.0 + 0.04 * Game.swarm_meta.spd)
 
 
 func _pickup() -> float:
-	return 95.0 * (1.0 + 0.45 * lv.magnet)
+	return 95.0 * (1.0 + 0.45 * lv.magnet) * (1.0 + 0.15 * Game.swarm_meta.mag)
 
 
 func xp_need() -> int:
@@ -176,6 +196,10 @@ func _input(ev: InputEvent) -> void:
 				_dash()
 			elif _emp_rect().has_point(ev.position):
 				_emp()
+			elif _sk_rect("k").has_point(ev.position):
+				_lunge()
+			elif _sk_rect("l").has_point(ev.position):
+				_thunder()
 			elif _stick_id == -99:
 				_stick_id = ev.index
 				_stick_from = ev.position
@@ -212,8 +236,12 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			_resume()
 	elif state == "play" and (k == KEY_SPACE or k == KEY_SHIFT):
 		_dash()
-	elif state == "play" and (k == KEY_E or k == KEY_J or k == KEY_ENTER):
+	elif state == "play" and (k == KEY_E or k == KEY_Q):
 		_emp()
+	elif state == "play" and (k == KEY_K or k == KEY_X):
+		_lunge()
+	elif state == "play" and (k == KEY_L or k == KEY_C):
+		_thunder()
 	elif state == "levelup" and k >= KEY_1 and k <= KEY_3 and _overlay:
 		var btns := _overlay.find_children("", "Button", true, false)
 		if k - KEY_1 < btns.size():
@@ -297,6 +325,11 @@ func _step(delta: float) -> void:
 		combo = 0
 	if auto and burst >= 1.0 and mobs.size() > 25:
 		_emp()
+	for id: String in sk_cd:
+		sk_cd[id] = maxf(0.0, sk_cd[id] - delta)
+	if auto and mobs.size() > 12:
+		_thunder()
+		_lunge()
 	dash_cd -= delta
 	_sfx_t -= delta
 	# 移動
@@ -653,10 +686,11 @@ func _fx_step(delta: float) -> void:
 	_hurt_flash = maxf(0.0, _hurt_flash - delta * 2.5)
 	_flash = maxf(0.0, _flash - delta * 2.2)
 	combo_pop = maxf(0.0, combo_pop - delta * 6.0)
-	for a: Array in [slashes, bolts, booms, nums]:
+	for a: Array in [slashes, bolts, booms, nums, trails]:
 		for e: Dictionary in a:
 			e.age += delta
 	slashes = slashes.filter(func(e: Dictionary): return e.age < 0.22)
+	trails = trails.filter(func(e: Dictionary): return e.age < 0.3)
 	bolts = bolts.filter(func(e: Dictionary): return e.age < 0.2)
 	booms = booms.filter(func(e: Dictionary): return e.age < 0.35)
 	nums = nums.filter(func(e: Dictionary): return e.age < 0.7)
@@ -853,6 +887,8 @@ func _end(won: bool) -> void:
 	Game.swarm_kills = maxi(Game.swarm_kills, kills)
 	if won:
 		Game.swarm_wins += 1
+	earned = 0 if auto else kills / 25 + int(time) / 10 + (30 if won else 0)
+	Game.swarm_chips += earned
 	Game.save_game()
 	Sfx.play("go" if won else "ko", 1.0, -3.0, 0.0)
 	if auto:
@@ -863,8 +899,57 @@ func _end(won: bool) -> void:
 	l.add_theme_font_size_override("font_size", 24)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
+	_shop(box)
 	_menu_button(box, I18n.t("Play again"), func(): retry.emit())
 	_menu_button(box, I18n.t("Menu"), func(): quit.emit())
+
+
+## 結算畫面的永久強化商店。買了之後整個重畫。
+func _shop(box: VBoxContainer) -> void:
+	var old := box.get_node_or_null("Shop")
+	var at := -1
+	if old:
+		at = old.get_index()
+		box.remove_child(old)
+		old.queue_free()
+	var shop := VBoxContainer.new()
+	shop.name = "Shop"
+	shop.add_theme_constant_override("separation", 10)
+	box.add_child(shop)
+	if at >= 0:
+		box.move_child(shop, at)
+	var head := Label.new()
+	head.text = I18n.t("Chips +%d   ·   You have %d   ·   Upgrades stay forever") % [earned, Game.swarm_chips]
+	head.add_theme_font_size_override("font_size", 22)
+	head.add_theme_color_override("font_color", Color("#ffd23f"))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop.add_child(head)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	shop.add_child(row)
+	for id: String in META:
+		var cur: int = Game.swarm_meta[id]
+		var cost := 15 * (cur + 1)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(196, 116)
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_stylebox_override("normal", _box(Color("#101a36", 0.96), Color("#2a8fa8"), 2))
+		b.add_theme_stylebox_override("hover", _box(Color("#16284e", 0.98), Color("#7de8ff"), 3))
+		b.add_theme_stylebox_override("disabled", _box(Color("#0c1226", 0.9), Color("#1f3a4f"), 2))
+		if cur >= META_MAX:
+			b.text = "%s\n%s\nMAX" % [I18n.t(META[id].name), I18n.t(META[id].desc)]
+			b.disabled = true
+		else:
+			b.text = "%s  %d/%d\n%s\n%s" % [I18n.t(META[id].name), cur, META_MAX, I18n.t(META[id].desc), I18n.t("%d chips") % cost]
+			b.disabled = Game.swarm_chips < cost
+			b.pressed.connect(func():
+				Game.swarm_chips -= cost
+				Game.swarm_meta[id] += 1
+				Game.save_game()
+				Sfx.play("go", 1.3, -6.0, 0.0)
+				_shop(box))
+		row.add_child(b)
 
 
 static func _clock(t: float) -> String:
@@ -901,6 +986,73 @@ func _emp() -> void:
 	inv = maxf(inv, 0.8)
 	Sfx.play("ko", 0.8, 0.0)
 	Sfx.play("crackle", 0.7, -2.0)
+
+
+func _aim() -> Vector2:
+	var tgt := _nearest(pos, 420.0)
+	if tgt:
+		return (tgt.pos - pos).normalized()
+	var mv := _move_input()
+	return mv.normalized() if mv.length() > 0.2 else Vector2(face, 0)
+
+
+func _skill_scale() -> float:
+	return (1.0 + time / 45.0) * (1.0 + 0.25 * (lv.blade - 1))
+
+
+func _skill_cd(id: String) -> float:
+	return float(SKILLS[id].cd) * pow(0.92, Game.swarm_meta.cdr) * _mult_cd()
+
+
+## K：閃電突進。往瞄準方向衝一大段，路徑上的敵人全部被砍，過程無敵。
+func _lunge() -> void:
+	if sk_cd.k > 0.0 or state != "play":
+		return
+	sk_cd.k = _skill_cd("k")
+	var dir := _aim()
+	var a := pos
+	var b := (pos + dir * 430.0).clamp(Vector2(40, 90), WORLD - Vector2(40, 30))
+	face = 1.0 if dir.x >= 0.0 else -1.0
+	for m in mobs.duplicate():
+		var cp := Geometry2D.get_closest_point_to_segment(m.pos, a, b)
+		if cp.distance_to(m.pos) < 80.0 + m.r:
+			m.knock += dir.orthogonal() * (300.0 if (m.pos - a).cross(dir) < 0.0 else -300.0)
+			_hit(m, 42.0 * _skill_scale(), cp, 120.0)
+	trails.append({"a": a + Vector2(0, -40), "b": b + Vector2(0, -40), "age": 0.0})
+	pos = b
+	inv = maxf(inv, 0.45)
+	atk_anim = 0.22
+	_stop = maxf(_stop, 0.07)
+	_shake = maxf(_shake, 10.0)
+	Sfx.play("jump", 0.8, -3.0)
+	Sfx.play("zap_heavy", 1.4, -4.0)
+
+
+## L：落雷。最近的一群敵人各被一道雷打中，雷會炸開。
+func _thunder() -> void:
+	if sk_cd.l > 0.0 or state != "play":
+		return
+	var near: Array = mobs.filter(func(m: Mob): return m.pos.distance_to(pos) < 620.0)
+	if near.is_empty():
+		return
+	sk_cd.l = _skill_cd("l")
+	near.sort_custom(func(x: Mob, y: Mob): return x.pos.distance_squared_to(pos) < y.pos.distance_squared_to(pos))
+	for t: Mob in near.slice(0, 10):
+		var at := t.pos
+		bolts.append({"pts": PackedVector2Array([at + Vector2(rng.randf_range(-80, 80), -760), at + Vector2(rng.randf_range(-40, 40), -380), at]), "age": -rng.randf() * 0.05})
+		booms.append({"pos": at, "r": 105.0, "age": 0.0, "col": Color("#ffe14d"), "soft": false})
+		for m in mobs.duplicate():
+			if m.pos.distance_to(at) < 105.0 + m.r:
+				_hit(m, 34.0 * _skill_scale(), at, 260.0)
+	_stop = maxf(_stop, 0.09)
+	_shake = maxf(_shake, 13.0)
+	_flash = maxf(_flash, 0.3)
+	Sfx.play("crackle", 0.8, 0.0)
+	Sfx.play("zap_heavy", 0.6, -2.0)
+
+
+func _sk_rect(id: String) -> Rect2:
+	return Rect2(size.x - 330, size.y - 300, 110, 110) if id == "k" else Rect2(size.x - 470, size.y - 150, 110, 110)
 
 
 func _atk_rect() -> Rect2:
@@ -976,6 +1128,12 @@ func _draw() -> void:
 		var p: Vector2 = (b.from as Vector2).lerp(b.to, k) + Vector2(0, -150.0 * sin(k * PI)) - cam
 		draw_circle(b.to - cam, 20.0 * k, Color("#ff9f43", 0.25))
 		_spr("bomb", p + Vector2(0, 20), 40.0)
+	# 突進斬殘影
+	for tr: Dictionary in trails:
+		var kt: float = 1.0 - tr.age / 0.3
+		draw_line(tr.a - cam, tr.b - cam, Color("#7de8ff", 0.35 * kt), 110.0 * kt)
+		draw_line(tr.a - cam, tr.b - cam, Color("#dff9ff", 0.9 * kt), 26.0 * kt)
+		draw_line(tr.a - cam, tr.b - cam, Color(1, 1, 1, kt), 6.0)
 	# 刀光
 	for s: Dictionary in slashes:
 		var k2: float = s.age / 0.22
@@ -1006,7 +1164,7 @@ func _draw() -> void:
 		draw_circle(p2.pos - cam, p2.size * a, Color(p2.col, a))
 	# 閃電
 	for bo: Dictionary in bolts:
-		var k4: float = 1.0 - bo.age / 0.2
+		var k4: float = clampf(1.0 - bo.age / 0.2, 0.0, 1.0)
 		var src: PackedVector2Array = bo.pts
 		var pts := PackedVector2Array()
 		for i in src.size() - 1:
@@ -1110,6 +1268,17 @@ func _draw_hud(font: Font) -> void:
 	draw_arc(ec, 34.0, -PI / 2, -PI / 2 + TAU * burst, 40, Color("#7de8ff") if ready else Color("#3d6f8c"), 6.0, true)
 	CardArt.text(self, ec + Vector2(-36, 4), "EMP", 18, Color.WHITE if ready else Color("#6f8fa8"), 72, HORIZONTAL_ALIGNMENT_CENTER)
 	CardArt.text(self, ec + Vector2(-36, 22), "[E]", 13, Color("#7de8ff") if ready else Color("#4f6f88"), 72, HORIZONTAL_ALIGNMENT_CENTER)
+	# 冷卻技能 K / L
+	var si := 0
+	for id: String in SKILLS:
+		var sc := ec - Vector2(86.0 * (2 - si), 0)
+		si += 1
+		var left: float = sk_cd[id]
+		var ok := left <= 0.0
+		draw_circle(sc, 34.0, Color("#0b1530", 0.85))
+		draw_texture_rect_region(atlas, Rect2(sc - Vector2(22, 26), Vector2(44, 44)), SwarmFrames.R[SKILLS[id].icon], Color.WHITE if ok else Color(0.4, 0.45, 0.5))
+		draw_arc(sc, 32.0, -PI / 2, -PI / 2 + TAU * (1.0 - left / _skill_cd(id)), 40, Color("#7de8ff") if ok else Color("#3d6f8c"), 5.0, true)
+		CardArt.text(self, sc + Vector2(-34, 30), "[%s]" % SKILLS[id].key if ok else "%.0f" % ceilf(left), 13, Color("#7de8ff") if ok else Color.WHITE, 68, HORIZONTAL_ALIGNMENT_CENTER)
 	# 武器欄
 	var n := 6
 	var sw := 66.0
@@ -1143,11 +1312,16 @@ func _draw_hud(font: Font) -> void:
 		draw_circle(ar.get_center(), 72.0, Color("#0b1530", 0.65))
 		draw_arc(ar.get_center(), 72.0, 0, TAU, 40, Color("#7de8ff"), 4.0, true)
 		draw_texture_rect_region(atlas, Rect2(ar.get_center() - Vector2(40, 40), Vector2(80, 80)), SwarmFrames.R.i_blade)
+		for id4: String in SKILLS:
+			var rr := _sk_rect(id4)
+			draw_circle(rr.get_center(), 52.0, Color("#0b1530", 0.6))
+			draw_arc(rr.get_center(), 52.0, -PI / 2, -PI / 2 + TAU * (1.0 - sk_cd[id4] / _skill_cd(id4)), 32, Color("#7de8ff"), 5.0, true)
+			draw_texture_rect_region(atlas, Rect2(rr.get_center() - Vector2(28, 28), Vector2(56, 56)), SwarmFrames.R[SKILLS[id4].icon])
 		var er := _emp_rect()
 		draw_circle(er.get_center(), 60.0, Color("#0b1530", 0.6))
 		draw_arc(er.get_center(), 60.0, -PI / 2, -PI / 2 + TAU * burst, 32, Color("#7de8ff"), 5.0, true)
 		CardArt.text(self, er.get_center() + Vector2(-60, 9), "EMP", 26, Color.WHITE if burst >= 1.0 else Color("#6f8fa8"), 120, HORIZONTAL_ALIGNMENT_CENTER)
 	elif time < 12.0:
-		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("Move: WASD   ·   Hold J: sword combo   ·   Space: dash   ·   E: EMP"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		CardArt.text(self, Vector2(0, size.y - 112), I18n.t("WASD move  ·  Hold J: combo  ·  K: dash slash  ·  L: thunder  ·  E: EMP  ·  Space: dodge"), 20, Color("#e6f6ff", clampf(12.0 - time, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if _banner_t > 0.0:
 		CardArt.text(self, Vector2(0, 170), _banner, 40, Color("#ffd23f", clampf(_banner_t, 0.0, 1.0)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
